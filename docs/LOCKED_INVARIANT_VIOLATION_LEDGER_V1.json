@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-20T11:16:49.732Z",
-  "runtimeBuildIdentity": "branch=m18-final-ux-brand-gate-20261120;head=a10a16cb24bd237667099fd9f4c19976710a9bb2;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-20T12:24:27.971Z",
+  "runtimeBuildIdentity": "branch=m18-final-ux-brand-gate-20261120;head=1fd978952a48dd6cc21a1e8303b1c13525b26348;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -3072,7 +3072,7 @@
       {
         "path": "backend/scripts/security_kvkk_final_01_check.js",
         "bytes": 91466,
-        "rawSha256": "03A9AB19B96679F89786CB2BAAB589DC5F29B78D6884E85A50B9A616DCFE7F19",
+        "rawSha256": "576BDEEFCFB228D4A6292D79213F1D6CD2E6CF92CD993F718113AC6CB19804D7",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9234,7 +9234,7 @@
   },
   "committedHeadIdentity": {
     "branch": "m18-final-ux-brand-gate-20261120",
-    "head": "a10a16cb24bd237667099fd9f4c19976710a9bb2",
+    "head": "1fd978952a48dd6cc21a1e8303b1c13525b26348",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },

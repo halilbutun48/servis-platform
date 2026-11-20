@@ -343,7 +343,7 @@ const coreGuardInfraIdentityEntries = [
   },
   {
     path: "backend/scripts/lib/guardSmokeEvidence.js",
-    sha256: "69813A6DDA24454AC25CF412CDF9CDBB3DD1E825A1FC5FB7D88609A32A224680",
+    sha256: "9227EFAF16A400F22001DFC65E6E5E16D33750F666324EE450C6E95F7AAE21C3",
   },
   {
     path: "backend/scripts/lib/guardValidationEnvironment.js",

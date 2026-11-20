@@ -819,7 +819,7 @@ function main() {
   { path: "backend/scripts/lib/productExtensionsRegistry.js", sha256: "6C0FA82E0B7024D4DADF5AA588E33509A5D91866CF39D8D875A0BFEF94064D8F" },
   { path: "backend/scripts/lib/guardGitScope.js", sha256: "2293510B16AABB37453931C32ADC754F5947BE7BED50AFA395E505022C8FB2E1" },
   { path: "backend/scripts/lib/guardRunnerContracts.js", sha256: "1B180E2E1C901041734CCE494774865C9644CA02917B1326B6FEF8EB713E239A" },
-    { path: "backend/scripts/lib/guardSmokeEvidence.js", sha256: "D8233D3711D5C4CFE7F41F0B06DE717C6CC67F86F9D21991E19933A4DB5AE28F" },
+    { path: "backend/scripts/lib/guardSmokeEvidence.js", sha256: "9227EFAF16A400F22001DFC65E6E5E16D33750F666324EE450C6E95F7AAE21C3" },
     { path: "backend/scripts/lib/guardValidationEnvironment.js", sha256: "F894AD74F40A38EDD878B1387423785B48FAEB5F4F224C31668B208B94D95B38" },
     { path: "backend/scripts/run_product_extensions_check_chain.js", sha256: "0147598C4FB8076959907447F4125F3923CC86B8FAA8CFD34C2FA3CF60FFAB03" },
     { path: "backend/scripts/verify_chain_01_product_extensions_check.js", sha256: "F96EF91D2FE5601222C3EFFE6CA172101D252E635BC604BF1CC8DC703C43C54B" },

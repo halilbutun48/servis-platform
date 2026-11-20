@@ -114,8 +114,17 @@ function readGitHead(repoRoot) {
   if (!head.startsWith("ref: ")) return head;
 
   const refName = head.slice(5).trim();
-  const refPath = path.join(gitDir, ...refName.split("/"));
-  if (fs.existsSync(refPath)) return fs.readFileSync(refPath, "utf8").trim();
+  const refPaths = [path.join(gitDir, ...refName.split("/"))];
+  const commonDirPath = path.join(gitDir, "commondir");
+  if (fs.existsSync(commonDirPath)) {
+    const commonDir = fs.readFileSync(commonDirPath, "utf8").trim();
+    if (commonDir) {
+      refPaths.push(path.join(path.resolve(gitDir, commonDir), ...refName.split("/")));
+    }
+  }
+  for (const refPath of refPaths) {
+    if (fs.existsSync(refPath)) return fs.readFileSync(refPath, "utf8").trim();
+  }
 
   const packedRefsPath = path.join(gitDir, "packed-refs");
   if (fs.existsSync(packedRefsPath)) {

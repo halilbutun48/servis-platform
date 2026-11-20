@@ -213,7 +213,9 @@ async function currentEntriesIncludingCommittedBaseline(manifest, activeTouchedP
     ...(statusByPath.get(normalizedPath) || { path: normalizedPath, status: "  " }),
     ...fileIdentity(normalizedPath),
   }));
-  return authorityCurrent.concat(statusEntries.filter((entry) => !authorityPaths.has(entry.path)));
+  return authorityCurrent.concat(statusEntries
+    .filter((entry) => !authorityPaths.has(entry.path))
+    .map((entry) => ({ ...entry, ...fileIdentity(entry.path) })));
 }
 
 function isTransientArtifact(relativePath) {
