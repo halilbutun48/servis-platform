@@ -236,6 +236,20 @@ function hasRoleCapabilityExplanationEvidence(evidence) {
     && String(evidence?.targetRequest?.value || "").toUpperCase() === "PRODUCT_AREA";
 }
 
+// A deictic capability question is about the authorized surface the user is
+// looking at, not a scalar capability field on the selected record.  The
+// selected record may still ground the answer, but it must not outrank the
+// live-screen task merely because its typed evidence has roleAspect=CAPABILITY.
+// Keep this structural so nearby Turkish variants remain in one semantic class
+// without adding per-question exceptions.
+function hasDeicticCurrentSurfaceCapabilityCue(text, inferred) {
+  if (inferred?.screenContextIntent !== true) return false;
+  const value = normalizeText(text);
+  const deicticSurface = /\b(?:burada|burda|bu\s+(?:ekran|sayfa|panel|alan|bolum|bölüm|kisim|kısım)(?:da|de)?|su\s+anda|şu\s+anda)\b/iu.test(value);
+  const capability = /\b(?:ne\s+yap(?:abilirim|abilirsin|abiliriz|abilir)|hangi\s+(?:islem|işlem|gorev|görev)\p{L}*\s+(?:yap|sun|kullan|gerceklestir|gerçekleştir)\p{L}*|nasil\s+kullan|nasıl\s+kullan)\p{L}*/iu.test(value);
+  return deicticSurface && capability;
+}
+
 function hasSurfaceHelpEvidence(text, evidence, inferred) {
   const roleProductAreaHelp = evidence?.quality?.roleHelpCandidate === true
     && String(evidence?.targetRequest?.value || "").toUpperCase() === "PRODUCT_AREA"
@@ -574,11 +588,15 @@ export function resolveSemanticSpecificity({ message, evidence = {}, inferred = 
   const concreteTargetEvidence = hasConcreteTargetEvidence(text, evidence, inferred);
   const surfaceHelpEvidence = hasSurfaceHelpEvidence(text, evidence, inferred);
   const roleCapabilityExplanationEvidence = hasRoleCapabilityExplanationEvidence(evidence);
+  const deicticCurrentSurfaceCapabilityCue = hasDeicticCurrentSurfaceCapabilityCue(text, inferred);
   const typedConcreteRecordCapabilityField = capabilityEvidence
     && concreteTargetEvidence
+    && !deicticCurrentSurfaceCapabilityCue
     && String(evidence?.targetRequest?.value || "").toUpperCase() === "RECORD"
     && ["BOUNDARY", "CAPABILITY", "LIMITATION"].includes(String(evidence?.roleAspect?.value || "").toUpperCase());
-  const fieldEvidenceMayOutrankScreenContext = typedConcreteRecordCapabilityField || Boolean(evidence?.field?.value && String(evidence.field.value).toUpperCase() !== "NONE");
+  const fieldEvidenceMayOutrankScreenContext = typedConcreteRecordCapabilityField
+    || (Boolean(evidence?.field?.value && String(evidence.field.value).toUpperCase() !== "NONE")
+      && !deicticCurrentSurfaceCapabilityCue);
   const navigationTargetClass = navigationEvidence && (
     hasSurfaceNavigationTarget(text)
       || String(inferred?.targetEntityType || "").toUpperCase() === "SURFACE"

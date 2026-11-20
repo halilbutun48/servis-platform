@@ -205,7 +205,7 @@ export function GuidedPlanSetupStep({
       ) : null}
 
       <div className="row" style={{ justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <button type="button" className="guidedPlanSecondaryAction" onClick={() => setStep(0)} disabled={busy}>Geri</button>
+        <button type="button" className="guidedPlanSecondaryAction" data-copilot-target="company-shifts:step2:back" onClick={() => setStep(0)} disabled={busy}>Geri</button>
         <button type="button" className="guidedPlanPrimaryAction" data-copilot-target={guidedTargetKey} onClick={createDraftShifts} disabled={busy || eligibleDaysCount === 0 || Boolean(guidedLimitMessage)}>Taslak vardiya oluştur</button>
       </div>
     </div>
@@ -312,7 +312,7 @@ export function GuidedSolveOffersStep({
 
       <div className="row" style={{ justifyContent: sentOk ? "flex-end" : "space-between", gap: 10, flexWrap: "wrap" }}>
         {!sentOk ? (
-          <button type="button" className="guidedPlanSecondaryAction" onClick={() => setStep(2)} disabled={busy}>Geri</button>
+          <button type="button" className="guidedPlanSecondaryAction" data-copilot-target="company-shifts:step4:back" onClick={() => setStep(2)} disabled={busy}>Geri</button>
         ) : null}
         <button type="button" className="guidedPlanPrimaryAction" onClick={() => { onAfterCreated?.(); onClose?.(); resetAll(); }} disabled={busy || !sentOk}>
           Bitir

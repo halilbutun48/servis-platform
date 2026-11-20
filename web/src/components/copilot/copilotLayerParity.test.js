@@ -16,4 +16,6 @@ test("shared Sefer Abi drawer stays interactive above route guidance", () => {
   assert.match(drawer, /const SCREEN_GUIDE_JOB_TYPES = new Set\(\["SCREEN_MENU_GUIDE", "BUTTON_ACTION_GUIDE", "ROLE_HELP_GUIDE"\]\)/u);
   assert.match(drawer, /entityType: isScreenGuide \? "screen" : \(selection\?\.entityType \|\| "screen"\)/u);
   assert.match(drawer, /entityId: Number\(isScreenGuide \? screenContext\.screen\.id : \(selection\?\.entityId \|\| screenContext\.screen\.id\)\)/u);
+  assert.match(drawer, /guidedModalDrawerPlacement/);
+  assert.match(drawer, /guidedModalOpen[\s\S]*guidedModalDrawerPlacement/);
 });

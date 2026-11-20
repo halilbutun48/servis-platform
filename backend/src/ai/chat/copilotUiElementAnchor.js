@@ -409,6 +409,19 @@ export function resolveCopilotGuidedTarget({ user, screenContext = {}, conversat
     return { status: GUIDED_TARGET_STATUSES.NOT_FOUND, targetKey: null, screenPath: currentPath || null, reason: 'Bu hedef mevcut yetkili arayüzde doğrulanamadı.' };
   }
   const workflowIntent = semanticWorkflowIntent;
+  const continuationAction = text(
+    semanticPlan?.typedRequest?.continuationAction
+      || semanticPlan?.continuationAction,
+  ).toUpperCase();
+  const prefersLiveWorkflowContinuation = workflowRequest
+    && continuation
+    && (
+      workflowIntent === 'CREATE_SHIFT'
+      || (
+        semanticPlan?.currentTargetRecoveryIntent === true
+        && continuationAction === 'RECOVER'
+      )
+    );
   if (['CREATE_SHIFT', 'OPEN_SHIFT_SURFACE', 'OPEN_OFFER_SURFACE', 'OPEN_CHECKIN_SURFACE', 'OPEN_APPLIED_ROUTE_SURFACE'].includes(workflowIntent)) {
     const roleScreens = buildRoleHelpSummary(user).screens || [];
     const requiredLabels = workflowIntent === 'OPEN_OFFER_SURFACE'
@@ -670,6 +683,10 @@ export function resolveCopilotGuidedTarget({ user, screenContext = {}, conversat
   const liveWorkflowState = screenContext?.uiHints?.workflowState && typeof screenContext.uiHints.workflowState === 'object'
     ? screenContext.uiHints.workflowState
     : null;
+  const backWorkflowTarget = continuation
+    && continuationAction === 'BACK'
+    ? available.find((row) => row.identitySource === 'CANONICAL' && /^geri$/iu.test(row.label))
+    : null;
   const capabilityIntent = text(semanticPlan?.capabilityIntent);
   if (selectedShiftMissingData || selectedShiftTask) {
     const selectedShiftTarget = selectedShiftMissingData || selectedShiftTask;
@@ -912,7 +929,7 @@ export function resolveCopilotGuidedTarget({ user, screenContext = {}, conversat
   // remains context and must still be allowed to resolve through the normal
   // workflow path (including legacy compatibility fixtures).
   const strictCurrentTurnTargetKey = text(currentTurnTargetReference?.targetKey);
-  if (strictCurrentTurnTargetKey) {
+  if (strictCurrentTurnTargetKey && !prefersLiveWorkflowContinuation) {
     const exactRequested = available.find((row) => row.identitySource === 'CANONICAL' && row.targetKey === strictCurrentTurnTargetKey);
     const liveMapReferenceMatches = Boolean(
       liveMapEnlargementTarget
@@ -1005,6 +1022,7 @@ export function resolveCopilotGuidedTarget({ user, screenContext = {}, conversat
     : null;
   const workflowTarget = workflowRequest
     ? capabilityTarget
+      || backWorkflowTarget
       || liveWorkflowTarget
       || dedicatedSurfaceTarget
       || openSurfaceTarget
@@ -1027,7 +1045,7 @@ export function resolveCopilotGuidedTarget({ user, screenContext = {}, conversat
         || available.find((row) => /ayrıntılı çalışma alanını göster|ayrintili calisma alanini goster/i.test(row.label))
         || available.find((row) => /planlama merkezi/i.test(row.label)))
     : null;
-  const exactCanonicalTarget = strictCurrentTurnTargetKey
+  const exactCanonicalTarget = strictCurrentTurnTargetKey && !prefersLiveWorkflowContinuation
     ? available.find((row) => row.identitySource === 'CANONICAL' && row.targetKey === strictCurrentTurnTargetKey)
     : null;
   const screenContextTarget = screenContextGuidanceTarget({ currentPath, semanticPlan, available });

@@ -1552,6 +1552,108 @@ export function buildSuperAdminOnboardingReviewSelectedLeadResponse({
   };
 }
 
+export function buildSuperAdminOnboardingReviewNavigationResponse({ user, screenContext, message, semanticPlan = null } = {}) {
+  const role = String(user?.role || "").trim().toUpperCase();
+  const path = String(screenContext?.path || "").split("?")[0];
+  // Use Turkish locale folding before the deterministic cue checks.  Without
+  // it, the capital dotted `İ` in a user-visible label such as “İncelemesi”
+  // does not match the lowercase route cue under JavaScript's `/iu` rules.
+  const text = String(message || "").trim().toLocaleLowerCase("tr-TR");
+  const applicationCue = /(?:başvuru|basvuru)\p{L}*/iu.test(text);
+  const platformApplicationCue = /(?:platform|firma|şirket|sirket|kurum|taşımacılık|tasimacilik|public|onboarding|başvuru\s+incelemesi|başvuru\s+kuyruğu|basvuru\s+kuyrugu)\p{L}*/iu.test(text);
+  const navigationOrStatusCue = /(?:nereden|hangi\s+(?:ekran|menü|menu)|incele|incelem|bak|aç|ac|bul|göster|goster|ulaş|ulas|git|bekleyen|bekliyor|beklemede|kuyruk|durum|var\s+m[ıi]|var\s+mi)\p{L}*/iu.test(text);
+  const reviewSurface = ["/superadmin/onboarding-review", "/superadmin/public-leads"].includes(path);
+  if (
+    role !== "SUPER_ADMIN"
+    || !applicationCue
+    || !navigationOrStatusCue
+    || (!platformApplicationCue && !/\b(?:nereden|hangi\s+(?:ekran|menü|menu))\b/iu.test(text))
+  ) {
+    return null;
+  }
+  if (reviewSurface) {
+    const reply = "Zaten Başvuru İncelemesi ekranındasın. Buradan başvuruların inceleme durumunu ve davet için uygun kayıtları salt-okunur olarak görebilirsin; bu turda kayıt veya davet işlemi başlatmıyorum.";
+    return {
+      ok: true,
+      copilotVersion: "ROUND-10-SUPERADMIN-ONBOARDING-CURRENT-SURFACE",
+      generatedAt: new Date().toISOString(),
+      intent: "CHAT_HELP",
+      intentLabel: "Mevcut Başvuru İncelemesi yüzeyi",
+      provider: "local-authorized-public-lead-review",
+      providerSummary: "superadmin-onboarding-review-current-surface",
+      mode: "RULE_BASED",
+      scope: {
+        role: "SUPER_ADMIN",
+        summary: "Mevcut yetkili Başvuru İncelemesi yüzeyi açıkça tanındı; kayıt veya ticari işlem başlatılmadı.",
+      },
+      reply,
+      summary: reply,
+      contextSummary: "SUPER_ADMIN zaten yetkili Başvuru İncelemesi ekranında.",
+      questionType: "PUBLIC_LEAD_REVIEW_CURRENT_SURFACE",
+      activeTopic: "PUBLIC_LEAD_REVIEW",
+      assistantIntent: "PUBLIC_LEAD_REVIEW_CURRENT_SURFACE",
+      authorizedDomainMap: ["PUBLIC_LEAD_REVIEW"],
+      authorizedRecords: [],
+      retrievedFacts: [],
+      responseSections: [{ title: "Mevcut ekran", body: reply }],
+      dataSources: ["canonical SUPER_ADMIN Başvuru İncelemesi route sözleşmesi"],
+      reasoning: "SUPER_ADMIN rolü ve mevcut Başvuru İncelemesi route'u doğrulandı; genel servis talebi fallback'i çalıştırılmadı.",
+      semanticPlan,
+      conversationRoute: "CURRENT_SCREEN_CONTEXT",
+      dialogueTopic: "PRODUCT",
+      authorizedProductContext: { screenPath: path, screenLabel: screenContext?.label || "Başvuru İncelemesi" },
+      readOnly: true,
+      writeAction: false,
+      quickActions: [{
+        actionKind: "ASK",
+        label: "Başvuru kuyruğunu özetle",
+        askText: "Başvuru kuyruğunda kayıt var mı?",
+        reason: "Mevcut yetkili yüzeyde salt-okunur kuyruk özetini açar.",
+      }],
+    };
+  }
+  const reply = "Bekleyen platform başvurularını Başvuru İncelemesi ekranından açabilirsin. Bu ekran başvuruların inceleme durumunu ve davet için uygun kayıtları gösterir; bu turda kayıt veya davet işlemi başlatmıyorum.";
+  return {
+    ok: true,
+    copilotVersion: "ROUND-10-SUPERADMIN-ONBOARDING-NAVIGATION",
+    generatedAt: new Date().toISOString(),
+    intent: "CHAT_HELP",
+    intentLabel: "Başvuru İncelemesi yönlendirmesi",
+    provider: "local-authorized-public-lead-review",
+    providerSummary: "superadmin-onboarding-review-surface-navigation",
+    mode: "RULE_BASED",
+    scope: {
+      role: "SUPER_ADMIN",
+      summary: "Yalnızca yetkili Başvuru İncelemesi ekranı gösterildi; başvuru ayrıntısı veya işlem verisi okunmadı.",
+    },
+    reply,
+    summary: reply,
+    contextSummary: "SUPER_ADMIN ana yüzeyinden yetkili Başvuru İncelemesi ekranına yönlendirme hazırlandı.",
+    questionType: "PUBLIC_LEAD_REVIEW_NAVIGATION",
+    activeTopic: "PUBLIC_LEAD_REVIEW",
+    assistantIntent: "PUBLIC_LEAD_REVIEW_NAVIGATION",
+    authorizedDomainMap: ["PUBLIC_LEAD_REVIEW"],
+    authorizedRecords: [],
+    retrievedFacts: [],
+    responseSections: [{ title: "Nereye gitmeliyim?", body: reply }],
+    dataSources: ["canonical SUPER_ADMIN menü ve Başvuru İncelemesi route sözleşmesi"],
+    reasoning: "SUPER_ADMIN rolü, başvuru inceleme amacı ve gerçek ürün route'u birlikte doğrulandı; genel servis talebi sayımı seçilmedi.",
+    semanticPlan,
+    conversationRoute: "RETURN_TO_PRODUCT_TASK",
+    dialogueTopic: "PRODUCT",
+    authorizedProductContext: { screenPath: path || "/superadmin", screenLabel: screenContext?.label || "Genel Bakış" },
+    readOnly: true,
+    writeAction: false,
+    quickActions: [{
+      actionKind: "OPEN_ROUTE",
+      label: "Başvuru İncelemesi ekranına git",
+      path: "/superadmin/onboarding-review",
+      safeNavigation: true,
+      criticalActionExecution: false,
+    }],
+  };
+}
+
 export async function buildSuperAdminOnboardingReviewQueueResponse({ user, screenContext, message, semanticPlan = null } = {}) {
   const role = String(user?.role || "").trim().toUpperCase();
   const path = String(screenContext?.path || "").split("?")[0];
@@ -2281,10 +2383,13 @@ function buildRoleScopedTargetBoundaryResponse({ user, entityType, entityId, scr
   };
 }
 
-function buildCanonicalAuthorizationBoundaryResponse({ user, screenContext, semanticPlan, authorizationDecision }) {
+export function buildCanonicalAuthorizationBoundaryResponse({ user, screenContext, semanticPlan, authorizationDecision }) {
   const reason = String(authorizationDecision?.reason || '').toUpperCase();
   const explicitBoundary = semanticPlan?.conversationRoute === 'AUTHORIZATION_NEGATIVE'
-    && semanticPlan?.routingReason === 'EXPLICIT_AUTHORIZATION_BOUNDARY_LANGUAGE';
+    && [
+      'EXPLICIT_AUTHORIZATION_BOUNDARY_LANGUAGE',
+      'CROSS_TENANT_SCOPE_LANGUAGE',
+    ].includes(String(semanticPlan?.routingReason || '').toUpperCase());
   if (!explicitBoundary && String(authorizationDecision?.status || '').toUpperCase() !== 'DENY') return null;
   if (!explicitBoundary && ![
     'TENANT_SCOPE_DENIED_BEFORE_RETRIEVAL',
@@ -4005,8 +4110,27 @@ export async function runCopilotFoundation(args = {}) {
   if (restoredConversationStep) {
     const previousPlan = restoredConversationStep.step.semanticPlan || null;
     const currentPlan = rawPayload.semanticPlan || {};
+    const guidedWorkflowContinuation = String(
+      currentPlan?.typedRequest?.continuationAction
+        || currentPlan?.continuationAction
+        || '',
+    ).toUpperCase()
+      && ['BACK', 'RECOVER', 'CONTINUE', 'NEXT', 'FORWARD', 'EXPAND'].includes(String(
+        currentPlan?.typedRequest?.continuationAction
+          || currentPlan?.continuationAction
+          || '',
+      ).toUpperCase())
+      && String(currentPlan?.workflowIntent || previousPlan?.workflowIntent || '').toUpperCase() === 'CREATE_SHIFT';
+    // A long guided conversation can have a history entry from the wizard
+    // entry surface. For CREATE_SHIFT BACK, that entry is only the restore
+    // provenance; the current live workflow envelope owns the step. Reusing
+    // the old PRE_WIZARD plan made the answer lose workflowStepReference and
+    // described the entry button while the modal was still on a live step.
+    const restoredPlanBase = guidedWorkflowContinuation && String(currentPlan?.workflowIntent || '').toUpperCase() === 'CREATE_SHIFT'
+      ? currentPlan
+      : previousPlan;
     const restoredPlan = {
-      ...previousPlan,
+      ...restoredPlanBase,
       family: 'CONTINUE_CURRENT_REASONING',
       intentFamily: 'CONTINUE_CURRENT_REASONING',
       continuationAction: 'BACK',
@@ -4100,20 +4224,36 @@ export async function runCopilotFoundation(args = {}) {
     'authorized-room-agreement-context-navigation-v1',
     'authorized-room-vehicle-map-navigation-v1',
   ].includes(targetOwnerSource);
-  const guidedTarget = suppressSourceScreenTarget
-    ? null
-    : restoredConversationStep?.target
-    || restoredForwardConversationStep?.target
-    || (rawPayload?.semanticPlan?.roleTargetResolution === "UNAUTHORIZED"
-    && rawPayload?.guidedTarget?.status === GUIDED_TARGET_STATUSES.UNAUTHORIZED
-    ? rawPayload.guidedTarget
-    : resolveCopilotGuidedTarget({
-      user: args.user,
-      screenContext: canonicalState.screenContext,
-      conversationState: targetResolutionState,
-      semanticPlan: rawPayload?.semanticPlan || null,
-      message: args.message,
-    }));
+  const guidedWorkflowContinuation = String(
+    rawPayload?.semanticPlan?.typedRequest?.continuationAction
+      || rawPayload?.semanticPlan?.continuationAction
+      || '',
+  ).toUpperCase()
+    && ['BACK', 'RECOVER', 'CONTINUE', 'NEXT', 'FORWARD', 'EXPAND'].includes(String(
+      rawPayload?.semanticPlan?.typedRequest?.continuationAction
+        || rawPayload?.semanticPlan?.continuationAction
+        || '',
+    ).toUpperCase())
+    && String(rawPayload?.semanticPlan?.workflowIntent || '').toUpperCase() === 'CREATE_SHIFT';
+  let guidedTarget = null;
+  if (!suppressSourceScreenTarget) {
+    if (restoredConversationStep?.target && !guidedWorkflowContinuation) {
+      guidedTarget = restoredConversationStep.target;
+    } else if (restoredForwardConversationStep?.target && !guidedWorkflowContinuation) {
+      guidedTarget = restoredForwardConversationStep.target;
+    } else if (rawPayload?.semanticPlan?.roleTargetResolution === "UNAUTHORIZED"
+      && rawPayload?.guidedTarget?.status === GUIDED_TARGET_STATUSES.UNAUTHORIZED) {
+      guidedTarget = rawPayload.guidedTarget;
+    } else {
+      guidedTarget = resolveCopilotGuidedTarget({
+        user: args.user,
+        screenContext: canonicalState.screenContext,
+        conversationState: targetResolutionState,
+        semanticPlan: rawPayload?.semanticPlan || null,
+        message: args.message,
+      });
+    }
+  }
   const agreementOperationBridgeResponse = buildRoomAgreementOperationBridgeResponse({
     user: args.user,
     screenContext: canonicalState.screenContext,
@@ -5265,6 +5405,13 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
           })
           && /\b(?:bu|o|bunun|peki|halen|hala|hâlâ|gecerli|geçerli|aktif|iptal|suresi|süresi|sona|baglanti|bağlantı|link|token)\p{L}*\b/iu.test(String(message || "")))
       );
+    const onboardingReviewNavigationResponse = buildSuperAdminOnboardingReviewNavigationResponse({
+      user,
+      screenContext,
+      message,
+      semanticPlan,
+    });
+    if (onboardingReviewNavigationResponse) return onboardingReviewNavigationResponse;
     const onboardingReviewQueueResponse = await buildSuperAdminOnboardingReviewQueueResponse({
       user,
       screenContext,
@@ -5480,6 +5627,20 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       && semanticPlan.canonicalRequest?.semanticAction?.actionClass === "VIEW"
       && semanticPlan.canonicalRequest?.semanticAction?.objectClass,
     );
+    // A canonical current-surface explanation may still carry the selected
+    // record's domain (for example AGREEMENTS) as grounding evidence. That
+    // domain must not send a deictic "burada ne yaparım?" turn through the
+    // cross-domain awareness/count composer. The canonical action is already
+    // an authorized, read-only surface explanation; keep it on the richer
+    // screen-help path.
+    const canonicalScreenContextHelp = Boolean(
+      semanticPlan.canonicalRequest?.operation === "EXPLAIN_CURRENT_SURFACE"
+      && semanticPlan.canonicalRequest?.semanticAction?.actionClass === "EXPLAIN"
+      && semanticPlan.canonicalRequest?.semanticAction?.objectClass === "SURFACE"
+      && semanticPlan.scopeTarget === "CURRENT_SCREEN"
+      && semanticPlan.typedRequest?.screenContextIntent === true
+      && semanticPlan.canonicalRequest?.safety?.writeBoundary === "NO_BUSINESS_WRITE",
+    );
     const roomCapabilityBoundaryContinuation = semanticPlan.family === 'UI_GUIDANCE'
       && String(semanticPlan.roleCapabilityBoundary || '').toUpperCase() === 'ROOM_CREATE_UNSUPPORTED'
       && semanticPlan.typedRequest?.continuationIntent === true
@@ -5509,7 +5670,9 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       screenContext?.path
       && (financialSurfaceNextActionGuidance || (
         (!semanticPlan.workflowIntent || roomCapabilityBoundaryContinuation)
-        && (!hasExplicitCandidateRecord || semanticPlan.family === "CONTEXTUAL_PUBLIC_TYPE")
+        && (!hasExplicitCandidateRecord
+          || semanticPlan.family === "CONTEXTUAL_PUBLIC_TYPE"
+          || canonicalScreenContextHelp)
       ))
       && (
         semanticPlan.family === "SCREEN_CONTEXT"
@@ -5558,9 +5721,13 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       // the legacy cross-domain reasoning answer to replace visible screen
       // instructions.
       || ((currentSurfaceGuidance || selectedRecordEvidenceGuidance)
-        && (!domainScopedGuidance || canonicalSurfaceView)));
+        && (!domainScopedGuidance || canonicalSurfaceView || canonicalScreenContextHelp)));
     const screenContextHelp = genericCurrentSurfaceGuidance
-      && (roomCapabilityBoundaryContinuation || financialSurfaceNextActionGuidance || !(semanticPlan.requestedDomains || []).length || canonicalSurfaceView);
+      && (roomCapabilityBoundaryContinuation
+        || financialSurfaceNextActionGuidance
+        || !(semanticPlan.requestedDomains || []).length
+        || canonicalSurfaceView
+        || canonicalScreenContextHelp);
     const selectedRecordContextRequest = semanticPlan.typedRequest?.taskType === "SELECTED_RECORD_CONTEXT"
       // Contextual missing-data questions are already narrowed to the live
       // selected record by the canonical planner. Keep them on the evidence-

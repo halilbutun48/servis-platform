@@ -75,3 +75,7 @@ test("catalog frames render through the same pending/current transition layers",
   assert.match(avatarSource, /seferAbiAvatar__expressionFrame/);
   assert.match(avatarSource, /frameId/);
 });
+
+test("pending and current expression layers retain distinct React keys", () => {
+  assert.match(avatarSource, /pending \? ["']pending["'] : ["']current["']/);
+});

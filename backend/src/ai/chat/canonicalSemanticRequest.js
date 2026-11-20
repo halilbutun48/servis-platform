@@ -326,7 +326,8 @@ function collectRoleHelpSemanticEvidence(value, { roleContext = "" } = {}) {
   const concreteEntityTarget = Boolean(concreteEntity && !roleEntityAsSubject);
   const concreteProductFieldLookup = hasProductNoteLookupCue(text);
   const explicitSurfaceExplanation = hasExplicitCurrentScreenPurposeCue(text)
-    || hasNamedSurfaceExplanationCue(text);
+    || hasNamedSurfaceExplanationCue(text)
+    || hasNamedSurfaceInventoryCue(text);
   // `nerede` is an explanatory boundary question in forms such as
   // "yetkim nerede biter". Treat it as navigation only when an actual
   // show/open/move predicate is present.
@@ -461,6 +462,7 @@ export function isGenericProductHelpIntent(value, { roleContext = "" } = {}) {
     || hasNamedSurfaceExplanationCue(text);
   const explicitSurfaceExplanation = surfaceSubjectExplanation
     || hasExplicitCurrentScreenPurposeCue(text)
+    || hasNamedSurfaceInventoryCue(text)
     || (hasScreenDeicticCue(text)
       && /\b(?:anlat|acikla|ogren|nasil\s+calis|ne\s+ise\s+yar)\p{L}*\b/iu.test(text));
   const explicitProductOperation = namedProductSubject
@@ -2027,7 +2029,11 @@ function hasScreenDetailCue(text) {
 function hasExplicitSurfaceNavigationVerb(text) {
   const value = normalize(text);
   return hasTurkishDirectionalNavigationPredicate(value)
-    || /\b(?:nerede|nerde|nereden|nerden|nereye|ac(?!ik)\p{L}*|goster\p{L}*|incele\p{L}*)\b/iu.test(value);
+    // “Sözleşmeler sayfasını bul” is a real navigation request: “bul” asks
+    // for the named product surface, not for a generic explanation of the
+    // current screen. Keep the cue at the shared surface-navigation seam so
+    // all role-owned catalogs can authorize the actual route downstream.
+    || /\b(?:nerede|nerde|nereden|nerden|nereye|bul\p{L}*|ac(?!ik)\p{L}*|goster\p{L}*|incele\p{L}*)\b/iu.test(value);
 }
 
 // An agreement's operation bridge is a selected-record surface, not the
@@ -2141,6 +2147,18 @@ function hasCurrentSurfaceFocusCue(text, ui) {
 function hasNamedSurfaceExplanationCue(text) {
   const value = normalize(text);
   return /\b(?:ekran|sayfa|panel|menu|bolum)(?:i|u|yi|yu|ini|unu|yini|yunu|in|nin|un|nun|inin|unun)\b.{0,64}\b(?:anlat|acikla|ogren|nasil\s+calis|ne\s+ise\s+yar)\p{L}*/iu.test(value);
+}
+
+// A user can name the visible surface and ask for its contents without using
+// an explicit "explain this screen" verb (for example, "Rota ekranında hangi
+// duraklar var?"). This remains current-surface guidance when no selected
+// record is named; cardinality and record-specific branches keep precedence.
+function hasNamedSurfaceInventoryCue(text) {
+  const value = normalize(text);
+  const namedSurface = /\b(?:\p{L}+\s+){1,4}(?:ekran|sayfa|panel|menu|bolum)\p{L}*\b/iu.test(value);
+  const inventoryNoun = /\b(?:hangi|neler?|kac|durak|rota|vardiya|sefer|ogrenci|personel|kayit|teklif|sozlesme|islem|buton|sekme)\p{L}*\b/iu.test(value);
+  const contentPredicate = /\b(?:var|goster|listele|bul|gor|bak|detay|durum|ne)\p{L}*\b/iu.test(value);
+  return namedSurface && inventoryNoun && contentPredicate;
 }
 
 function hasExplicitSurfaceSemanticOperation(text) {
@@ -3714,6 +3732,7 @@ function directFieldLookupShape(text, ui) {
   // has a chance to classify it.
   if (!hasDirectFieldLookupCue(text)
     || hasExplicitCurrentScreenPurposeCue(text)
+    || hasNamedSurfaceInventoryCue(text)
     || hasCardinalityCue(text)
     || hasRecordDetailsCue(text)) return null;
   const target = inferTarget(text);
@@ -5774,7 +5793,9 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
       scopeTarget: "CURRENT_SCREEN",
     };
   }
-  if ((hasScreenContextCue(text) || (ui.path && hasCurrentScreenReferentCue(text)))
+  if ((hasScreenContextCue(text)
+      || (ui.path && hasCurrentScreenReferentCue(text))
+      || (ui.path && hasNamedSurfaceInventoryCue(text)))
     && !hasCardinalityCue(text)
     && !hasSelectedRecordIdentityCue(text, ui)) {
     return {
@@ -8575,6 +8596,7 @@ function buildTypedCanonicalShape({ message, user, screenContext, conversationSt
     // screen-purpose cue is ambiguous, not role-global help. Keep it on the
     // safe clarification path instead of answering an unrelated domain.
     && !hasScreenDeicticCue(normalize(message))
+     && !hasNamedSurfaceInventoryCue(normalize(message))
     && !hasProductNoteLookupCue(message)
     && !explicitRecordReference
     && (!explicitSurfaceEvidence || (
@@ -8784,6 +8806,12 @@ function buildTypedCanonicalShape({ message, user, screenContext, conversationSt
     // not evidence that the user asked for a record field.
     && !inferred?.roleHelpIntent
     && !inferred?.generalProductHelpIntent
+    // A deictic current-surface question can carry a selected record in the
+    // live UI.  That selection grounds the answer but is not evidence that
+    // the user asked for one of the record's scalar fields.  Keep the
+    // screen-context task authoritative so e.g. “burda naparım” on an
+    // Agreements screen is not rewritten as an empty FIELD_LOOKUP.
+    && !inferred?.screenContextIntent
     && !inferred?.selectedRecordIntent
     && !inferred?.workflowIntent
     && !inferred?.continuationIntent) {
@@ -9004,10 +9032,12 @@ function buildNewCanonicalResult({
     && !schoolOperationsStatusRequest
     && !explicitRecordReference
     && !hasScreenDeicticCue(normalize(message))
+     && !hasNamedSurfaceInventoryCue(normalize(message))
     && !hasProductNoteLookupCue(message)
     && !roomCapabilityBoundaryContinuation;
   const explicitSurfacePurpose = hasSituatedCurrentSurfaceGuidanceCue(normalize(message))
-    || hasNamedSurfaceExplanationCue(message);
+    || hasNamedSurfaceExplanationCue(message)
+    || hasNamedSurfaceInventoryCue(message);
   const explicitSurfaceFocusAssessment = explicitSurfacePurpose
     && hasAttentionAssessmentCue(normalize(message));
   const liveSurfaceTargetEvidence = Boolean(inferred?.currentTargetReference?.targetKey);

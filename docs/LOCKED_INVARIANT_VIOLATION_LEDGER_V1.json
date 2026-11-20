@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-20T01:13:53.601Z",
-  "runtimeBuildIdentity": "branch=;head=31598bbe7d8eaee18ac90fcfda36324022a4788e;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-20T11:16:49.732Z",
+  "runtimeBuildIdentity": "branch=m18-final-ux-brand-gate-20261120;head=a10a16cb24bd237667099fd9f4c19976710a9bb2;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -383,8 +383,8 @@
       },
       {
         "path": "backend/scripts/canonical_conversation_core_01_check.js",
-        "bytes": 163221,
-        "rawSha256": "0BC9E697379014B5985542F6E0397A36FD1660F8AAE4B3E28F13E8AC63B02D05",
+        "bytes": 165732,
+        "rawSha256": "E06F3AE2195542D3BD5493E70DB4402FF1BC2ED45AA398E6BF2344D67D4CA4E4",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -639,16 +639,16 @@
       },
       {
         "path": "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_browser.mjs",
-        "bytes": 110022,
-        "rawSha256": "8119BBB076437182CA2BE93A7CEF72A481E9AB7E79DB79477F1D2E5B4DDA9A12",
+        "bytes": 113616,
+        "rawSha256": "625AAD4A7ECDE5B0DC04E8238AE407803B0AA6D623BDCCF647905C9987CB53B4",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_check.js",
-        "bytes": 175537,
-        "rawSha256": "735208CD69DFD0B011E36153FC971B142416356EAF32B604EC01DCDDC4911D0E",
+        "bytes": 175614,
+        "rawSha256": "4EFC8FB21DFEE908506ACF96BC9E516CB40332BF938C474EA1C19FB458E06E93",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -735,8 +735,8 @@
       },
       {
         "path": "backend/scripts/final_ux_smoke_01_check.js",
-        "bytes": 46528,
-        "rawSha256": "6D86DC823054D5EFEF64D17783EEFCC1709FDD15BA100DAA7E95A7E46ADCB76F",
+        "bytes": 47040,
+        "rawSha256": "F93D85E6620B33D090A738948F51582FBC5197D43BEABA7FD2D72EEA15EF70BF",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -1631,8 +1631,8 @@
       },
       {
         "path": "backend/scripts/m18_g01_role_boundary_semantic_preservation_01_check.js",
-        "bytes": 8352,
-        "rawSha256": "6BA315879031ED5BDC46791DFD1502ACF81EAD83BCA3534D4E859215BBCA9F5E",
+        "bytes": 9654,
+        "rawSha256": "1D54C9B3E4BBD48E83233A0259B95FAB854F11DD3CE518C00040A9152B2A991B",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -2103,8 +2103,8 @@
       },
       {
         "path": "backend/scripts/m18_role_help_surface_context_01_check.js",
-        "bytes": 6735,
-        "rawSha256": "4CF4E29B77FDC77FE9EB07A82C349035BB71206C51668D82A6D7C0C3CD9CE22A",
+        "bytes": 6955,
+        "rawSha256": "15AB77A13FC15BB8F2AAECDBF68DF1F84924BC889E2A3232AAA53B5F02A0C8EF",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -2287,8 +2287,8 @@
       },
       {
         "path": "backend/scripts/m18_run_j02_role_help_authority_01_check.js",
-        "bytes": 7006,
-        "rawSha256": "69BF459577D19FB2556C9563392FAD77CBE152A28AFC379555DE9079852C4521",
+        "bytes": 7207,
+        "rawSha256": "0E55E75294B7316DB244B2F9D7F5CB00253C5624BF2EDA49F7E0AD4D3734E06F",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -2407,8 +2407,8 @@
       },
       {
         "path": "backend/scripts/m18_semantic_context_composition_01_check.js",
-        "bytes": 18343,
-        "rawSha256": "506037EB444924E5C0CF9D1D438DF40E8CCFA75EACC5C4C5C2B59DC9A22397DF",
+        "bytes": 18744,
+        "rawSha256": "C4BB6013CD9B24248B130D87C4F6B893C2168C6B3C705975179AC76EDE0D8088",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3072,7 +3072,7 @@
       {
         "path": "backend/scripts/security_kvkk_final_01_check.js",
         "bytes": 91466,
-        "rawSha256": "321684560A976ED227CF8F054F4353CA984478DAA933E17F25D28B933DE0542E",
+        "rawSha256": "03A9AB19B96679F89786CB2BAAB589DC5F29B78D6884E85A50B9A616DCFE7F19",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3441,8 +3441,8 @@
       },
       {
         "path": "backend/src/ai/chat/canonicalSemanticContext.js",
-        "bytes": 30013,
-        "rawSha256": "F061C74E82329CD7EAB2F61B5D41AED80711D2989F4D095C19312262D5BDE30D",
+        "bytes": 30027,
+        "rawSha256": "489C3C432BF8CCB1B5450B0D165FC147A06F6405172746D5D85D0A5595C75CEC",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3457,8 +3457,8 @@
       },
       {
         "path": "backend/src/ai/chat/canonicalSemanticRequest.continuation103.test.js",
-        "bytes": 4434,
-        "rawSha256": "AFD2A5654069BFB6456EDD826EBEF2205937AAF7F91F093397D3CED9321351F2",
+        "bytes": 8038,
+        "rawSha256": "2A38504E7A759705B15C22DE555F35DEC1AB88AC10ECF0C9C9054CF8C7582D6B",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3489,8 +3489,8 @@
       },
       {
         "path": "backend/src/ai/chat/canonicalSemanticRequest.js",
-        "bytes": 546590,
-        "rawSha256": "8096D0A3AABA1BD276332DA7B7CFE862EC892E1176CD13E49E73F0C43591E598",
+        "bytes": 563960,
+        "rawSha256": "8F49A0648AC58EB5133364AF1CA72A8441467157E2164601F1A74FF712739B0C",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE"
@@ -3538,8 +3538,8 @@
       },
       {
         "path": "backend/src/ai/chat/contextResolver.js",
-        "bytes": 4279,
-        "rawSha256": "01E2E37420C892C04FDCC63816B14CB324995030050E25595D38BAF4FA54BC84",
+        "bytes": 4360,
+        "rawSha256": "C98A629CD27D495388A312621AD288C62D78A255736C319174353C09033D9B5D",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3563,16 +3563,16 @@
       },
       {
         "path": "backend/src/ai/chat/conversationRouting.cont351.test.js",
-        "bytes": 2396,
-        "rawSha256": "CC2DE7C4B54DF3E4EBAE7F6801ED178FCB8E4EBA97DBFF5EFA1B444A90E20FDC",
+        "bytes": 3237,
+        "rawSha256": "D08CB6F58B9B038D61F573327CD4376CB19F43289D56A83DCDCC3B956144BC79",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/src/ai/chat/conversationRouting.js",
-        "bytes": 56892,
-        "rawSha256": "AA9CD6E5986947452D29C00FB37647DAA41AA58B072B5E31B9F9BA673E69A1AD",
+        "bytes": 57041,
+        "rawSha256": "E9134653EA2DC210EE81BD14B782A41D44B917E385157E73605EF1593F263644",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE"
@@ -3623,8 +3623,8 @@
       },
       {
         "path": "backend/src/ai/chat/conversationTaskStateRoomReplies.js",
-        "bytes": 15296,
-        "rawSha256": "82D0DB144DEEAE0284C709A9CF43485CA700E66121ED0696A64B8E2359EC99D5",
+        "bytes": 15314,
+        "rawSha256": "E44B9A1CF19D1D776D5334E4E4CDA1AADDEBE26D9E910855C3EA36C9ADDE3A90",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3655,16 +3655,16 @@
       },
       {
         "path": "backend/src/ai/chat/copilotUiElementAnchor.continuation83.test.js",
-        "bytes": 1258,
-        "rawSha256": "4082D9AE7127662D34A77A26A969CAB80D7759F870D6187BF49AE2122F295432",
+        "bytes": 3923,
+        "rawSha256": "D249731DB673D20B56ECF96EA62F5FDA32A82A8D0F875C647339390A27F6D15E",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/src/ai/chat/copilotUiElementAnchor.js",
-        "bytes": 64038,
-        "rawSha256": "E281C46F9A6EB862E5001275683BBC82855DE71CBAF8A9286B164832C83BB166",
+        "bytes": 64747,
+        "rawSha256": "C354EA092529B2B615DEB8557E9938E8E7B71E6B3E0B1740B6B60D6CE0FF0843",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3760,8 +3760,8 @@
       },
       {
         "path": "backend/src/ai/chat/helpComposer.js",
-        "bytes": 416579,
-        "rawSha256": "90C81295DC8A0FCE6B756234500CFA9591319836D5511C7C0B9ABB1C8C86A3E7",
+        "bytes": 416924,
+        "rawSha256": "7C98EB38FEA134F867436CF7C7E4F909163DBD75E525AC2739CD0D959614759F",
         "authority": [
           "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES",
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
@@ -3965,8 +3965,8 @@
       },
       {
         "path": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.js",
-        "bytes": 231337,
-        "rawSha256": "550ABB5918D38298CC3101A95346B91B7A32187A67CFCB13082822C30523CB61",
+        "bytes": 232102,
+        "rawSha256": "4185D268BF524E1FEAB927EA16DF5176A3319BACDDF5A775559CCF1EC289FC76",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4062,8 +4062,8 @@
       },
       {
         "path": "backend/src/ai/chat/semanticIntentPlanner.js",
-        "bytes": 213563,
-        "rawSha256": "863CBB397E9421289708274632EB0B3F501EB648BE39280D04F58DFE7D164BD1",
+        "bytes": 214096,
+        "rawSha256": "F9E485C83259F02EA52427546E4CF5523E2E6B74DE0F132444492C21A4712EF5",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE"
@@ -4071,8 +4071,8 @@
       },
       {
         "path": "backend/src/ai/chat/semanticSpecificityResolver.js",
-        "bytes": 39356,
-        "rawSha256": "245A3B6E483B2F9120FD6782B68A3FB5D9FA5D8F38385C5E02DB89593D140626",
+        "bytes": 41391,
+        "rawSha256": "5ACC4185F76DC5CB662C39F95925D610916A2BBE3953C17CAA86DF9ED44C2FD3",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4234,8 +4234,8 @@
       },
       {
         "path": "backend/src/ai/service.js",
-        "bytes": 309783,
-        "rawSha256": "31CFD71E8DE6ED7DD22A14C6B9C0C15ACBAB83C13AE47F80C231EFB14EF965A4",
+        "bytes": 320834,
+        "rawSha256": "92A32179BD62564A6F8956DA43F180551E2D1F7276ECB9D5BF49C7706307B0F3",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE"
@@ -4251,8 +4251,8 @@
       },
       {
         "path": "backend/src/ai/superAdminOnboardingSemantic.test.js",
-        "bytes": 2536,
-        "rawSha256": "906D232BA934D5657471231109B239334CA7C77F727652F2C55352E0174EBE4F",
+        "bytes": 4938,
+        "rawSha256": "98C6EF091785065F03AACDA6331BADEF79E1F6FAF5958958753BF264D41E21C6",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6007,8 +6007,8 @@
       },
       {
         "path": "backend/src/services/queryPlanExecutor.js",
-        "bytes": 89339,
-        "rawSha256": "34F04410D25118C4E02E412A896D74886D1A112F266C928C08F95474F548CC07",
+        "bytes": 90371,
+        "rawSha256": "3FB2308FF3A151F5BFBCC58B4A894D47A75476B5D048023EB4BFBD982E5FAF0F",
         "authority": [
           "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES",
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
@@ -6016,8 +6016,8 @@
       },
       {
         "path": "backend/src/services/queryPlanExecutor.test.js",
-        "bytes": 5009,
-        "rawSha256": "B42BB702C2CF8A2256C081AEE10E81A93C5D46E05B2980D4D346DD04355393CC",
+        "bytes": 5665,
+        "rawSha256": "C5D088C4B4BAB81DF72E87BB3F1F1CE4F910B9CEC606EB77BAC2C906E9E0156A",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6586,8 +6586,8 @@
       },
       {
         "path": "web/src/components/copilot/FloatingCopilotDrawer.jsx",
-        "bytes": 135134,
-        "rawSha256": "69BA4D3CD777DF31F5FA0DD7309C0A739040DDF91BCB9D2362306C06CFA6A1BC",
+        "bytes": 135636,
+        "rawSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SCREEN_CONTEXT_AUTHORITY_ACCEPTANCE"
@@ -6595,8 +6595,8 @@
       },
       {
         "path": "web/src/components/copilot/SeferAbiAvatar.jsx",
-        "bytes": 15001,
-        "rawSha256": "B233C0D19E939D3B71A4D8DB1B570988BD38A0CE66E874DBF4C2C965F5449C50",
+        "bytes": 15041,
+        "rawSha256": "B2AB83227C08128A8D4F9B124EA66F5490F6F31F8ABC8AC7CF11A97F16540C6D",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6619,8 +6619,8 @@
       },
       {
         "path": "web/src/components/copilot/copilotLayerParity.test.js",
-        "bytes": 1452,
-        "rawSha256": "BAD00D3C4E4FF3E98AE5CEC73A9BC1384665341E3040286FA8D09E2372544127",
+        "bytes": 1582,
+        "rawSha256": "06BE6416337629C287E246613DF927F12A809FD1F39597B18F05686FB04090E4",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6731,8 +6731,8 @@
       },
       {
         "path": "web/src/components/copilot/seferAbiExpressionSprite.test.js",
-        "bytes": 3919,
-        "rawSha256": "3D2C47EE18CD3F876B0430953EB453A4144CEE6D0B01EA2DA8BB1EBB6A8414A7",
+        "bytes": 4083,
+        "rawSha256": "D7C48C15596B4A6454AE9F357825E10D5D3D8DF17EF714F30BEB4ED7568C1380",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9233,8 +9233,8 @@
     "missingOrUnreadable": []
   },
   "committedHeadIdentity": {
-    "branch": "",
-    "head": "31598bbe7d8eaee18ac90fcfda36324022a4788e",
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "a10a16cb24bd237667099fd9f4c19976710a9bb2",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },

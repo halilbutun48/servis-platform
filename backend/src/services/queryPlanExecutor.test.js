@@ -121,3 +121,22 @@ test("authorized selected shift access credentials are summarized without exposi
   assert.doesNotMatch(result.reply, /tokenHash|access_credentıals|[a-f0-9]{32,}/iu);
   assert.equal(result.outputContract.slotResults.find((slot) => slot.key === "ACCESS_CREDENTIALS")?.status, "RESOLVED");
 });
+
+test("screen-context continuation without a selected record never invents agreement context", async () => {
+  const result = await executeSemanticQueryPlan({
+    plan: {
+      family: "CONTINUE_CURRENT_REASONING",
+      continuationOfFamily: "SCREEN_CONTEXT",
+      continuationDepth: 1,
+      role: "DRIVER",
+      requestedDomains: [],
+      entity: null,
+      entities: [],
+    },
+    readDomain: async () => ({ facts: [] }),
+  });
+
+  assert.match(result.reply, /ekran.*güvenli sonraki adım/iu);
+  assert.match(result.reply, /salt-okunur açıklamadır/iu);
+  assert.doesNotMatch(result.reply, /sözleşme|vardiya hedefi|seçili sözleşme/iu);
+});

@@ -51,13 +51,46 @@ their current owner and order remain unchanged. Existing M18 functional, Finans
 
 | Final gate area | Required acceptance evidence | Status |
 |---|---|---|
-| Brand source and visibility | Approved logo/emblem/favicon/app-icon provenance and current-build visibility in Login, AppShell, NavDock and mobile menu; internal #18 descriptions kept separate | NOT_PROVEN |
-| Eight-role UX | ROOM, COMPANY, SCHOOL, ORGANIZATION, DRIVER, PERSONEL, PARENT and SUPER_ADMIN task clarity and density | NOT_PROVEN |
-| Shared surfaces | Forms, tables, charts, maps, modals, drawers, notifications, keyboard and safe-area behavior | NOT_PROVEN |
+| Brand source and visibility | Approved logo/emblem/favicon/app-icon provenance and current-build visibility in Login, AppShell, NavDock and mobile menu; internal #18 descriptions kept separate | PASS_WITH_SCOPE |
+| Eight-role UX | ROOM, COMPANY, SCHOOL, ORGANIZATION, DRIVER, PERSONEL, PARENT and SUPER_ADMIN task clarity and density | PASS_WITH_SCOPE |
+| Shared surfaces | Forms, tables, charts, maps, modals, drawers, notifications, keyboard and safe-area behavior | PASS_WITH_SCOPE |
 | Role-specific flows | ROOM finance/operations; `D-FIN-01` authorized request/offer selection in both `Araç Karşılaştır` and `Teklif ve Kârlılık`, cross-tab selection/vehicle synchronization, stale-context isolation, missing-data correction and Sefer Abi context; COMPANY/SCHOOL/ORGANIZATION budget/offer/service; DRIVER/PERSONEL/PARENT mobile | NOT_PROVEN |
-| Sefer Abi | Accepted character, placement, readability, states, suggestions and screen interaction | NOT_PROVEN |
+| Sefer Abi | Accepted character, placement, readability, states, suggestions and screen interaction | PASS_WITH_SCOPE |
 | Measured usability | Success, steps/clicks, manual entry, duration, errors/recovery and five-second comprehension | NOT_PROVEN |
 | Same-build safety | 1440/1024/390/320 Chromium, source/runtime parity, tenant/RBAC/KVKK and no unexpected business writes | NOT_PROVEN |
+
+### Current candidate reconciliation (2026-11-20)
+
+The scoped statuses above are current-candidate evidence, not full milestone
+closure. They are tied to the `m18-final-ux-brand-gate-20261120` candidate
+source descended from `a10a16cb24bd237667099fd9f4c19976710a9bb2`, the local web
+runtime at `http://127.0.0.1:5276`, and the rebuilt isolated API image used for
+the current browser proof. `verify:repo` is 35/35 PASS and the targeted Sefer
+Abi regression set is 43/43 PASS.
+
+- **Brand source and visibility — PASS_WITH_SCOPE:** current local Chromium
+  shows the approved SeferPakt mark and entry hierarchy at desktop and 390px;
+  the canonical brand/static checks pass. Current public parity is tracked by
+  the separate Same-build safety row.
+- **Eight-role UX — PASS_WITH_SCOPE:** the preserved role-surface evidence and
+  current candidate's local responsive checks cover all eight role surfaces;
+  this does not claim measured human usability or public parity.
+- **Shared surfaces — PASS_WITH_SCOPE:** local responsive and copilot-layer
+  checks pass for the current candidate, including the visible assistant panel
+  and safe read-only interaction boundary; public same-build evidence remains
+  separate.
+- **Role-specific flows — NOT_PROVEN:** `D-FIN-01` still lacks the required
+  two-authorized-offer, two-tab real Chromium journey and full missing-data
+  correction evidence. No new financial write was made.
+- **Sefer Abi — PASS_WITH_SCOPE:** current local Chromium proves the
+  SUPER_ADMIN current-surface answer for “Başvuru İncelemesi sayfasını bul”,
+  and the targeted local semantic/security regressions pass. Public
+  authenticated proof is not claimed while the candidate tunnel is unavailable.
+- **Measured usability — NOT_PROVEN:** no human-observed five-second
+  comprehension and measured task/step/duration/error dataset was produced.
+- **Same-build safety — NOT_PROVEN:** the requested public tunnel currently
+  fails DNS resolution, so current authenticated public Chromium and local/
+  public parity cannot be promoted to PASS.
 
 Until every mandatory row has current real-browser evidence and regression
 reconciliation, the closure flags remain explicitly:

@@ -1,9 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildSuperAdminOnboardingReviewNavigationResponse,
   buildSuperAdminOnboardingReviewQueueResponse,
   buildSuperAdminOnboardingReviewSelectedLeadResponse,
 } from "./service.js";
+
+test("SUPER_ADMIN ana ekrandaki başvuru sorusu gerçek Başvuru İncelemesi route'una yönlendirir", () => {
+  const response = buildSuperAdminOnboardingReviewNavigationResponse({
+    user: { role: "SUPER_ADMIN" },
+    screenContext: { path: "/superadmin", label: "Genel Bakış" },
+    message: "Platformda bekleyen başvuruları nereden incelerim?",
+    semanticPlan: { family: "COUNT", requestedDomains: ["SERVICE_REQUESTS"] },
+  });
+
+  assert.equal(response?.questionType, "PUBLIC_LEAD_REVIEW_NAVIGATION");
+  assert.match(response?.reply || "", /Başvuru İncelemesi/iu);
+  assert.equal(response?.quickActions?.[0]?.path, "/superadmin/onboarding-review");
+  assert.equal(response?.readOnly, true);
+  assert.doesNotMatch(response?.reply || "", /servis talebi sayısı|4 servis talebi/iu);
+});
+
+test("başvuru navigasyonu yetkisiz role veya zaten açık inceleme yüzeyine taşmaz", () => {
+  const unauthorized = buildSuperAdminOnboardingReviewNavigationResponse({
+    user: { role: "ROOM" },
+    screenContext: { path: "/room/shifts" },
+    message: "Platformda bekleyen başvuruları nereden incelerim?",
+  });
+  const currentSurface = buildSuperAdminOnboardingReviewNavigationResponse({
+    user: { role: "SUPER_ADMIN" },
+    screenContext: { path: "/superadmin/onboarding-review" },
+    message: "Platformda bekleyen başvuruları nereden incelerim?",
+  });
+
+  assert.equal(unauthorized, null);
+  assert.equal(currentSurface?.questionType, "PUBLIC_LEAD_REVIEW_CURRENT_SURFACE");
+  assert.match(currentSurface?.reply || "", /Zaten Başvuru İncelemesi ekranındasın/iu);
+  assert.equal(currentSurface?.quickActions?.[0]?.actionKind, "ASK");
+});
+
+test("mevcut Başvuru İncelemesi yüzeyindeki bul isteği servis talebi fallback'ine düşmez", () => {
+  const response = buildSuperAdminOnboardingReviewNavigationResponse({
+    user: { role: "SUPER_ADMIN" },
+    screenContext: { path: "/superadmin/onboarding-review", label: "Başvuru İncelemesi" },
+    message: "Başvuru İncelemesi sayfasını bul",
+  });
+
+  assert.equal(response?.questionType, "PUBLIC_LEAD_REVIEW_CURRENT_SURFACE");
+  assert.match(response?.reply || "", /Başvuru İncelemesi/iu);
+  assert.doesNotMatch(response?.reply || "", /servis talebi sayısı|servis talebi kaydı/iu);
+  assert.equal(response?.readOnly, true);
+  assert.equal(response?.writeAction, false);
+});
 
 test("SUPER_ADMIN onboarding-review queue sorusu yalnız yetkili yüzeyde salt-okunur özet üretir", async () => {
   const response = await buildSuperAdminOnboardingReviewQueueResponse({

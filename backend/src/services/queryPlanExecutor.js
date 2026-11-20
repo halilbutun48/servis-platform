@@ -655,6 +655,21 @@ function buildContinuationReply(plan, items, comparison, currentFactsFingerprint
   }
   if (plan.continuationOfFamily === "SCREEN_CONTEXT") {
     const continuationAction = String(plan?.continuationAction || plan?.typedRequest?.continuationAction || "CONTINUE").toUpperCase();
+    const hasAgreementContext = entity?.type === "agreement"
+      || String(plan?.semanticEntityType || "").toLowerCase() === "agreement"
+      || (Array.isArray(plan?.requestedDomains) && plan.requestedDomains.includes("AGREEMENTS"));
+    if (!hasAgreementContext) {
+      if (continuationAction === "BACK") {
+        return "Bu ekranın önceki açıklama adımına döndüm; mevcut ekran bağlamını koruyorum. Yeni bir kayıt veya işlem varsaymıyorum.";
+      }
+      if (continuationAction === "RECOVER") {
+        return "Bu ekran bağlamında kalıyoruz. Görünür yetkili kontrolleri yeniden kontrol edebilirsin; başka bir kayıt veya işlem varsaymıyorum.";
+      }
+      if (depth <= 1) {
+        return "Bu ekran için güvenli sonraki adım, görünür yetkili kontrolleri ve mevcut durumu kontrol etmektir. Bu salt-okunur açıklamadır; işlem başlatmıyorum.";
+      }
+      return "Bu ekranın doğrulanmış açıklaması tamamlandı. Yeni bir kayıt varsaymadan incelemek istediğin alanı belirt.";
+    }
     if (continuationAction === "BACK") {
       return `${label} ekranındaki önceki adıma döndüm; seçili kaydı koruyorum. Önce sözleşme durumunu, ardından bağlı vardiya hedefini kontrol et.`;
     }

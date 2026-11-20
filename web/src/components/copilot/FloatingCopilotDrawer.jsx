@@ -1891,6 +1891,14 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
     : desktopDrawerWidth;
   const defaultDrawerLeft = Math.max(18, viewportSize.width - guidedDesktopWidth - 18);
   const defaultDrawerTop = Math.max(18, viewportSize.height - desktopDrawerHeight - 18);
+  // A guided plan modal reserves the right rail for Sefer Abi. Keep the
+  // conversation visible without letting a saved left-side placement cover
+  // the modal's real form target.
+  const guidedModalOpen = typeof document !== "undefined"
+    && Boolean(document.querySelector(".guidedPlanModalContent--primary"));
+  const guidedModalDrawerPlacement = guidedModalOpen && viewportSize.width > 720
+    ? { left: defaultDrawerLeft, top: defaultDrawerTop }
+    : null;
   const mobileBounds = viewportSize.width <= 720 ? drawerResizeBounds() : null;
   const mobileRawWidth = drawerResizePreview?.width ?? drawerDragPreview?.width ?? mobileDrawerFrame?.width;
   const mobileRawHeight = drawerResizePreview?.height ?? drawerDragPreview?.height ?? mobileDrawerFrame?.height;
@@ -1917,7 +1925,8 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
     ? clampFrameValue(mobileRawTop, mobileBounds.inset, Math.max(mobileBounds.inset, viewportSize.height - mobileFrameHeight - mobileBounds.inset))
     : null;
   const mobileRenderedPlacement = hasMobileFrame ? { left: mobileFrameLeft, top: mobileFrameTop } : null;
-  const renderedDrawerPlacement = viewportSize.width > 720 && drawerResizePreview
+  const renderedDrawerPlacement = guidedModalDrawerPlacement
+    || (viewportSize.width > 720 && drawerResizePreview
     ? { left: drawerResizePreview.left, top: drawerResizePreview.top }
     : viewportSize.width > 720 && drawerDragPreview
     ? { left: drawerDragPreview.left, top: drawerDragPreview.top }
@@ -1935,7 +1944,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       guidedDesktopWidth,
       desktopDrawerHeight,
     )
-     : mobileRenderedPlacement;
+     : mobileRenderedPlacement);
   const drawerPositionStyle = {
     width: viewportSize.width <= 720 && hasMobileFrame ? mobileFrameWidth : guidedDesktopWidth,
     height: viewportSize.width <= 720 && hasMobileFrame

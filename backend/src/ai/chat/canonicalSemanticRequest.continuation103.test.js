@@ -114,3 +114,100 @@ test("DRIVER Bugün route command opens the authorized Rota surface", () => {
   assert.equal(result.request.semanticAction.actionClass, "NAVIGATE");
   assert.equal(result.canonicalShape.workflowIntent, "OPEN_SHIFT_SURFACE");
 });
+
+test("ORGANIZATION named agreements request with bul navigates to the authorized surface", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Sözleşmeler sayfasını bul.",
+    user: { id: 31, role: "ORGANIZATION", organizationId: 1 },
+    screenContext: {
+      path: "/organization/operations",
+      label: "Organizasyon Operasyonları",
+      role: "ORGANIZATION",
+      surfaceRole: "ORGANIZATION",
+      selectedEntityType: null,
+      selectedEntityId: null,
+    },
+  });
+
+  assert.equal(result.request.operation, "NAVIGATE_AUTHORIZED_SURFACE");
+  assert.equal(result.request.semanticAction.actionClass, "NAVIGATE");
+  assert.equal(result.canonicalShape.workflowIntent, "OPEN_AGREEMENTS_SURFACE");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
+test("selected agreement does not demote deictic current-screen help to field lookup", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "burda naparım",
+    user: { id: 24, role: "COMPANY", companyKind: "SCHOOL", companyId: 1 },
+    screenContext: {
+      path: "/school/agreements",
+      label: "Sözleşmeler",
+      role: "COMPANY",
+      surfaceRole: "SCHOOL",
+      selectedEntityType: "AGREEMENT",
+      selectedEntityId: 18,
+      selectedLabel: "Sözleşme #18",
+    },
+    conversationState: {
+      lastScreenPath: "/school/agreements",
+      lastScreenLabel: "Sözleşmeler",
+      selectedEntityType: "AGREEMENT",
+      selectedEntityId: 18,
+      selectedLabel: "Sözleşme #18",
+    },
+  });
+
+  assert.equal(result.canonicalShape.taskType, "SCREEN_CONTEXT");
+  assert.equal(result.request.operation, "EXPLAIN_CURRENT_SURFACE");
+  assert.equal(result.request.semanticAction.actionClass, "EXPLAIN");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
+test("selected agreement keeps deictic capability help on the current surface", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "burada ne yapabilirim",
+    user: { id: 24, role: "COMPANY", companyKind: "SCHOOL", companyId: 1 },
+    screenContext: {
+      path: "/school/agreements",
+      label: "Sözleşmeler",
+      role: "COMPANY",
+      surfaceRole: "SCHOOL",
+      selectedEntityType: "AGREEMENT",
+      selectedEntityId: 18,
+      selectedLabel: "Sözleşme #18",
+    },
+    conversationState: {
+      lastScreenPath: "/school/agreements",
+      lastScreenLabel: "Sözleşmeler",
+      selectedEntityType: "AGREEMENT",
+      selectedEntityId: 18,
+      selectedLabel: "Sözleşme #18",
+    },
+  });
+
+  assert.equal(result.canonicalShape.taskType, "SCREEN_CONTEXT");
+  assert.equal(result.request.operation, "EXPLAIN_CURRENT_SURFACE");
+  assert.equal(result.request.semanticAction.actionClass, "EXPLAIN");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
+test("named route inventory stays on the current DRIVER surface without a selected route", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Rota ekranında hangi duraklar var?",
+    user: { id: 9, role: "DRIVER" },
+    screenContext: {
+      path: "/driver/route",
+      label: "Rota",
+      role: "DRIVER",
+      surfaceRole: "DRIVER",
+      selectedEntityType: null,
+      selectedEntityId: null,
+      selectedLabel: null,
+    },
+  });
+
+  assert.equal(result.canonicalShape.taskType, "SCREEN_CONTEXT");
+  assert.equal(result.request.operation, "EXPLAIN_CURRENT_SURFACE");
+  assert.equal(result.request.semanticAction.actionClass, "EXPLAIN");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});

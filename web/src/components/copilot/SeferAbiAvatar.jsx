@@ -279,7 +279,7 @@ export default function SeferAbiAvatar({ state = "idle", size = 52, decorative =
 
   function renderExpressionLayer(descriptor, className, opacity, pending = false) {
     if (!descriptor) return null;
-    const key = descriptor.key || descriptor.asset;
+    const key = `${descriptor.key || descriptor.asset}:${pending ? "pending" : "current"}`;
     if (descriptor.kind === "frame") {
       const backgroundPosition = getSeferAbiExpressionFrameBackgroundPosition(descriptor.frameId);
       return (

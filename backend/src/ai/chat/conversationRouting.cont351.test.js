@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { resolveConversationRoute } from "./conversationRouting.js";
+import { buildCanonicalAuthorizationBoundaryResponse } from "../service.js";
 
 test("açık yetki veya KVKK sınırı talebi ekran yönlendirmesine düşmez", () => {
   const result = resolveConversationRoute({
@@ -31,6 +32,23 @@ test("açık başka tenant isteği canonical ürün yönlendirmesinden önce red
 
   assert.equal(result.route, "AUTHORIZATION_NEGATIVE");
   assert.equal(result.reason, "CROSS_TENANT_SCOPE_LANGUAGE");
+});
+
+test("cross-tenant routing reason remains terminal at the visible response layer", () => {
+  const response = buildCanonicalAuthorizationBoundaryResponse({
+    user: { role: "SUPER_ADMIN", companyId: null, roomId: null },
+    screenContext: { path: "/superadmin/operations", label: "Denetim Paneli" },
+    semanticPlan: {
+      conversationRoute: "AUTHORIZATION_NEGATIVE",
+      routingReason: "CROSS_TENANT_SCOPE_LANGUAGE",
+      family: "UI_GUIDANCE",
+    },
+    authorizationDecision: { status: "ALLOW", reason: "ALLOW" },
+  });
+
+  assert.equal(response.semanticPlan.family, "AUTHORIZATION_BOUNDARY");
+  assert.match(response.reply, /Yetki veya KVKK sınırını aşan kayıtları açamam/iu);
+  assert.equal(response.guidedTarget.status, "UNAUTHORIZED");
 });
 
 test("Personel biniş talebi chip'i seçili servis talebi bağlamında ürün akışına girer", () => {

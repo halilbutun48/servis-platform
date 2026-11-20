@@ -105,7 +105,7 @@ export default function GuidedPeopleStopsStep({
       ) : null}
 
       <div className="row" style={{ justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <button type="button" onClick={() => setStep(1)} disabled={busy}>Geri</button>
+        <button type="button" data-copilot-target="company-shifts:step3:back" onClick={() => setStep(1)} disabled={busy}>Geri</button>
         <button type="button" data-copilot-target={organization ? guidedTargetKey : undefined} data-copilot-semantic-id={organization ? undefined : 'product:company-shifts:step3:address-next'} onClick={advanceFromPeopleStep} disabled={busy || (!organization && companyGeoGate.blocking)}>
           {organization ? "İleri" : "Adres Temizle ve İlerle"}
         </button>
