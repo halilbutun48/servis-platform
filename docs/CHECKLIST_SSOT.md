@@ -63,8 +63,8 @@ their current owner and order remain unchanged. Existing M18 functional, Finans
 
 The scoped statuses above are current-candidate evidence, not full milestone
 closure. They are tied to the `m18-final-ux-brand-gate-20261120` candidate at
-`596a876afc81d48fe7e274a8ab78bf50774b9eed`, descended from
-`a10a16cb24bd237667099fd9f4c19976710a9bb2`, the local web runtime at
+`bee89b83`, descended from `ef6ceed29f9a9128fa588c8471d6f9d9e54a35af`, the
+local web runtime at
 `http://127.0.0.1:5276`, and the rebuilt isolated API image used for the
 current browser proof. `verify:repo` is 35/35 PASS; the prior 43/43 targeted
 Sefer Abi regression set remains preserved, and the new PERSONEL current-
@@ -81,24 +81,30 @@ service regression is 16/16 PASS.
   checks pass for the current candidate, including the visible assistant panel
   and safe read-only interaction boundary; public same-build evidence remains
   separate.
-- **Role-specific flows — NOT_PROVEN:** `D-FIN-01` still lacks the required
-  two-authorized-offer, two-tab real Chromium journey and full missing-data
-  correction evidence. No new financial write was made.
+- **Role-specific flows — NOT_PROVEN:** current public ROOM Chromium proves
+  authorized offer #24 (DemoOkul) and #18 (DemoCompany), selection replacement,
+  the `Servis Maliyeti` ↔ `Teklif Değerlendir` tab path, vehicle scenario
+  selection, Sefer Abi offer context, and the one-click missing-cost route to
+  the authorized `Giderlerim` record. The remaining current-candidate evidence
+  gap is the complete public tenant/RBAC-negative and audit-readback slice;
+  no new financial write was made.
 - **Sefer Abi — PASS_WITH_SCOPE:** current local Chromium proves the
   PERSONEL “Bugünkü servisim” answer and its selected-request follow-up; the
-  authenticated public candidate tunnel also shows the same visible answer at
-  1440/1024/390/320. The public ROOM selected-card attempt remains scoped
-  because the quick tunnel emitted a React maximum-update-depth console loop,
-  so global public Sefer Abi parity is not claimed.
+  authenticated public candidate tunnel also shows the ROOM selected-offer
+  answer and the PERSONEL visible answer. The ROOM selected-card path has
+  `Errors: 0` in a fresh public Chromium session; the former maximum-update-
+  depth output belonged to an older quick-tunnel/runtime attempt and did not
+  reproduce on the current tunnel.
 - **Measured usability — NOT_PROVEN:** no human-observed five-second
   comprehension and measured task/step/duration/error dataset was produced.
-- **Same-build safety — NOT_PROVEN:** the candidate was served through the
-  authenticated quick tunnel
-  `https://rivers-jewelry-enrollment-costa.trycloudflare.com` and PERSONEL
-  proof was captured at all four representative widths. The public ROOM
-  selected-card path still emitted `Maximum update depth exceeded`; PERSONEL
-  also reports the expected unavailable ETA endpoint as HTTP 404 without
-  fabricating telemetry. This is insufficient for a global same-build PASS.
+- **Same-build safety — NOT_PROVEN:** the current candidate is served through
+  `https://tub-fever-claimed-healthcare.trycloudflare.com`, which forwards the
+  same local web runtime; authenticated ROOM Socket.IO polling returned HTTP
+  200 and the ROOM page had no console errors in a fresh session. ROOM finance
+  responsive checks at 1440/1024/390/320 had no horizontal overflow; the
+  PERSONEL ETA endpoint remains an expected unavailable-data 404 and the UI
+  does not fabricate telemetry. A current public eight-role security-negative
+  matrix is still not complete, so global same-build PASS is not claimed.
 
 Until every mandatory row has current real-browser evidence and regression
 reconciliation, the closure flags remain explicitly:
