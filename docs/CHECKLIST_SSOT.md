@@ -62,11 +62,13 @@ their current owner and order remain unchanged. Existing M18 functional, Finans
 ### Current candidate reconciliation (2026-11-20)
 
 The scoped statuses above are current-candidate evidence, not full milestone
-closure. They are tied to the `m18-final-ux-brand-gate-20261120` candidate
-source descended from `a10a16cb24bd237667099fd9f4c19976710a9bb2`, the local web
-runtime at `http://127.0.0.1:5276`, and the rebuilt isolated API image used for
-the current browser proof. `verify:repo` is 35/35 PASS and the targeted Sefer
-Abi regression set is 43/43 PASS.
+closure. They are tied to the `m18-final-ux-brand-gate-20261120` candidate at
+`596a876afc81d48fe7e274a8ab78bf50774b9eed`, descended from
+`a10a16cb24bd237667099fd9f4c19976710a9bb2`, the local web runtime at
+`http://127.0.0.1:5276`, and the rebuilt isolated API image used for the
+current browser proof. `verify:repo` is 35/35 PASS; the prior 43/43 targeted
+Sefer Abi regression set remains preserved, and the new PERSONEL current-
+service regression is 16/16 PASS.
 
 - **Brand source and visibility — PASS_WITH_SCOPE:** current local Chromium
   shows the approved SeferPakt mark and entry hierarchy at desktop and 390px;
@@ -83,14 +85,20 @@ Abi regression set is 43/43 PASS.
   two-authorized-offer, two-tab real Chromium journey and full missing-data
   correction evidence. No new financial write was made.
 - **Sefer Abi — PASS_WITH_SCOPE:** current local Chromium proves the
-  SUPER_ADMIN current-surface answer for “Başvuru İncelemesi sayfasını bul”,
-  and the targeted local semantic/security regressions pass. Public
-  authenticated proof is not claimed while the candidate tunnel is unavailable.
+  PERSONEL “Bugünkü servisim” answer and its selected-request follow-up; the
+  authenticated public candidate tunnel also shows the same visible answer at
+  1440/1024/390/320. The public ROOM selected-card attempt remains scoped
+  because the quick tunnel emitted a React maximum-update-depth console loop,
+  so global public Sefer Abi parity is not claimed.
 - **Measured usability — NOT_PROVEN:** no human-observed five-second
   comprehension and measured task/step/duration/error dataset was produced.
-- **Same-build safety — NOT_PROVEN:** the requested public tunnel currently
-  fails DNS resolution, so current authenticated public Chromium and local/
-  public parity cannot be promoted to PASS.
+- **Same-build safety — NOT_PROVEN:** the candidate was served through the
+  authenticated quick tunnel
+  `https://rivers-jewelry-enrollment-costa.trycloudflare.com` and PERSONEL
+  proof was captured at all four representative widths. The public ROOM
+  selected-card path still emitted `Maximum update depth exceeded`; PERSONEL
+  also reports the expected unavailable ETA endpoint as HTTP 404 without
+  fabricating telemetry. This is insufficient for a global same-build PASS.
 
 Until every mandatory row has current real-browser evidence and regression
 reconciliation, the closure flags remain explicitly:
