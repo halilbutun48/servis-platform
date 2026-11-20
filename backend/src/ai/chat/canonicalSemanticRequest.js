@@ -282,6 +282,10 @@ const ROLE_HELP_ASPECTS = Object.freeze({
   // `isleyis` / `isleyisini` is a screen-behaviour term and must not become
   // role responsibility evidence merely because it shares the `is` stem.
   RESPONSIBILITY: /\b(?:sorumluluk|gorev|faaliyet|calisma)\p{L}*\b|\b(?:is(?:ler(?:i|im|in|ini|imiz|iniz|leri)?|im|in|imiz|iniz|leri)?|gorev(?:ler|im|in|imiz|iniz|leri)?|faaliyet(?:ler|im|in|imiz|iniz|leri)?|calisma(?:lar|m|n|miz|niz|lari)?)\b|\b(?:ne|neler)\s+yap\p{L}*\s+gerek\p{L}*\b/iu,
+  // Decision criteria and attention points describe the role's decision
+  // responsibility when the user asks what to evaluate, not necessarily the
+  // next executable action on the current screen.
+  DECISION_RESPONSIBILITY: /\b(?:karar\p{L}*\s+(?:ver|al)\p{L}*|olcut\p{L}*|kriter\p{L}*|dikkat\p{L}*|degerlendir\p{L}*)\b/iu,
   BOUNDARY: /\b(?:sinir|kapsam|limit|cerceve|dahil|ait|haric|disinda|uzerime)\p{L}*\b/iu,
   // Keep stems that are semantically stable under Turkish inflection. In
   // particular, `anla` would consume `anlat...` and `bil` would consume
@@ -293,6 +297,9 @@ const ROLE_HELP_ASPECTS = Object.freeze({
 const ROLE_HELP_CONTEXTS = new Set([
   "COMPANY", "ROOM", "SCHOOL", "ORGANIZATION", "DRIVER", "PERSONEL", "PARENT", "SUPER_ADMIN",
 ]);
+
+const ROLE_DECISION_GUIDANCE_CUE = /\b(?:karar\p{L}*\s+(?:ver|al)\p{L}*|olcut\p{L}*|kriter\p{L}*|dikkat\p{L}*|degerlendir\p{L}*)\b/iu;
+const ROLE_STARTING_GUIDANCE_CUE = /\b(?:ilk|once|baslang[iı]c|gosterg|isaret|tani|ogren|kavra)\p{L}*\b/iu;
 
 function collectRoleHelpSemanticEvidence(value, { roleContext = "" } = {}) {
   const text = normalize(value);
@@ -323,13 +330,25 @@ function collectRoleHelpSemanticEvidence(value, { roleContext = "" } = {}) {
   // `nerede` is an explanatory boundary question in forms such as
   // "yetkim nerede biter". Treat it as navigation only when an actual
   // show/open/move predicate is present.
-  const concreteAction = /\b(?:goruntule|listele|incele|goster|ac(?!ikla)|git|gidelim|gec|ulas|ilerle)\p{L}*\b/iu.test(text);
+  // `gösterge/göstergeleri` is a product noun, not the imperative `göster`.
+  // Keep the surface-action veto from swallowing role-oriented onboarding
+  // questions that ask which indicators to recognize.
+  const concreteAction = /\b(?:goruntule|listele|incele|goster(?!ge)|ac(?!ikla)|git|gidelim|gec|ulas|ilerle)\p{L}*\b/iu.test(text);
   const concreteUiTarget = /\b(?:bu|su|mevcut|buradaki|burada)\s+(?:ekran|sayfa|panel|menu|alan|bolum)\p{L}*\b/iu.test(text)
     && (explicitSurfaceExplanation || concreteAction);
   const situatedCurrentSurfaceHelp = /\b(?:burada|burda|bu\s+ekranda|bu\s+sayfada)\b.{0,48}\b(?:ne\s+yap\p{L}*|nereden\s+basla\p{L}*|sorun\p{L}*|problem\p{L}*|dikkat\p{L}*|bakmam\b|yard[iı]m\s+et|ad[iı]m\s+ad[iı]m)\b/iu.test(text);
-  const specificTask = /\b(?:yeni|olustur|baslat|planla|duzenle|ayarla|sil|gonder|dagit|icra)\p{L}*\b/iu.test(text);
+  // `planlama ekranı/merkezi` names the current product surface; the
+  // inflected `planla` stem must not turn that surface noun into a concrete
+  // business task and veto role-level decision guidance.
+  const planningSurfaceNoun = /\bplanlama\s+(?:ekran|merkez|panel|sayfa)\p{L}*\b/iu.test(text);
+  const specificTask = !planningSurfaceNoun
+    && /\b(?:yeni|olustur|baslat|planla|duzenle|ayarla|sil|gonder|dagit|icra)\p{L}*\b/iu.test(text);
+  const roleDecisionGuidance = ROLE_DECISION_GUIDANCE_CUE.test(text);
+  const roleStartingGuidance = ROLE_STARTING_GUIDANCE_CUE.test(text);
   const roleOrientationNextAction = /\b(?:ne|neler)\s+yap\p{L}*\s+gerek\p{L}*\b/iu.test(text)
-    || /\b(?:nereden|hangi)\s+basla\p{L}*\b/iu.test(text);
+    || /\b(?:nereden|hangi)\s+basla\p{L}*\b/iu.test(text)
+    || roleDecisionGuidance
+    || roleStartingGuidance;
   const roleSubject = explicitRoleReference
     || (roleContextAvailable && hasRoleAspect && aspects.some((aspect) => aspect !== "ORIENTATION"));
   const explicitCurrentSurfaceAnchor = /\b(?:ekran|sayfa|panel|menu|bolum)\p{L}*\b/iu.test(text);
@@ -361,7 +380,8 @@ function collectRoleHelpSemanticEvidence(value, { roleContext = "" } = {}) {
     // other concrete operation authoritative while allowing COUNT-only role
     // orientation to remain in the role-help lane.
     && !inferExplicitOperations(text).some((operation) => operation !== "COUNT"
-      && !(operation === "NEXT_ACTION" && roleOrientationNextAction)),
+      && !(operation === "NEXT_ACTION" && roleOrientationNextAction)
+      && !(operation === "RISK" && roleDecisionGuidance)),
   );
 
   return {
@@ -1451,6 +1471,18 @@ function hasTemporalCollectionCue(text) {
   const status = /\b(?:bekleyen|bekliyor|beklemede|inceleme)\p{L}*\b/iu.test(value);
   const pluralEntity = /\b(?:vardiya|sefer|teklif|sozlesme|anlasma|kayit|talep)(?:\p{L})*?(?:lar|ler)\p{L}*\b/iu.test(value);
   return status && pluralEntity;
+}
+
+// A current-time modifier plus a product noun and a read-only inspection verb
+// is a collection view request on the authenticated surface. It does not
+// require a concrete record referent.
+function hasCurrentSurfaceCollectionInspectionCue(text, ui = {}) {
+  if (!ui?.path) return false;
+  const value = normalize(text);
+  const currentModifier = /\b(?:su\s+an(?:ki|daki)?|aktif|bugunku|bugun\s+aktif)\b/iu.test(value);
+  const collectionNoun = /\b(?:vardiya|sefer|teklif|sozlesme|anlasma|kayit|talep|bildirim|servis)\p{L}*\b/iu.test(value);
+  const inspectionVerb = /\b(?:incele|bak|gor|goster|listele|sirala|ac|acikla)\p{L}*\b/iu.test(value);
+  return currentModifier && collectionNoun && inspectionVerb;
 }
 
 // Turkish arithmetic is expressed with both symbols and ordinary language.
@@ -3495,7 +3527,11 @@ function hasReportStatusGuidanceCue(text, ui = {}) {
   if (hasSelectedRecordStatusLookupCue(value, ui)) return false;
   return /\b(?:vardiya|sefer)\p{L}*\b/iu.test(value)
     && /\b(?:tamamlan|bit|sorun|problem|durum)\p{L}*\b/iu.test(value)
-    && /\b(?:hangi|goster|göster|rapor|bak|var)\p{L}*\b/iu.test(value);
+    // `var\p{L}*` also matches the noun `vardiya`; keep the availability
+    // cue token-bounded so a concrete status field question is not promoted
+    // to the report-status surface.
+    && (/\b(?:hangi|goster|göster|rapor|bak)\p{L}*\b/iu.test(value)
+      || /\bvar\b/iu.test(value));
 }
 
 // COMPANY has no canonical settings or user-permission surface in the
@@ -3505,9 +3541,9 @@ function hasReportStatusGuidanceCue(text, ui = {}) {
 // capability response; it does not grant a route or a write operation.
 function hasUnsupportedCompanyAdminSurfaceCue(text) {
   const value = normalize(text);
-  const settingsCue = /\b(?:ayar|ayarl|kullanici|kullanıcı|yetki|izin|permission)\p{L}*\b/iu.test(value);
+  const settingsCue = /\b(?:ayar|ayarl|kullanici\s+(?:yonet|hesap|rol|yetki)|kullanıcı\s+(?:yönet|hesap|rol|yetki)|yetki\s+(?:ver|degistir|değiştir|yonet|yönet)|izin\s+(?:ver|degistir|değiştir|yonet|yönet)|permission\s+(?:manage|edit)|hesap\s+(?:ayari|ayarları|ayarlari|yonetimi|yönetimi))\p{L}*\b/iu.test(value);
   if (!settingsCue) return false;
-  return /\b(?:firma|sirket|şirket|kullanici|kullanıcı|yetki|izin|hesap|alan|bu|benim|ben)\p{L}*\b/iu.test(value);
+  return /\b(?:firma|sirket|şirket|hesap|alan|bu|benim|ben|kullanici|kullanıcı|yetki|izin)\p{L}*\b/iu.test(value);
 }
 
 // “Bu alan neden kapalı?” has no resolvable control in a generic COMPANY
@@ -3550,10 +3586,13 @@ function hasAppliedRouteSurfaceNavigationCue(text) {
 function hasAgreementCollectionViewCue(text) {
   const value = normalize(text);
   if (!/\b(?:sozlesme|anlasma|agreement|contract)\p{L}*\b/iu.test(value)) return false;
-  if (!hasExplicitSurfaceNavigationVerb(value)) return false;
+  if (!hasExplicitSurfaceNavigationVerb(value)
+    && !/\b(?:gor|gör)\p{L}*\b/iu.test(value)) return false;
   if (/\b(?:bu|su|secil(?:i|en)?|aktif|mevcut|baktigim|sozlesmenin|anlasmanin|agreementin|contractin)\b/iu.test(value)) return false;
   if (/\b(?:durum|statu|status|bekleyen|inceleme|onay|tarih|saat|tutar|bedel|bagli|etki|neden|kapsam)\p{L}*\b/iu.test(value)) return false;
-  return /\b(?:butun|tum|hepsi|tamami|tamamı|liste|listesi|listeyi|envanter|koleksiyon)\p{L}*\b/iu.test(value);
+  const collectionNoun = /\b(?:butun|tum|hepsi|tamami|tamamı|liste|listesi|listeyi|envanter|koleksiyon)\p{L}*\b/iu.test(value);
+  const pluralSurfaceView = /\b(?:sozlesme|anlasma|agreement|contract)\p{L}*(?:lar|ler)\p{L}*\b[\s\S]{0,24}\b(?:gor|gör|incele|goster|göster|ac|aç|git|gec|geç)\p{L}*\b/iu.test(value);
+  return collectionNoun || pluralSurfaceView;
 }
 
 // A fabricated shift target is still a UI-guidance request.  Keep it in the
@@ -4821,9 +4860,10 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
   // The foreground chooser is more specific than its containing route. It
   // owns deictic/current-screen questions while it is actually live; explicit
   // operations still flow through their own canonical candidates below.
+  const foregroundChooserScreenQuestion = /\b(?:bu\s+(?:ekran|panel|sayfa)\p{L}*\s+ne\s+ise\s+yar\p{L}*|burada\s+ne\s+yap\p{L}*|burasi\s+nasil\s+kullan\p{L}*|burada\s+nasil\s+kullan\p{L}*|bu\s+(?:ekran|panel|sayfa)\p{L}*\s+nasil\s+kullan\p{L}*)/iu.test(text);
   if (foregroundGuidedDraftChooser
     && !liveStepReference
-    && !inferExplicitOperations(text, conversationState).length
+    && foregroundChooserScreenQuestion
     && (hasScreenDeicticCue(text) || hasScreenContextCue(text) || hasCurrentScreenReferentCue(text))) {
     return {
       taskType: 'SCREEN_CONTEXT',
@@ -5695,7 +5735,12 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
   // names the current surface (for example, “bu kârlılık ekranında hangi
   // güvenli adıma geçmeliyim?”). Resolve it before the broad screen-context
   // branch; the active selected record only grounds the safe answer.
-  if (hasNextActionOperationCue(text) && !hasCardinalityCue(text)) {
+  if (hasNextActionOperationCue(text)
+    && !hasCardinalityCue(text)
+    // A role-responsibility question may contain “nereden” or “dikkat
+    // etmeliyim” as an explanatory orientation cue. Let the role-help owner
+    // answer it instead of manufacturing a current-screen next action.
+    && !isExplicitRoleHelpIntent(text, { roleContext: ui?.surfaceRole })) {
     return {
       taskType: "NEXT_ACTION",
       confidence: 0.95,
@@ -5998,7 +6043,34 @@ export function inferCanonicalSemanticRequest({ message, user, screenContext, co
       ambiguity: null,
     };
   }
-  const inferredTask = inferTask({ text, rawText: message, ui, conversationState });
+  const inferredTaskBase = inferTask({ text, rawText: message, ui, conversationState });
+  // The saved-draft chooser is a live, authorized foreground surface. Its
+  // purpose question must remain screen-scoped even if an earlier generic
+  // classifier inside inferTask already returned. Keep this correction at the
+  // canonical request boundary so downstream adapters do not rediscover UI
+  // state or manufacture a chooser answer.
+  const foregroundGuidedDraftChooser = liveGuidedDraftChooserState(ui);
+  const foregroundChooserPurposeQuestion = Boolean(foregroundGuidedDraftChooser)
+    && /\b(?:bu\s+(?:ekran|panel|sayfa)\p{L}*\s+ne\s+ise\s+yar\p{L}*|burada\s+ne\s+yap\p{L}*|burasi\s+nasil\s+kullan\p{L}*|burada\s+nasil\s+kullan\p{L}*|bu\s+(?:ekran|panel|sayfa)\p{L}*\s+nasil\s+kullan\p{L}*)\b/iu.test(text)
+    && !hasCardinalityCue(text)
+    && !hasValueLookupCue(text)
+    && !hasRelationLookupCue(text)
+    && !hasRiskCue(text)
+    && !inferExplicitOperations(text, conversationState, ui).length;
+  const inferredTask = foregroundChooserPurposeQuestion
+    ? {
+      taskType: "SCREEN_CONTEXT",
+      confidence: 0.99,
+      domain: "SHIFTS",
+      targetEntityType: "SHIFT",
+      screenContextIntent: true,
+      screenDetailIntent: true,
+      scopeTarget: "CURRENT_SCREEN",
+      explicitTaskIntent: true,
+      guidedDraftChooserIntent: true,
+      guidedDraftChooser: foregroundGuidedDraftChooser,
+    }
+    : inferredTaskBase;
   const inferredProposal = applyLocalSemanticProposal({
     shape: inferredTask,
     proposal: localSemanticProposal,
@@ -6308,6 +6380,9 @@ export function buildCanonicalTypedRequest({ shape, family, domains = [], entiti
     requestedFormat: shape?.requestedFormat || null,
     sentenceCount: Number(shape?.sentenceCount || 0) || null,
     screenContextIntent: Boolean(shape?.screenContextIntent || validTaskType === "SCREEN_CONTEXT"),
+    // Preserve an explicit screen-scoped decision so downstream context
+    // resolution cannot rehydrate a stale selected record.
+    suppressSelectedEntityContext: Boolean(shape?.suppressSelectedEntityContext),
     screenDetailIntent: Boolean(shape?.screenDetailIntent),
     screenKnowledgeIntent: Boolean(shape?.screenKnowledgeIntent),
     screenKnowledgeKind: shape?.screenKnowledgeKind || null,
@@ -6720,6 +6795,10 @@ function resolvedSemanticAction({ actionClass, objectClass, evidence, explicitne
 // product policy and deterministic authorization run later.
 function inferCanonicalSemanticAction({ text, shape, conversationState, semanticContext = null, typedEvidence = null } = {}) {
   const normalizedText = normalize(text);
+  const currentSurfaceCollectionInspection = hasCurrentSurfaceCollectionInspectionCue(
+    text,
+    shape?.uiContext || semanticContext?.currentSurface || null,
+  );
   const hinted = shape?.semanticActionCandidateHint;
   const activeWorkflowIntent = String(
     conversationState?.activeGuidedTask?.semanticPlan?.workflowIntent
@@ -6765,7 +6844,9 @@ function inferCanonicalSemanticAction({ text, shape, conversationState, semantic
   const typedReference = String(typedEvidence?.reference?.value || "").toUpperCase();
   const typedReferenceNeedsClarification = ["AMBIGUOUS", "UNRESOLVED", "REJECTED_STALE", "STALE"].includes(typedReference);
   const typedObjectEvidence = String(typedEvidence?.object?.value || "").toUpperCase();
-  const typedReferenceRequiresConcreteTarget = typedReferenceNeedsClarification && typedObjectEvidence !== "SURFACE";
+  const typedReferenceRequiresConcreteTarget = typedReferenceNeedsClarification
+    && typedObjectEvidence !== "SURFACE"
+    && !currentSurfaceCollectionInspection;
   // A quote-floor explanation is a screen-scoped financial follow-up when the
   // current authorized surface and the settled financial evidence both agree.
   // It does not require a selected record; unlike a generic deictic request,
@@ -6957,6 +7038,25 @@ function inferCanonicalSemanticAction({ text, shape, conversationState, semantic
   }
   const typedRequestMode = String(typedEvidence?.requestMode?.value || "").toUpperCase();
   const typedObjectClass = String(typedEvidence?.object?.value || "").toUpperCase();
+  // A creation noun inside an explicit process explanation is read-only
+  // guidance, not an instruction to create. Keep this structural so
+  // “Vardiya oluşturma sürecini anlat” and equivalent wording stay in the
+  // explanation lane while “Yeni vardiya oluştur” remains CREATE.
+  const workflowProcessExplanationCue = /\b(?:anlat|acikla|o[nö]zetle)\p{L}*\b/iu.test(normalizedText)
+    && /\b(?:s[uü]re[cç]|ad[iı]m|y[oö]ntem|nas[iı]l)\p{L}*\b/iu.test(normalizedText);
+  if ((shape?.workflowIntent === "CREATE_SHIFT"
+      || (typedRequestMode === "CREATE" && typedObjectClass === "SHIFT"))
+    && workflowProcessExplanationCue
+    && !typedReferenceRequiresConcreteTarget
+    && typedEvidence?.quality?.authorizationEffect === "NONE") {
+    return resolvedSemanticAction({
+      actionClass: "EXPLAIN",
+      objectClass: "SURFACE",
+      evidence: ["CANONICAL_WORKFLOW_INTENT_CREATE_SHIFT", "EXPLICIT_PROCESS_EXPLANATION"],
+      explicitness: "EXPLICIT",
+      resolutionStatus: "RESOLVED",
+    });
+  }
   // An affirmative compositional creation goal is more specific than a broad
   // typed mode (including EXPLAIN/UPDATE) that can consume the same SHIFT noun.
   // Preserve the product task before explanation/field projection consumes
@@ -6978,6 +7078,7 @@ function inferCanonicalSemanticAction({ text, shape, conversationState, semantic
   }
   if (compositionalCreateEvidence.actionClass === "CREATE"
     && compositionalCreateEvidence.objectClass === "SHIFT"
+    && !workflowProcessExplanationCue
     && !typedReferenceRequiresConcreteTarget
     && typedEvidence?.quality?.authorizationEffect === "NONE") {
     return resolvedSemanticAction({
@@ -7186,6 +7287,19 @@ function inferCanonicalSemanticAction({ text, shape, conversationState, semantic
   // workflow intent is the narrower semantic authority here; preserve
   // NAVIGATE and other explicit modes below so surface navigation does not
   // become creation guidance accidentally.
+  if (shape?.workflowIntent === "CREATE_SHIFT"
+    && typedRequestMode === "EXPLAIN"
+    && typedObjectClass === "SHIFT"
+    && workflowProcessExplanationCue
+    && !/\b(?:yetki|izin|iznim|izni|yapabil|sorumluluk|gorev|görev)\p{L}*\b/iu.test(normalizedText)) {
+    return resolvedSemanticAction({
+      actionClass: "EXPLAIN",
+      objectClass: "SURFACE",
+      evidence: ["CANONICAL_WORKFLOW_INTENT_CREATE_SHIFT", "EXPLICIT_PROCESS_EXPLANATION"],
+      explicitness: "EXPLICIT",
+      resolutionStatus: "RESOLVED",
+    });
+  }
   if (shape?.workflowIntent === "CREATE_SHIFT"
     && typedRequestMode === "EXPLAIN"
     && typedObjectClass === "SHIFT"
@@ -7745,6 +7859,13 @@ function resolveSemanticScope({ text, shape, semanticAction } = {}) {
 
 function candidateEntityRefsFromCanonicalShape(shape, selectedEntity, { operation = null, semanticAction = null, message = '', conversationState = null, screenContext = null } = {}) {
   const refs = [];
+  // Operation Health is an aggregate, screen-scoped diagnostics surface.
+  // A stale selected record carried by the UI shell must not become a
+  // candidate agreement/offer reference and trip the authorization gate
+  // before the live issue summary can answer.
+  if (shape?.suppressSelectedEntityContext === true
+    || shape?.operationHealthMetricIntent === true
+    || /^\/room\/operation-health(?:\?|$)/iu.test(String(screenContext?.path || ''))) return refs;
   // Role/global and generic-help turns may mention a product area while
   // intentionally avoiding a business-record target.  Do not project the
   // lexical candidate into the canonical reference envelope after the
@@ -8063,6 +8184,12 @@ function resolveOldCanonicalConversationRequest({
   )
     && (operationHealthIssueCue || selectedRoomShiftGpsFreshnessQuestion)
     && !hasOperationHealthIssueViewCue(message, screenContext);
+  const operationHealthMetricSurfaceRequest = Boolean(
+    /\/room\/operation-health\b/iu.test(String(screenContext?.path || ""))
+      && (inferredShape?.operationHealthMetricIntent === true
+        || operationHealthIssueCue
+        || hasOperationHealthIssueViewCue(message, screenContext)),
+  );
   const scopedInferredShape = operationHealthSurfaceIssue
     ? {
       ...inferredShape,
@@ -8072,12 +8199,22 @@ function resolveOldCanonicalConversationRequest({
       taskType: "ISSUE",
       operationHealthMetricIntent: true,
       operationHealthMetricMode: "GPS_ISSUE_SUBSET",
+      suppressSelectedEntityContext: true,
       requestedTasks: ["ISSUE"],
       requestedFields: [{ key: "OPERATION_HEALTH_METRIC", domain: "OPERATIONS" }],
       explicitUserTarget: true,
       requestedDomains: ["OPERATIONS"],
     }
-    : inferredShape;
+    : operationHealthMetricSurfaceRequest
+      ? {
+        ...inferredShape,
+        targetEntityType: null,
+        scopeTarget: "CURRENT_SCREEN",
+        domain: "OPERATIONS",
+        suppressSelectedEntityContext: true,
+        requestedDomains: ["OPERATIONS"],
+      }
+      : inferredShape;
   const inferredSemanticAction = inferCanonicalSemanticAction({ text: message, shape: scopedInferredShape, conversationState, semanticContext: canonicalContext });
   const preliminaryMapping = mapSemanticActionToCanonicalMeaning({ semanticAction: inferredSemanticAction, shape: scopedInferredShape });
   const preliminaryShape = preliminaryMapping.shape;
@@ -8109,8 +8246,19 @@ function resolveOldCanonicalConversationRequest({
       scopeTarget: "CURRENT_SCREEN",
       operationHealthMetricIntent: true,
       operationHealthMetricMode: "GPS_ISSUE_SUBSET",
+      suppressSelectedEntityContext: true,
     }
-    : mapping.shape;
+    : operationHealthMetricSurfaceRequest
+      ? {
+        ...mapping.shape,
+        targetEntityType: null,
+        domain: "OPERATIONS",
+        scopeTarget: "CURRENT_SCREEN",
+        suppressSelectedEntityContext: true,
+        operationHealthMetricIntent: true,
+        operationHealthMetricMode: mapping.shape?.operationHealthMetricMode || scopedInferredShape.operationHealthMetricMode || "METRIC_DEFINITION",
+      }
+      : mapping.shape;
   const semanticScope = preliminaryScope.class === "OFF_TOPIC_GENUINE"
     ? preliminaryScope
     : resolveSemanticScope({ text: message, shape, semanticAction });
@@ -8388,6 +8536,10 @@ function buildTypedCanonicalShape({ message, user, screenContext, conversationSt
     && (!hasIssueDiagnosticCue(normalize(message))
       || hasUnresolvedQuoteFloorDeicticCue(message, conversationState, screenContext))
     && !inferred?.operationHealthMetricIntent
+    // SCHOOL operational planning/evidence is a typed product task. Keep it
+    // out of the broad role-help candidate so the evidence owner can retain
+    // the authorized operations contract.
+    && !inferred?.schoolOperationalPlanIntent
     // A concrete typed object is stronger than broad role-orientation
     // evidence for operation-bearing requests.  A reference-less role
     // orientation/capability question may still name a product area (for
@@ -8824,6 +8976,9 @@ function buildNewCanonicalResult({
     inferred?.uiContext || currentUiContext(screenContext, conversationState, user),
   );
   const schoolOperationsStatusRequest = hasSchoolOperationsStatusCue(message, screenContext);
+  const roleDecisionGuidance = ROLE_DECISION_GUIDANCE_CUE.test(normalize(message));
+  const roleStartingGuidance = ROLE_STARTING_GUIDANCE_CUE.test(normalize(message));
+  const roleOrientationGuidance = roleDecisionGuidance || roleStartingGuidance;
   const roleHelpEvidenceCandidate = (evidence?.quality?.roleHelpCandidate === true
     || specificity?.roleCapabilityExplanationEvidence === true)
     && mode === "EXPLAIN"
@@ -8835,6 +8990,10 @@ function buildNewCanonicalResult({
     // reference-less role-help aspects are allowed to name a product area.
     && (!objectClass
       || allowsConcreteRoleHelpAspect(evidence, String(evidence?.reference?.value || "ABSENT").toUpperCase())
+      || (roleOrientationGuidance
+        && objectClass === "SURFACE"
+        && !explicitRecordReference
+        && String(evidence?.reference?.value || "ABSENT").toUpperCase() !== "EXPLICIT")
       || (specificity?.roleCapabilityExplanationEvidence === true && !explicitRecordReference))
     && evidence.roleAspect?.value
     && evidence.roleAspect.value !== "NONE"
@@ -8884,7 +9043,25 @@ function buildNewCanonicalResult({
   const financialScreenRiskRequest = (hasFinancialScreenRiskCue(message) || hasFuelCostQuestionCue(message))
     && /\/(?:room|company|school|organization)\/financial-operations\b/iu.test(String(screenContext?.path || ''))
     && !currentUiContext(screenContext, conversationState).selectedEntityPresent;
-  const currentNextActionRequest = !roleCapabilityHelpSupported && Boolean(
+  const isFinancialOperationsSurface = /\/(?:room|company|school|organization)\/financial-operations\b/iu.test(String(screenContext?.path || ''));
+  const financialScreenSelectionPresent = currentUiContext(screenContext, conversationState).selectedEntityPresent;
+  const explicitNamedRecordReference = inferred?.explicitEntityReference
+    || explicitShiftReferenceFromText(message)
+    || explicitVehicleReferenceFromText(message)
+    || explicitAgreementReferenceFromText(message)
+    || hasSelectedRecordReference(normalize(message));
+  const financialScreenFocusNextAction = Boolean(
+    isFinancialOperationsSurface
+      && !explicitNamedRecordReference
+      && hasNextActionOperationCue(normalize(message))
+      && !hasFinancialScreenRiskCue(message)
+      && /(?:finans|finansal|k[âa]rl[ıi]l[ıi]k|maliyet|teklif\s+taban)/iu.test(normalize(message))
+      && /(?:ekran|operasyon|[öo]nce|bak|kontrol)/iu.test(normalize(message)),
+  );
+  const currentNextActionRequest = !roleCapabilityHelpSupported
+    && !financialScreenFocusNextAction
+    && !roleOrientationGuidance
+    && Boolean(
     inferred?.taskType === "NEXT_ACTION"
       || inferred?.routeOrderIntent === true
       || inferred?.requestedTasks?.includes?.("NEXT_ACTION")
@@ -8895,7 +9072,8 @@ function buildNewCanonicalResult({
       // existing behavior.
       || (hasNextActionOperationCue(normalize(message))
         && !financialScreenRiskRequest
-        && !explicitSurfaceFocusAssessment),
+        && !explicitSurfaceFocusAssessment
+        && !financialScreenFocusNextAction),
   );
   const kvkkVisibilitySurfaceRequest = /\/shared\/kvkk\b/iu.test(String(screenContext?.path || ""))
     && (
@@ -8912,7 +9090,7 @@ function buildNewCanonicalResult({
     // the utterance also contains a capability/orientation cue.
     && !explicitSurfacePurpose
     && !productHelpComposition
-    && (roleCapabilityHelpSupported || (
+    && (roleCapabilityHelpSupported || roleOrientationGuidance || (
       !inferred?.screenContextIntent
       && !inferred?.screenKnowledgeIntent
       && !inferred?.screenDetailIntent
@@ -8926,7 +9104,7 @@ function buildNewCanonicalResult({
     && !inferred?.currentTargetRecoveryIntent
     && !inferred?.currentTargetExplanationIntent
     && !roomCapabilityBoundaryContinuation
-    && inferred?.taskType !== "NEXT_ACTION"
+    && (roleOrientationGuidance || inferred?.taskType !== "NEXT_ACTION")
     && !currentNextActionRequest;
   let typedShape = buildTypedCanonicalShape({
     message,
@@ -9045,7 +9223,6 @@ function buildNewCanonicalResult({
   // inherited role-help inference sends the request to generic product help
   // before the authorized financial owner can report its real capability.
   const financialReadinessRequest = hasFinancialReadinessEvidence(message);
-  const isFinancialOperationsSurface = /\/(?:room|company|school|organization)\/financial-operations\b/iu.test(String(screenContext?.path || ''));
   const currentSurfaceFocusWithoutSelection = Boolean(
     inferred?.screenContextIntent
       && !inferred?.selectedRecordIntent
@@ -9152,14 +9329,14 @@ function buildNewCanonicalResult({
         ambiguity: "REFERENT_NOT_UNIQUELY_JUSTIFIED",
       }
     : typedShape;
-  const financialSurfaceFocusShape = currentSurfaceFocusWithoutSelection
+  const financialSurfaceFocusShape = (currentSurfaceFocusWithoutSelection || financialScreenFocusNextAction)
     ? {
       ...typedShape,
-      taskType: "SCREEN_CONTEXT",
+      taskType: financialScreenSelectionPresent ? "NEXT_ACTION" : "SCREEN_CONTEXT",
       confidence: Math.max(Number(typedShape?.confidence || 0), 0.99),
       domain: null,
-      targetEntityType: "SURFACE",
-      requestedTasks: ["SCREEN_CONTEXT"],
+      targetEntityType: null,
+      requestedTasks: [financialScreenSelectionPresent ? "NEXT_ACTION" : "SCREEN_CONTEXT"],
       requestedFields: [],
       explicitTaskIntent: true,
       explicitUserTarget: true,
@@ -9171,7 +9348,8 @@ function buildNewCanonicalResult({
       screenKnowledgeIntent: true,
       screenKnowledgeKind: "SCREEN_FOCUS",
       explicitUiGuidance: true,
-      primaryTask: "SCREEN_CONTEXT",
+      suppressSelectedEntityContext: true,
+      primaryTask: financialScreenSelectionPresent ? "NEXT_ACTION" : "SCREEN_CONTEXT",
       ambiguity: null,
     }
     : financialMetricChoice
@@ -9299,7 +9477,11 @@ function buildNewCanonicalResult({
       ...typedShape,
       taskType: "RISK",
       confidence: Math.max(Number(typedShape?.confidence || 0), 0.95),
-      domain: "FINANCE",
+      // A deictic calculation follow-up on the financial surface inherits
+      // the previously settled quote-floor metric.  Keep that narrower
+      // BUDGET domain through the cost-analysis owner instead of letting the
+      // broader FINANCE label erase the selected metric before execution.
+      domain: quoteFloorContextualFollowUp ? "BUDGET" : "FINANCE",
       targetEntityType: null,
       requestedTasks: ["RISK"],
       explicitTaskIntent: true,
@@ -9468,6 +9650,36 @@ function buildNewCanonicalResult({
       ambiguity: null,
     };
   }
+  if (!failure && financialScreenFocusNextAction) {
+    // Financial surface wording is stronger than a broad cost/risk hint. The
+    // user asked for the next safe UI step, not for a record-level metric;
+    // preserve the surface shape even when a cost keyword made the earlier
+    // classifier choose NEXT_ACTION.
+    shape = financialSurfaceFocusShape;
+  }
+  if (!failure && inferred?.schoolOperationalPlanIntent && inferred?.screenContextIntent) {
+    // School operational planning/evidence is a typed product task. Reassert
+    // it at the final NEW-authority shape seam so later surface/help
+    // composition cannot downgrade it to generic screen explanation.
+    shape = {
+      ...shape,
+      taskType: "EVIDENCE_SUFFICIENCY",
+      domain: "OPERATIONS",
+      targetEntityType: null,
+      requestedTasks: ["EVIDENCE_SUFFICIENCY"],
+      requestedFields: [],
+      requestedFieldsAuthoritative: true,
+      requiredOutputSlots: ["EVIDENCE", "SAFE_NEXT_STEP"],
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      scopeTarget: "CURRENT_SCREEN",
+      screenContextIntent: true,
+      generalProductHelpIntent: false,
+      roleHelpIntent: false,
+      schoolOperationalPlanIntent: true,
+      ambiguity: null,
+    };
+  }
   let semanticAction = inferCanonicalSemanticAction({
     text: message,
     shape,
@@ -9475,6 +9687,23 @@ function buildNewCanonicalResult({
     semanticContext: context,
     typedEvidence: evidence,
   });
+  // The typed layer may conservatively retain CREATE for a workflow noun.
+  // Once the same utterance contains an explicit process explanation, the
+  // user is asking how the workflow works, not authorizing a business write.
+  const explicitProcessExplanation = /\b(?:anlat|acikla|o[nö]zetle)\p{L}*\b/iu.test(normalize(message))
+    && /\b(?:s[uü]re[cç]|ad[iı]m|y[oö]ntem|nas[iı]l)\p{L}*\b/iu.test(normalize(message));
+  if (!failure
+    && explicitProcessExplanation
+    && semanticAction?.actionClass === "CREATE"
+    && semanticAction?.objectClass === "SHIFT") {
+    semanticAction = resolvedSemanticAction({
+      actionClass: "EXPLAIN",
+      objectClass: "SURFACE",
+      evidence: [...(semanticAction.evidence || []), "EXPLICIT_PROCESS_EXPLANATION"],
+      explicitness: "EXPLICIT",
+      resolutionStatus: "RESOLVED",
+    });
+  }
   if (!failure && liveGuidedCapabilityIntent) {
     semanticAction = resolvedSemanticAction({
       actionClass: 'EXPLAIN',
@@ -9540,6 +9769,12 @@ function buildNewCanonicalResult({
       || selectedRoomShiftGpsFreshnessQuestion)
     && !hasOperationHealthIssueViewCue(message, screenContext)
     && !explicitNonOperationHealthSelection;
+  const operationHealthMetricSurfaceRequest = Boolean(
+    /\/room\/operation-health\b/iu.test(currentScreenPath)
+      && (shape?.operationHealthMetricIntent === true
+        || /(?:riskli\s+cihaz|gps|konum\s+sinyali|cevrim\s+disi|çevrim\s+dışı|acik\s+sorun|açık\s+sorun|operasyon\s+(?:sorun|problem))/iu.test(normalizedOperationHealthMessage)
+        || hasOperationHealthIssueViewCue(message, screenContext)),
+  );
   const explicitOperationHealthDiagnostic = /\/room\/operation-health\b/iu.test(currentScreenPath)
     && /(?:sorun|problem|aksak|riskli\s+cihaz|gps|konum\s+sinyali|acik\s+sorun|açık\s+sorun)/iu.test(normalizedOperationHealthMessage)
     && !hasOperationHealthIssueViewCue(message, screenContext);
@@ -9564,6 +9799,7 @@ function buildNewCanonicalResult({
       operationHealthMetricMode: keepMetricContract
         ? (shape.operationHealthMetricMode || "GPS_ISSUE_SUBSET")
         : null,
+      suppressSelectedEntityContext: true,
       screenContextIntent: true,
       screenDetailIntent: false,
       screenKnowledgeIntent: false,
@@ -9580,6 +9816,19 @@ function buildNewCanonicalResult({
       resolutionStatus: "RESOLVED",
       modifiers: { new: false, current: true, next: false, explicitTarget: false },
     });
+  }
+  if (!failure && operationHealthMetricSurfaceRequest) {
+    // Visible operation-health rows are projections of the live surface. A
+    // selected Agreement/Shift from another screen is not their target.
+    shape = {
+      ...shape,
+      targetEntityType: null,
+      domain: "OPERATIONS",
+      scopeTarget: "CURRENT_SCREEN",
+      suppressSelectedEntityContext: true,
+      operationHealthMetricIntent: true,
+      operationHealthMetricMode: shape.operationHealthMetricMode || "METRIC_DEFINITION",
+    };
   }
   if (financialScreenRiskRequest && shape?.taskType === "RISK" && shape?.scopeTarget === "CURRENT_SCREEN") {
     semanticAction = resolvedSemanticAction({
@@ -9623,6 +9872,7 @@ function buildNewCanonicalResult({
     && semanticAction?.resolutionStatus === "UNRESOLVED"
     && Array.isArray(semanticAction?.evidence)
     && semanticAction.evidence.includes("DEICTIC_REFERENCE_WITHOUT_VALID_REFERENT")
+    && !shape?.schoolOperationalPlanIntent
     && !conversationState?.uniqueDiscourseReferent
     && !conversationState?.activeTask
     && !conversationState?.activeGuidedTask;
@@ -9715,8 +9965,37 @@ function buildNewCanonicalResult({
       modifiers: { new: false, current: true, next: false, explicitTarget: false },
     });
   }
-  const mapped = mapSemanticActionToCanonicalMeaning({ semanticAction, shape });
+  let mapped = mapSemanticActionToCanonicalMeaning({ semanticAction, shape });
   shape = mapped.shape || shape;
+  // An explicitly named product surface is a navigation request even when
+  // the first typed pass classified the opening verb as VIEW/EXPLAIN. Keep
+  // collection summaries and record views on their existing read operation;
+  // only a destination surface should produce a navigation action so the
+  // service and UI can actually move the user to that screen.
+  const explicitSurfaceNavigation = Boolean(
+    shape?.explicitUiGuidance
+      && /^OPEN_[A-Z0-9_]+$/.test(String(shape?.workflowIntent || ""))
+      && shape?.collectionSummaryIntent !== true
+      && !shape?.explicitEntityReference
+      && /\b(?:ac|git|gec)\p{L}*\b/iu.test(shape?.normalizedText || "")
+      && !hasOfferCollectionSummaryRequest(shape?.normalizedText || "")
+      && !/\b(?:tekliflerim|tekliflerimi)\b[\s\S]{0,24}\b(?:goster|göster)\p{L}*\b/iu.test(shape?.normalizedText || "")
+      && semanticAction?.resolutionStatus === "RESOLVED"
+      && ["VIEW", "EXPLAIN"].includes(String(semanticAction?.actionClass || "").toUpperCase()),
+  );
+  if (explicitSurfaceNavigation) {
+    semanticAction = resolvedSemanticAction({
+      actionClass: "NAVIGATE",
+      objectClass: semanticAction?.objectClass || shape?.targetEntityType || "SURFACE",
+      targetCandidate: { objectClass: semanticAction?.objectClass || shape?.targetEntityType || "SURFACE" },
+      explicitness: "EXPLICIT",
+      evidence: ["EXPLICIT_AUTHORIZED_SURFACE_NAVIGATION"],
+      resolutionStatus: "RESOLVED",
+      modifiers: { new: false, current: true, next: false, explicitTarget: true },
+    });
+    mapped = mapSemanticActionToCanonicalMeaning({ semanticAction, shape });
+    shape = mapped.shape || shape;
+  }
   // KVKK access-boundary questions are a screen-scoped explanation family.
   // Preserve that semantic decision after generic action mapping as well;
   // otherwise visibility wording such as “Bu KVKK görünürlüğü neden
@@ -9782,7 +10061,7 @@ function buildNewCanonicalResult({
   }
   if (!crossRoleImpactIntent && roleHelpSupported
     && !liveGuidedCapabilityIntent
-    && (!specificity?.blocksGenericFallback || contextOnlyRoleCapabilityHelp)
+    && (!specificity?.blocksGenericFallback || contextOnlyRoleCapabilityHelp || roleOrientationGuidance)
     && !explicitSurfaceEvidence
     && !explicitSurfacePurpose
     && !roomCapabilityBoundaryContinuation) {
@@ -9854,19 +10133,19 @@ function buildNewCanonicalResult({
     && !liveGuidedCapabilityIntent
     && !roomCapabilityBoundaryContinuation
     && !contractShiftRelationRequest
-    && (!specificity?.blocksGenericFallback || contextOnlyRoleCapabilityHelp)
+    && (!specificity?.blocksGenericFallback || contextOnlyRoleCapabilityHelp || roleOrientationGuidance)
     && !currentNextActionRequest
     && (roleHelpSupported
       || (
         evidence?.quality?.roleHelpCandidate === true
         && inferred?.screenContextIntent
-        && inferred?.taskType !== "NEXT_ACTION"
-        && !inferred?.screenKnowledgeIntent
-        && !inferred?.screenDetailIntent
+        && (roleOrientationGuidance || inferred?.taskType !== "NEXT_ACTION")
+        && (roleOrientationGuidance || !inferred?.screenKnowledgeIntent)
+        && (roleOrientationGuidance || !inferred?.screenDetailIntent)
         && !explicitSurfacePurpose
         && !productHelpComposition
       ))
-    && !explicitSurfaceEvidence
+    && (!explicitSurfaceEvidence || roleOrientationGuidance)
     && !(externalDomain && positiveNonProductEvidence)
     && !shape?.generalCreativeIntent
     && !shape?.generalArithmetic

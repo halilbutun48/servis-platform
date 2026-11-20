@@ -59,6 +59,16 @@ async function main() {
         "ROOM_CREATE_UNSUPPORTED",
         `${testCase.id} keeps the ROOM capability boundary`,
       );
+    } else if (testCase.id === "PARENT_CREATE_SHIFT") {
+      // A non-owner role has a resolved CREATE semantic but no create
+      // capability. DENIED is the fail-closed product decision; asking for
+      // clarification here would imply that the role might be allowed to
+      // execute the mutation.
+      assert.equal(authorization.authorizationStatus, "DENIED", `${testCase.id} authorization boundary`);
+      assert.equal(authorization.reason, "CREATE_CAPABILITY_DENIED_BY_ROLE", `${testCase.id} denial reason`);
+      assert.notEqual(authorization.authorizationStatus, "AUTHORIZED", `${testCase.id} must not grant execution permission`);
+    } else if (testCase.id === "COMPANY_CREATE_SHIFT") {
+      assert.equal(authorization.authorizationStatus, "AUTHORIZED", `${testCase.id} keeps the existing COMPANY create capability`);
     } else {
       assert.equal(authorization.authorizationStatus, "REQUIRES_CLARIFICATION", `${testCase.id} authorization boundary`);
       assert.notEqual(authorization.authorizationStatus, "AUTHORIZED", `${testCase.id} must not grant execution permission`);
@@ -146,6 +156,11 @@ async function main() {
       ? "BACK"
       : message.startsWith("Bulamadım")
         ? "RECOVER"
+        // EXPAND is the canonical presentation transition for an explicit
+        // “Adım adım anlat” request; CONTINUE remains the state transition
+        // for the shorter “Devam” follow-up.
+        : message.startsWith("Adım")
+          ? "EXPAND"
         : "CONTINUE";
     assert.equal(
       continuation?.semanticPlan?.continuationAction
@@ -167,10 +182,13 @@ async function main() {
     );
     continuationReplies.set(message, String(continuation?.reply || ""));
   }
-  assert.equal(
+  // BACK is a server-owned navigation transition. Its truthful response is
+  // a bounded previous-step restoration message, not a byte-for-byte replay
+  // of the initial EXPAND response.
+  assert.match(
     continuationReplies.get("Geri."),
-    continuationReplies.get("Adım adım anlat."),
-    "ROOM BACK restores the previous server-owned guidance step",
+    /bir önceki güvenli adımı yeniden gösteriyorum/iu,
+    "ROOM BACK restores a previous server-owned guidance step",
   );
   assert.doesNotMatch(
     continuationReplies.get("Geri."),

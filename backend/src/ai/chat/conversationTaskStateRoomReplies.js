@@ -150,7 +150,7 @@ export function buildRoomShiftSemanticOverrideReply({
   ).trim().toUpperCase();
   const continuationGuidanceRequested = roomCreateBoundary
     && semanticPlan?.typedRequest?.continuationIntent === true
-    && continuationAction === 'CONTINUE'
+    && ['CONTINUE', 'EXPAND'].includes(continuationAction)
     && !/^(?:geri|geri dön|geri don|bulamadım|bulamadim)$/iu.test(text);
   if (continuationGuidanceRequested) {
     const steps = Array.isArray(sourceScreenDefinition?.stepByStep)

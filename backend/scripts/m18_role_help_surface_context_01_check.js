@@ -76,7 +76,10 @@ const CASES = Object.freeze([
     id: "RECORD_DETAILS_CONTROL",
     role: "ROOM",
     message: "Bu vardiyanın ayrıntılarını açıklar mısın?",
-    expected: { roleHelp: false, action: "EXPLAIN", object: "SHIFT", operation: "LOOK_UP_FIELD" },
+    // The harness supplies no selected shift or unique record id. The
+    // fail-closed product contract must ask for a concrete referent rather
+    // than presenting an unrelated shift detail as resolved.
+    expected: { roleHelp: false, action: "EXPLAIN", object: "SHIFT", operation: "CLARIFY_SEMANTIC_REQUEST" },
   },
   {
     id: "CONTEXTUAL_ROLE_HELP",

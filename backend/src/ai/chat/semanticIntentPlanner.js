@@ -1521,8 +1521,13 @@ function isLiveCompanyGuidedWorkflowScreen(screenContext) {
   return path === '/company' && workflowState?.workflowId === 'COMPANY_GUIDED_NEW_PLAN';
 }
 
-function isStaleCompanyGuidedWorkflowPlan(plan, screenContext) {
+function isStaleCompanyGuidedWorkflowPlan(plan, screenContext, conversationState = null) {
   const workflowIntent = String(plan?.workflowIntent || plan?.continuationBasePlan?.workflowIntent || '').toUpperCase();
+  const currentPath = String(screenContext?.path || '').split('?')[0];
+  const activeTask = conversationState?.activeGuidedTask;
+  const activeTaskOnCurrentSurface = activeTask?.semanticPlan === plan
+    && String(activeTask?.screenPath || '').split('?')[0] === currentPath;
+  if (workflowIntent === 'CREATE_SHIFT' && activeTaskOnCurrentSurface) return false;
   return workflowIntent === 'CREATE_SHIFT' && !isLiveCompanyGuidedWorkflowScreen(screenContext);
 }
 
@@ -1535,7 +1540,7 @@ function buildContinuationSemanticPlan({ role, text, conversationRoute, conversa
     || conversationState?.lastSettledResult?.financialContinuationState
     || conversationState?.lastSettledResult?.semanticPlan?.financialContinuationState
     || null;
-  let basePlan = isStaleCompanyGuidedWorkflowPlan(previousPlan, screenContext) ? null : (previousPlan || null);
+  let basePlan = isStaleCompanyGuidedWorkflowPlan(previousPlan, screenContext, conversationState) ? null : (previousPlan || null);
   for (let depth = 0; depth < 6 && basePlan && ["STYLE", "CONTINUE_CURRENT_REASONING"].includes(basePlan.family); depth += 1) {
     basePlan = basePlan.family === "STYLE" ? basePlan.styleTargetPlan || null : basePlan.continuationBasePlan || null;
   }
@@ -2736,7 +2741,7 @@ export function resolveSemanticIntent({ message, user, selectedEntity: incomingS
     // latest settled product result, then fall back to the task context when
     // no settled result exists.
     const activeTaskPlan = conversationState?.activeGuidedTask?.semanticPlan || null;
-    const activeTaskHasWorkflowEvidence = !isStaleCompanyGuidedWorkflowPlan(activeTaskPlan, screenContext) && Boolean(
+    const activeTaskHasWorkflowEvidence = !isStaleCompanyGuidedWorkflowPlan(activeTaskPlan, screenContext, conversationState) && Boolean(
       activeTaskPlan?.workflowModel
       || activeTaskPlan?.workflowStepReference
       || activeTaskPlan?.workflowStepOrdinal
@@ -2757,7 +2762,7 @@ export function resolveSemanticIntent({ message, user, selectedEntity: incomingS
         conversationState?.lastProductSemanticPlan,
         conversationState?.lastSemanticPlan,
       ];
-    const previousPlan = candidatePlans.find((candidate) => candidate && !isStaleCompanyGuidedWorkflowPlan(candidate, screenContext))
+    const previousPlan = candidatePlans.find((candidate) => candidate && !isStaleCompanyGuidedWorkflowPlan(candidate, screenContext, conversationState))
       || (canonicalShape.taskType === 'CONTINUE_CURRENT_REASONING'
         ? candidatePlans.find((candidate) => (
           candidate
@@ -3542,6 +3547,7 @@ export function resolveSemanticIntent({ message, user, selectedEntity: incomingS
     screenDetailIntent: Boolean(typedRequest.screenDetailIntent),
     screenKnowledgeIntent: Boolean(typedRequest.screenKnowledgeIntent),
     screenKnowledgeKind: typedRequest.screenKnowledgeKind || null,
+      suppressSelectedEntityContext: Boolean(typedRequest.suppressSelectedEntityContext),
     termDefinitionIntent: Boolean(typedRequest.termDefinitionIntent),
     operationHealthMetricIntent: Boolean(typedRequest.operationHealthMetricIntent),
     operationHealthMetricMode: typedRequest.operationHealthMetricMode || null,

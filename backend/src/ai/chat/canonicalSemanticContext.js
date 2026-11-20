@@ -166,7 +166,7 @@ function selectedRecordReferenceInput(normalizedText, selectedEntity) {
     return /\b(?:talebim|servis\s+talebim|bu\s+(?:servis\s+)?talep|seçili\s+(?:servis\s+)?talep|secil[iî]?\s+(?:servis\s+)?talep)\p{L}*/iu.test(normalizedText);
   }
   return /\b(?:bu|su|secil(?:i|en)?|aktif|baktigim)\s+(?:vardiya|sefer|teklif|arac|plaka|surucu|sofor|sozlesme|kayit|bildirim|uyari)\p{L}*/iu.test(normalizedText)
-    || /^(?:bunun|sunun|onun)\b/iu.test(normalizedText)
+    || /^(?:bunu|sunu|onu|bunun|sunun|onun)\b/iu.test(normalizedText)
     || /^(?:bu|su)\s+(?:tutar|deger|değer|detay|bilgi|kayit|kayıt)\p{L}*/iu.test(normalizedText);
 }
 

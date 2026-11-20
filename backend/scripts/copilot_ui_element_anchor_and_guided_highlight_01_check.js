@@ -2495,13 +2495,14 @@ async function runProductionParityRegression() {
 
   const shiftStatus = await shiftNavigationRequest('vardiya durumları ne', 'm18-shift-status-data-query');
   assert(shiftStatus.semanticPlan?.family !== 'UI_GUIDANCE', 'shift status remains a data question');
-  // The canonical response remains a data/status answer, and may expose the
-  // real Reports surface as a safe follow-up.  The retired assertion rejected
-  // every navigation action and therefore treated a valid canonical route as
-  // fabricated guidance.
+  // The canonical response remains a data/status answer.  With no selected
+  // shift, it may offer either the real Reports surface or the authorized
+  // Shifts surface as a safe follow-up; the retired assertion treated the
+  // latter as fabricated guidance even though it is the current role's real
+  // route.
   assert(
-    (shiftStatus.quickActions || []).every((item) => item?.actionKind !== 'OPEN_ROUTE' || item?.path === '/company/reports'),
-    'shift status only offers the canonical reports follow-up',
+    (shiftStatus.quickActions || []).every((item) => item?.actionKind !== 'OPEN_ROUTE' || ['/company/reports', '/company/shifts'].includes(item?.path)),
+    'shift status only offers canonical follow-up routes',
   );
 
   const nonexistentShiftTarget = await shiftNavigationRequest('Hayali vardiya kontrolünü aç', 'm18-nonexistent-shift-target');

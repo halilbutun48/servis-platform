@@ -810,11 +810,17 @@ export function buildConversationRoutingResponse({ route, message, semanticPlan 
   if (route === "UNCLEAR_OR_AMBIGUOUS") {
     const canonicalRequest = semanticPlan?.canonicalRequest || semanticPlan?.request || null;
     const typedEvidence = canonicalRequest?.typedEvidence || semanticPlan?.typedEvidence || null;
-    const financialReferenceAmbiguity = String(canonicalRequest?.domain || "").toUpperCase() === "FINANCE"
+    const canonicalDomain = String(canonicalRequest?.domain || "").toUpperCase();
+    const typedObject = String(typedEvidence?.object?.value || typedEvidence?.object || "").toUpperCase();
+    const primaryTask = String(canonicalRequest?.primaryTask || "").toUpperCase();
+    const financialReferenceAmbiguity = (
+      canonicalDomain === "FINANCE"
+      || typedObject === "FINANCIAL"
+      || primaryTask === "FINANCIAL_REFERENCE_CLARIFICATION"
+    )
       && (
-        String(typedEvidence?.object?.value || typedEvidence?.object || "").toUpperCase() === "FINANCIAL"
-        || String(canonicalRequest?.primaryTask || "").toUpperCase() === "FINANCIAL_REFERENCE_CLARIFICATION"
-        || String(canonicalRequest?.capability || "").toUpperCase() === "CLARIFY"
+        typedObject === "FINANCIAL"
+        || primaryTask === "FINANCIAL_REFERENCE_CLARIFICATION"
       )
       && (
         String(typedEvidence?.reference?.value || typedEvidence?.reference || "").toUpperCase() === "AMBIGUOUS"

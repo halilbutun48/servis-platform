@@ -31,12 +31,14 @@ function pickSelectedEntity(screenContext, conversationState) {
 }
 
 
-export async function resolveChatContext({ entityType, entityId, user, screenContext, conversationState }) {
+export async function resolveChatContext({ entityType, entityId, user, screenContext, conversationState, suppressSelectedEntityContext = false }) {
   const screenDefinition = getScreenDefinitionForUser(user, screenContext || {}, Number(screenContext?.id || 0));
   const simpleScreenRole = entityType === 'screen' && ['DRIVER', 'PERSONEL', 'PARENT'].includes(String(user?.role || ''));
   const selectedEntityType = String(screenContext?.selectedEntityType || conversationState?.selectedEntityType || '').trim();
   const selectedEntityId = Number(screenContext?.selectedEntityId || conversationState?.selectedEntityId || 0);
-  const selected = entityType === 'screen' && !simpleScreenRole ? pickSelectedEntity(screenContext, conversationState) : null;
+  const selected = entityType === 'screen' && !simpleScreenRole && !suppressSelectedEntityContext
+    ? pickSelectedEntity(screenContext, conversationState)
+    : null;
   const resolvedEntityType = selected?.entityType || entityType;
   const resolvedEntityId = selected?.entityId || entityId;
 

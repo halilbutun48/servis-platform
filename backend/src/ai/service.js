@@ -4133,7 +4133,14 @@ export async function runCopilotFoundation(args = {}) {
     && String(rawPayload?.semanticPlan?.entity?.type || canonicalState.screenContext?.selectedEntityType || '').toLowerCase() === 'shift'
     && String(guidedTarget.targetKey || '') === `room-shifts:shift:${selectedShiftId}:details`;
   const selectedShiftGuidanceTask = rawPayload?.semanticPlan?.family === 'UI_GUIDANCE'
-    && rawPayload?.semanticPlan?.typedRequest?.taskType === 'NEXT_ACTION';
+    && (
+      rawPayload?.semanticPlan?.typedRequest?.taskType === 'NEXT_ACTION'
+      || (
+        String(rawPayload?.semanticPlan?.roleCapabilityBoundary || '').toUpperCase() === 'ROOM_CREATE_UNSUPPORTED'
+        && rawPayload?.semanticPlan?.typedRequest?.continuationIntent === true
+        && ['CONTINUE', 'EXPAND'].includes(String(rawPayload?.semanticPlan?.typedRequest?.continuationAction || rawPayload?.semanticPlan?.continuationAction || '').toUpperCase())
+      )
+    );
   const activeGuidedTaskPlan = canonicalState?.activeGuidedTask?.semanticPlan || null;
   const selectedShiftContinuation = rawPayload?.semanticPlan?.family === 'CONTINUE_CURRENT_REASONING'
     && (
@@ -4147,11 +4154,12 @@ export async function runCopilotFoundation(args = {}) {
   if (selectedShiftGuidance && selectedShiftGuidanceTask) {
     const selectedLabel = String(canonicalState.screenContext?.selectedLabel || `Vardiya #${selectedShiftId}`).trim();
     const targetLabel = String(guidedTarget.label || 'Detayları göster').trim();
-    const nextReply = `${selectedLabel} için sıradaki güvenli adım: “${targetLabel}” hedefini açıp durum, araç/sürücü ve rota bilgilerini kontrol etmek. İşlem başlatmıyorum; yalnızca mevcut yetkili kaydı gösteriyorum.`;
+    const nextReply = `Bu Taşımacılık Firması hesabında yeni vardiya veya talep kaydı oluşturulmaz. ${selectedLabel} için sıradaki güvenli adım: “${targetLabel}” hedefini açıp durum, araç/sürücü ve rota bilgilerini kontrol etmek. İşlem başlatmıyorum; yalnızca mevcut yetkili kaydı gösteriyorum.`;
     rawPayload.reply = nextReply;
     rawPayload.summary = nextReply;
     rawPayload.nextAction = `Sıradaki hedef: ${targetLabel}.`;
     rawPayload.safeNextStep = rawPayload.nextAction;
+    rawPayload.readOnly = true;
     if (Array.isArray(rawPayload.responseSections) && rawPayload.responseSections[0]) rawPayload.responseSections[0].body = nextReply;
   }
   if (selectedShiftGuidance && selectedShiftContinuation
@@ -5100,6 +5108,12 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       && /^\/room\/cost-scenarios$/iu.test(String(screenContext?.path || '').split('?')[0])
       && semanticPlan.authorizationDecision?.status === 'ALLOW';
     const financialScreen = /\/(?:room|company|school|organization)\/(?:financial-operations|operations)\b/i.test(String(screenContext?.path || ""));
+    const financialScreenNextActionGuidance = Boolean(
+      /\/(?:room|company|school|organization)\/financial-operations\b/iu.test(String(screenContext?.path || '').split('?')[0])
+      && semanticPlan?.canonicalRequest?.operation === 'RESOLVE_NEXT_SAFE_ACTION'
+      && semanticPlan?.scopeTarget === 'CURRENT_SCREEN'
+      && semanticPlan?.typedRequest?.targetEntityType !== 'RECORD'
+    );
     // A selected financial record can still be classified as RISK_RANKING by
     // the broad semantic planner when the user asks a concrete cost question
     // such as "Bu servisin maliyeti ne?". Keep explicit financial metric
@@ -5175,7 +5189,8 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       && !roomOffersRiskWithoutSelection
       && (!explicitRoleGlobal || explicitFinancialMetric || explicitSelectedFinancialCostQuestion || companyBudgetDraftEvidenceFollowUp)
       && (semanticPlan.family !== "SCREEN_CONTEXT" || canonicalFinancialSurfaceView)
-      && !canonicalWorkflowOwnsTurn) {
+      && !canonicalWorkflowOwnsTurn
+      && !financialScreenNextActionGuidance) {
       const resolved = await resolveChatContext({ entityType, entityId, user, screenContext, conversationState });
       return buildSeferAbiCostAnalysisResponse({
         baseResponse: {
@@ -5468,7 +5483,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     const roomCapabilityBoundaryContinuation = semanticPlan.family === 'UI_GUIDANCE'
       && String(semanticPlan.roleCapabilityBoundary || '').toUpperCase() === 'ROOM_CREATE_UNSUPPORTED'
       && semanticPlan.typedRequest?.continuationIntent === true
-      && String(semanticPlan.typedRequest?.continuationAction || semanticPlan.continuationAction || '').toUpperCase() === 'CONTINUE';
+      && ['CONTINUE', 'EXPAND'].includes(String(semanticPlan.typedRequest?.continuationAction || semanticPlan.continuationAction || '').toUpperCase());
     // A canonical screen-context question is already an authorized UI-help
     // decision.  Let the screen-aware composer explain the real surface;
     // the cross-domain reasoning path otherwise collapses it to a one-line
@@ -5482,10 +5497,20 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       return (role === 'SUPER_ADMIN' && path === '/superadmin/observability' && asksOpenAlarm)
         || (role === 'ORGANIZATION' && path === '/organization/operations' && asksActiveService);
     })();
+    // Keep the same narrow surface decision available to the screen-help
+    // branch below; the cost-analysis branch has its own lexical scope.
+    const financialSurfaceNextActionGuidance = Boolean(
+      /\/(?:room|company|school|organization)\/financial-operations\b/iu.test(String(screenContext?.path || '').split('?')[0])
+      && semanticPlan?.canonicalRequest?.operation === 'RESOLVE_NEXT_SAFE_ACTION'
+      && semanticPlan?.scopeTarget === 'CURRENT_SCREEN'
+      && semanticPlan?.typedRequest?.targetEntityType !== 'RECORD'
+    );
     const currentSurfaceGuidance = directSelectedMetricQuestion || Boolean(
       screenContext?.path
-      && (!semanticPlan.workflowIntent || roomCapabilityBoundaryContinuation)
-      && (!hasExplicitCandidateRecord || semanticPlan.family === "CONTEXTUAL_PUBLIC_TYPE")
+      && (financialSurfaceNextActionGuidance || (
+        (!semanticPlan.workflowIntent || roomCapabilityBoundaryContinuation)
+        && (!hasExplicitCandidateRecord || semanticPlan.family === "CONTEXTUAL_PUBLIC_TYPE")
+      ))
       && (
         semanticPlan.family === "SCREEN_CONTEXT"
         || canonicalSurfaceView
@@ -5526,9 +5551,16 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     const accessLinkStatusFollowUp = accessLinkStatusContext;
     const genericCurrentSurfaceGuidance = !accessLinkStatusFollowUp && (roomCapabilityBoundaryContinuation
       || parentLiveLocationHelp
-      || ((currentSurfaceGuidance || selectedRecordEvidenceGuidance) && !domainScopedGuidance));
+      || financialSurfaceNextActionGuidance
+      // A typed surface VIEW remains screen guidance even when its domain is
+      // explicit (for example “Sözleşmeleri görmek istiyorum”). The domain
+      // is the target for the authorized surface resolver; it must not force
+      // the legacy cross-domain reasoning answer to replace visible screen
+      // instructions.
+      || ((currentSurfaceGuidance || selectedRecordEvidenceGuidance)
+        && (!domainScopedGuidance || canonicalSurfaceView)));
     const screenContextHelp = genericCurrentSurfaceGuidance
-      && !(semanticPlan.requestedDomains || []).length;
+      && (roomCapabilityBoundaryContinuation || financialSurfaceNextActionGuidance || !(semanticPlan.requestedDomains || []).length || canonicalSurfaceView);
     const selectedRecordContextRequest = semanticPlan.typedRequest?.taskType === "SELECTED_RECORD_CONTEXT"
       // Contextual missing-data questions are already narrowed to the live
       // selected record by the canonical planner. Keep them on the evidence-
@@ -5651,6 +5683,8 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     const visibleContextDiagnostic = !operationHealthIssuePlan && !crossSurfaceOperationHealthIssuePlan
       && !explicitVehicleRelationRequest
       && !accessLinkStatusFollowUp
+      && !roomCapabilityBoundaryContinuation
+      && !canonicalSurfaceView
       && (semanticPlan.family !== "SCREEN_CONTEXT" || selectedLiveVehicleDiagnostic)
       && (!hasExplicitCandidateRecord || selectedLiveVehicleDiagnostic)
       && (!retainedProductResult
@@ -5734,7 +5768,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // one-line situation label.
     const unsupportedCompanyAdminSurface = ["UNSUPPORTED_COMPANY_ADMIN_SURFACE", "UNSPECIFIED_DISABLED_FIELD"].includes(String(semanticPlan.workflowIntent || ""))
       && String(user?.role || "").toUpperCase() === "COMPANY";
-    const productAwareness = genericCurrentSurfaceGuidance
+    const productAwareness = genericCurrentSurfaceGuidance && !canonicalSurfaceView
       && !relationRecordRequest
       && !unsupportedCompanyAdminSurface
       ? null
@@ -5800,7 +5834,15 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         followUpPrompt: "Devamını anlat",
       };
     }
-    const resolved = await resolveChatContext({ entityType, entityId, user, screenContext, conversationState });
+    const resolved = await resolveChatContext({
+      entityType,
+      entityId,
+      user,
+      screenContext,
+      conversationState,
+      suppressSelectedEntityContext: semanticPlan?.suppressSelectedEntityContext === true
+        || semanticPlan?.typedRequest?.suppressSelectedEntityContext === true,
+    });
     let baseResponse;
     try {
       baseResponse = buildLegacyChatHelpResponse({

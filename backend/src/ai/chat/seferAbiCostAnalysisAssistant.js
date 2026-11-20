@@ -3508,6 +3508,29 @@ export async function buildSeferAbiCostAnalysisResponse({
   const screenPath = String(screenContext?.path || conversationState?.lastScreenPath || baseResponse?.screenPath || "").split("?")[0];
   const scope = scopeForRole(roleKey, screenPath);
   const effectiveScope = scope || (resolvedEntityType === "shift" && roleKey === "ROOM" ? "ROOM" : "");
+  const selectedSchoolFinanceRecord = Number(
+    selectedAgreementId
+      || screenContext?.selectedEntityId
+      || screenContext?.selectedRecordId
+      || screenContext?.structuredFacts?.selectedAgreementId
+      || screenContext?.structuredFacts?.selectedInvoiceId
+      || 0,
+  ) || 0;
+  if (roleKey === "SCHOOL"
+    && screenPath === "/school/operations"
+    && selectedSchoolFinanceRecord <= 0) {
+    // School Operations is a planning surface, not an implicit financial
+    // record scope. Require an explicit selection before exposing agreement
+    // or budget data from the cost-analysis path.
+    return buildClarificationResponse({
+      baseResponse,
+      request,
+      roleKey,
+      scope: "COMPANY",
+      screenPath,
+      user,
+    });
+  }
   const financialAccess = getFinancialOperationsAccessForRole(roleKey);
   if (!financialAccess.visibleSurfaceIds.length) {
     return buildClarificationResponse({ baseResponse, request, roleKey, scope: null, screenPath, user });

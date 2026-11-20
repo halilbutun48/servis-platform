@@ -78,7 +78,7 @@ for (const [index, item] of cases.entries()) {
   });
   const authorization = await authorizeSemanticRequest({ user: currentUser, request: canonical.request, plan: semanticPlan });
   const actual = shape({ semanticPlan: { ...semanticPlan, canonicalRequest: canonical.request, authorizationDecision: authorization }, conversationRoute: semanticPlan.conversationRoute, reply: '' });
-  assert.equal(actual.family, 'GENERIC_PRODUCT_HELP', `${item.id} family`);
+  assert.equal(actual.family, 'ROLE_EXPLANATION_HELP', `${item.id} family`);
   assert.equal(actual.route, 'GENERIC_PRODUCT_HELP', `${item.id} route`);
   assert.equal(actual.scope, 'PRODUCT_EXPLICIT', `${item.id} scope`);
   assert.equal(actual.action, 'EXPLAIN', `${item.id} action`);
@@ -91,7 +91,9 @@ for (const [index, item] of cases.entries()) {
 }
 
 const negativeCases = [
-  { id: 'ENTITY_EXPLANATION', role: 'ROOM', message: 'Bu vardiyanın ayrıntılarını açıkla.', scope: 'PRODUCT_EXPLICIT', action: 'EXPLAIN', object: 'SHIFT', family: 'RECORD_DETAILS' },
+  // Without a selected shift or concrete id, the fail-closed contract keeps
+  // the typed object but asks for a referent instead of resolving a record.
+  { id: 'ENTITY_EXPLANATION', role: 'ROOM', message: 'Bu vardiyanın ayrıntılarını açıkla.', scope: 'PRODUCT_AMBIGUOUS', action: 'EXPLAIN', object: 'SHIFT', family: 'UNCLEAR_OR_AMBIGUOUS', operation: 'CLARIFY_SEMANTIC_REQUEST' },
   { id: 'TRUE_SURFACE_NAVIGATION', role: 'ROOM', message: 'Vardiyalar ekranını aç.', scope: 'PRODUCT_EXPLICIT', action: 'NAVIGATE', object: 'SHIFT', family: 'UI_GUIDANCE' },
   { id: 'TRUE_AMBIGUITY', role: 'ROOM', message: 'Onu anlat.', scope: 'PRODUCT_AMBIGUOUS', action: 'NONE', object: null, family: 'UNCLEAR_OR_AMBIGUOUS' },
   { id: 'ROOM_OPERATION_BOUNDARY', role: 'ROOM', message: 'Vardiya oluşturmak istiyorum.', scope: 'PRODUCT_EXPLICIT', action: 'CREATE', object: 'SHIFT', family: 'UI_GUIDANCE', operation: 'OPEN_EXISTING_SHIFT_OPERATIONS', authorization: 'ALLOW' },

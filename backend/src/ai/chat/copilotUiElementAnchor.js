@@ -260,7 +260,7 @@ function selectedShiftTaskTarget({ currentPath, semanticPlan, screenContext } = 
   const roomCapabilityBoundaryContinuation = text(semanticPlan?.family).toUpperCase() === 'UI_GUIDANCE'
     && text(semanticPlan?.roleCapabilityBoundary).toUpperCase() === 'ROOM_CREATE_UNSUPPORTED'
     && semanticPlan?.typedRequest?.continuationIntent === true
-    && text(semanticPlan?.typedRequest?.continuationAction).toUpperCase() === 'CONTINUE';
+    && ['CONTINUE', 'EXPAND'].includes(text(semanticPlan?.typedRequest?.continuationAction).toUpperCase());
   if (taskType !== 'NEXT_ACTION' && !continuationOfGuidance && !roomCapabilityBoundaryContinuation) return null;
   return { targetKey: `room-shifts:shift:${recordId}:details`, recordId };
 }

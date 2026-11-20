@@ -714,10 +714,24 @@ export function applySemanticSpecificityResolution(shape, resolution) {
 
 export function applySemanticSpecificityEvidence(evidence, resolution) {
   if (!resolution) return evidence;
+  // Criteria/attention wording can describe the role's decision
+  // responsibility rather than request a risk computation. Preserve the
+  // already-composed role-help candidate in that narrow PRODUCT_AREA +
+  // EXPLAIN shape; concrete record/metric questions still remain owned by
+  // the specificity resolver.
+  const roleDecisionGuidance = Boolean(
+    evidence?.quality?.roleHelpCandidate
+      && String(evidence?.subject?.value || "").toUpperCase() === "ROLE"
+      && String(evidence?.requestMode?.value || "").toUpperCase() === "EXPLAIN"
+      && String(evidence?.targetRequest?.value || "").toUpperCase() === "PRODUCT_AREA"
+      && /\b(?:karar\p{L}*\s+(?:ver|al)\p{L}*|olcut\p{L}*|kriter\p{L}*|dikkat\p{L}*|degerlendir\p{L}*)\b/iu.test(String(resolution?.text || "")),
+  );
   const quality = {
     ...(evidence?.quality || {}),
     genuineOosEvidence: Boolean(evidence?.quality?.genuineOosEvidence || resolution.positiveNonProductEvidence),
-    roleHelpCandidate: resolution.blocksGenericFallback ? false : Boolean(evidence?.quality?.roleHelpCandidate),
+    roleHelpCandidate: resolution.blocksGenericFallback && !roleDecisionGuidance
+      ? false
+      : Boolean(evidence?.quality?.roleHelpCandidate),
   };
   const requestMode = resolution.requestModeOverride
     ? { ...(evidence?.requestMode || {}), value: resolution.requestModeOverride }

@@ -284,7 +284,12 @@ function run() {
     { path: "/room/drivers", label: "Sürücüler", role: "ROOM", selectedEntityType: "", selectedEntityId: null },
     { id: 990602, role: "ROOM", roomId: 1, companyKind: "ROOM" },
   );
-  assert.deepEqual(sameSurfaceFollowUp.currentEntity, { type: "DRIVER", id: 1 }, "same-surface deictic follow-up preserves one typed record");
+  // The browser explicitly supplies an empty live-selection envelope on this
+  // route. That is authoritative and must suppress historical driver data;
+  // otherwise a same-surface follow-up could expose a stale record after the
+  // user has cleared the selection.
+  assert.equal(sameSurfaceFollowUp.currentEntity, null, "explicit empty live selection suppresses stale same-surface history");
+  assert.equal(sameSurfaceFollowUp.referenceState?.historicalSuppressed, true, "explicit empty live selection records stale-history suppression");
 
   const contextSource = readFileSync(new URL("../src/ai/chat/canonicalSemanticContext.js", import.meta.url), "utf8");
   const forbiddenIoPatterns = [
