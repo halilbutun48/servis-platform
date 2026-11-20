@@ -66,6 +66,16 @@ export function clearRoomFinanceServiceContextParams(input) {
   return params;
 }
 
+export function retainRoomFinanceOfferParam(input, offerId = null) {
+  const params = input instanceof URLSearchParams
+    ? new URLSearchParams(input)
+    : new URLSearchParams(String(input || ""));
+  const candidate = Number(offerId || params.get("focusOfferId") || 0);
+  if (Number.isSafeInteger(candidate) && candidate > 0) params.set("focusOfferId", String(candidate));
+  else params.delete("focusOfferId");
+  return params;
+}
+
 export function operationalFilterValuesFromUrl(input, fallback = {}) {
   const params = input instanceof URLSearchParams
     ? input

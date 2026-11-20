@@ -218,6 +218,7 @@ export function buildFinancialCopilotSelection({
   preview = null,
   sourceRows = [],
   selectedVehicleLabel = "",
+  selectedOfferContext = null,
 } = {}) {
   const normalizedView = String(financeView || "overview").toLowerCase();
   const normalizedViewLabel = {
@@ -255,9 +256,16 @@ export function buildFinancialCopilotSelection({
   const ledgerPeriodLabel = independentLedgerView
     ? readableLedgerPeriod(ledgerPeriodStart, ledgerPeriodEnd)
     : null;
+  const explicitOfferContext = !independentLedgerView && selectedOfferContext && typeof selectedOfferContext === "object"
+    ? selectedOfferContext
+    : null;
   const agreementId = positiveId(contextFocus?.agreementId || snapshot.agreementId || scope.selectedAgreementId);
-  const shiftId = positiveId(contextFocus?.shiftId || snapshot.shiftId || scope.selectedShiftId);
-  const vehicleId = positiveId(contextFocus?.vehicleId || snapshot.vehicleId);
+  const shiftId = positiveId(contextFocus?.shiftId || explicitOfferContext?.shiftId || snapshot.shiftId || scope.selectedShiftId);
+  const vehicleId = positiveId(
+    explicitOfferContext
+      ? explicitOfferContext.vehicleId || explicitOfferContext.shift?.vehicleId || explicitOfferContext.shift?.vehicle?.id
+      : contextFocus?.vehicleId || snapshot.vehicleId,
+  );
   const selectedOfferId = independentLedgerView ? null : positiveId(contextFocus?.focusOfferId);
   const allocationStatus = String(scope.allocationStatus || "").toUpperCase();
   const actualCostMinor = finiteOrNull(
@@ -315,9 +323,15 @@ export function buildFinancialCopilotSelection({
     : actualCostMinor !== null && routeDistanceKm !== null && routeDistanceKm > 0
     ? "READY"
     : "MISSING";
+  // The visible ROOM offer picker is the authoritative selected-record
+  // context. During a hash navigation the backend preview can briefly still
+  // contain the previous offer's snapshot; using it for the copilot label
+  // leaks the previous customer into the new selection. Prefer the explicit
+  // authorized option while retaining the preview for financial evidence.
+  const selectedOfferCompanyName = String(selectedOfferContext?.companyName || "").trim();
   const companyName = independentLedgerView
     ? (ledgerVehicleLabel ? `Seçili araç · ${ledgerVehicleLabel}` : "Firma geneli")
-    : String(snapshot.companyName || snapshot.companyLabel || "Seçili hizmet").trim();
+    : selectedOfferCompanyName || String(snapshot.companyName || snapshot.companyLabel || "Seçili hizmet").trim();
   const selectedOfferLabel = independentLedgerView
     ? null
     : selectedOfferId

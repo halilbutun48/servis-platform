@@ -74,6 +74,7 @@ import {
   mergeRoomServiceContextWithoutOverwritingOperationalFilters,
   operationalFilterValuesFromUrl,
   roomExpenseLedgerFocusForView,
+  retainRoomFinanceOfferParam,
   shouldClearRoomServiceContextForOperationalFilterChange,
   vehicleFitLabel,
 } from "./financeFocusContext";
@@ -2856,6 +2857,7 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
     const params = new URLSearchParams(String(window.location.hash || "").split("?")[1] || "");
     const requestedView = String(nextView || "").trim().toLowerCase();
     const nextFinanceView = requestedView === "vehicle-comparison" ? "quote-profitability" : requestedView;
+    const retainedOfferId = Number(params.get("focusOfferId") || roomCostFocus.focusOfferId || 0) || null;
     const hasExplicitServiceSelection = Boolean(roomCostFocus.shiftId || roomCostFocus.agreementId);
     if (nextFinanceView === "expenses") rememberServiceCostContext(roomCostFocus);
     if (nextFinanceView === "service-cost" && !hasExplicitServiceSelection) {
@@ -2863,7 +2865,7 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
       setServiceCostContext(emptyContext);
       clearPersistedRoomServiceContext(me?.roomId);
     }
-    const nextParams = nextFinanceView === "expenses"
+    let nextParams = nextFinanceView === "expenses"
       ? clearRoomFinanceContextParamsPreservingOperationalFilters(params)
       : nextFinanceView === "service-cost"
         ? clearRoomFinanceServiceContextParams(params)
@@ -2889,6 +2891,9 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
       if (context.periodStart) nextParams.set("focusPeriodStart", context.periodStart);
       if (context.periodEnd) nextParams.set("focusPeriodEnd", context.periodEnd);
       if (!hasExplicitServiceSelection) nextParams.set("serviceCostContextRequired", "true");
+    }
+    if (["service-cost", "quote-profitability"].includes(nextFinanceView) && retainedOfferId) {
+      nextParams = retainRoomFinanceOfferParam(nextParams, retainedOfferId);
     }
     navigate(roomFinanceViewPath(nextView, Object.fromEntries(nextParams.entries())));
   }
@@ -3979,9 +3984,10 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
         preview,
         sourceRows: serviceCostSourceRows,
         selectedVehicleLabel: liveLedgerVehicle?.plate || selectedServiceVehicleText,
+        selectedOfferContext: selectedRoomFinanceOffer,
       });
     },
-    [effectiveRoomCostFocus, financeView, preview, scope, selectedCompanyIncomeLink, selectedServiceVehicleText, serviceCostSourceRows, serviceDirectory.vehicles],
+    [effectiveRoomCostFocus, financeView, preview, scope, selectedCompanyIncomeLink, selectedRoomFinanceOffer, selectedServiceVehicleText, serviceCostSourceRows, serviceDirectory.vehicles],
   );
 
   useEffect(() => {

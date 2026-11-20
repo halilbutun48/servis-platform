@@ -142,6 +142,30 @@ test("finance copilot selection carries the selected service and canonical evide
   assert.doesNotMatch(selection.summary, /service-cost/);
 });
 
+test("ROOM offer selection replaces stale customer context before preview refresh", () => {
+  const selection = buildFinancialCopilotSelection({
+    financeView: "quote-profitability",
+    roomCostFocus: { focusOfferId: 24, shiftId: 51 },
+    preview: {
+      // This is the transient previous offer snapshot during hash navigation.
+      snapshot: { companyName: "DemoCompany", shiftId: 26, vehicleId: 2 },
+      serviceCostScope: { allocationStatus: "MISSING" },
+    },
+    selectedOfferContext: {
+      kind: "OFFER",
+      offerId: 24,
+      shiftId: 51,
+      companyName: "DemoOkul",
+      shift: { id: 51, vehicleId: null },
+    },
+  });
+
+  assert.match(selection.label, /^DemoOkul · Teklif #24/u);
+  assert.doesNotMatch(selection.label, /DemoCompany/u);
+  assert.match(selection.label, /Vardiya #51/u);
+  assert.match(selection.label, /Araç seçilmedi/u);
+});
+
 test("COMPANY copilot selection carries separate financial evidence without ROOM details", () => {
   const selection = buildCompanyFinancialCopilotSelection({
     preview: {

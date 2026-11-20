@@ -15,6 +15,7 @@ import {
   financePeriodPresetValue,
   roomExpenseLedgerFocusFromContext,
   roomExpenseLedgerFocusForView,
+  retainRoomFinanceOfferParam,
   shouldClearRoomServiceContextForOperationalPeriodChange,
   shouldClearRoomServiceContextForOperationalFilterChange,
   shouldClearRoomServiceContextForOperationalVehicleChange,
@@ -78,6 +79,17 @@ test("finance tab navigation preserves the selected vehicle and period filters",
   assert.equal(preserved.get("operationalScope"), "realized");
   assert.equal(preserved.has("focusShiftId"), false);
   assert.equal(preserved.has("focusAgreementId"), false);
+});
+
+test("finance tab navigation can retain the selected offer while service context is normalized", () => {
+  const params = clearRoomFinanceServiceContextParams(new URLSearchParams(
+    "view=service-cost&focusOfferId=24&focusShiftId=51&focusVehicleId=2",
+  ));
+  const retained = retainRoomFinanceOfferParam(params, 24);
+
+  assert.equal(retained.get("focusOfferId"), "24");
+  assert.equal(retained.has("focusShiftId"), false);
+  assert.equal(retained.has("focusVehicleId"), false);
 });
 
 test("vehicle changes retain the already selected operational period from the URL", () => {

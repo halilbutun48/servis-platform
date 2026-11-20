@@ -2798,6 +2798,23 @@ function buildLegacyChatHelpResponse(input) {
   return baseResponse;
 }
 
+export function isCanonicalScreenContextHelpPlan(semanticPlan = null) {
+  return Boolean(
+    semanticPlan?.canonicalRequest?.operation === "EXPLAIN_CURRENT_SURFACE"
+    && semanticPlan?.canonicalRequest?.semanticAction?.actionClass === "EXPLAIN"
+    && semanticPlan?.canonicalRequest?.semanticAction?.objectClass === "SURFACE"
+    && semanticPlan?.typedRequest?.screenContextIntent === true
+    // A short follow-up can resolve the selected record as its grounding
+    // entity while still explicitly asking about the current surface.  The
+    // canonical action/object pair is SURFACE, not RECORD, so screen-help
+    // remains the owner for both current-screen and selected-record scope.
+    && ["CURRENT_SCREEN", "SELECTED_RECORD"].includes(String(
+      semanticPlan?.scopeTarget || semanticPlan?.typedRequest?.scopeTarget || "",
+    ))
+    && semanticPlan?.canonicalRequest?.safety?.writeBoundary === "NO_BUSINESS_WRITE"
+  );
+}
+
 function createShiftWorkflowModelForPlan(semanticPlan, conversationState = null) {
   return semanticPlan?.workflowModel
     || semanticPlan?.continuationBasePlan?.workflowModel
@@ -5646,14 +5663,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // cross-domain awareness/count composer. The canonical action is already
     // an authorized, read-only surface explanation; keep it on the richer
     // screen-help path.
-    const canonicalScreenContextHelp = Boolean(
-      semanticPlan.canonicalRequest?.operation === "EXPLAIN_CURRENT_SURFACE"
-      && semanticPlan.canonicalRequest?.semanticAction?.actionClass === "EXPLAIN"
-      && semanticPlan.canonicalRequest?.semanticAction?.objectClass === "SURFACE"
-      && semanticPlan.scopeTarget === "CURRENT_SCREEN"
-      && semanticPlan.typedRequest?.screenContextIntent === true
-      && semanticPlan.canonicalRequest?.safety?.writeBoundary === "NO_BUSINESS_WRITE",
-    );
+    const canonicalScreenContextHelp = isCanonicalScreenContextHelpPlan(semanticPlan);
     const roomCapabilityBoundaryContinuation = semanticPlan.family === 'UI_GUIDANCE'
       && String(semanticPlan.roleCapabilityBoundary || '').toUpperCase() === 'ROOM_CREATE_UNSUPPORTED'
       && semanticPlan.typedRequest?.continuationIntent === true
