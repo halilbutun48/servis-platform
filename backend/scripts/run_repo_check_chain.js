@@ -14,11 +14,12 @@ import path from "node:path";
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { resolveRuntimeDataDir } from "../src/lib/jsonFileStore.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "../..");
-const runtimeDataDir = path.join(repoRoot, "artifacts", "runtime-data");
+const runtimeDataDir = resolveRuntimeDataDir(repoRoot).dataDir;
 const safeDirectory = path.resolve(repoRoot).replace(/\\/g, "/");
 
 function nodeStep(id, relPath, args = []) {

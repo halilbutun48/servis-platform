@@ -13,11 +13,54 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_DATA_DIR = path.resolve(__dirname, "..", "..", "artifacts", "runtime-data");
 
+export function resolveRuntimeDataDir(repoRoot, env = process.env) {
+  const canonicalDir = path.resolve(repoRoot, "backend", "artifacts", "runtime-data");
+  const configured = String(env.RUNTIME_DATA_DIR || "").trim();
+  const dataDir = path.resolve(configured || canonicalDir);
+  const cleanCloneVerification = env.CLEAN_CLONE_VERIFICATION === "1";
+  const normalizedCanonical = canonicalDir.toLowerCase();
+  const normalizedDataDir = dataDir.toLowerCase();
+  const relativeToRepo = path.relative(path.resolve(repoRoot), dataDir);
+  const insideRepo = relativeToRepo === ""
+    || (!relativeToRepo.startsWith(`..${path.sep}`) && relativeToRepo !== ".." && !path.isAbsolute(relativeToRepo));
+  const external = normalizedDataDir !== normalizedCanonical;
+
+  return {
+    canonicalDir,
+    dataDir,
+    configured: Boolean(configured),
+    cleanCloneVerification,
+    external,
+    insideRepo,
+  };
+}
+
+export function assertRuntimeDataVerificationMode(repoRoot, env = process.env) {
+  const contract = resolveRuntimeDataDir(repoRoot, env);
+  if (contract.external && !contract.cleanCloneVerification) {
+    throw new Error("RUNTIME_DATA_DIR outside the canonical backend runtime root requires CLEAN_CLONE_VERIFICATION=1");
+  }
+  if (contract.cleanCloneVerification && !contract.external) {
+    throw new Error("CLEAN_CLONE_VERIFICATION=1 requires an isolated external RUNTIME_DATA_DIR");
+  }
+  if (contract.external && contract.insideRepo) {
+    throw new Error("RUNTIME_DATA_DIR must not point to an unapproved directory inside the repository");
+  }
+  return contract;
+}
+
+function assertSafeRuntimeFilename(filename) {
+  if (typeof filename !== "string" || !filename || path.basename(filename) !== filename || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.json$/u.test(filename)) {
+    throw new TypeError("runtime-data filename must be a single JSON filename");
+  }
+}
+
 function defaultDataDir() {
   return DEFAULT_DATA_DIR;
 }
 
 export function createJsonFileStore(filename, options = {}) {
+  assertSafeRuntimeFilename(filename);
   const dataDir = path.resolve(options.dataDir || process.env.RUNTIME_DATA_DIR || defaultDataDir());
   const filePath = path.join(dataDir, filename);
   const backupPath = `${filePath}.bak`;

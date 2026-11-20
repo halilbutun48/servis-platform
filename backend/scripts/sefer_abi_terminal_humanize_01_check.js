@@ -2,9 +2,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { assertProductExtensionsIncludes, productExtensionsChecks } from './lib/productExtensionsRegistry.js';
+import { assertRuntimeDataVerificationMode } from '../src/lib/jsonFileStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,47 +60,13 @@ async function importModule(relPath) {
   return import(pathToFileURL(path.join(repoRoot, relPath)).href);
 }
 
-function dirtyRuntimeDataPaths(statusText) {
-  return String(statusText || '')
-    .split(/\r?\n/)
-    .map((line) => line.trimEnd())
-    .filter(Boolean)
-    .map((line) => line.slice(3).trim())
-    .filter((relPath) => relPath.startsWith('backend/artifacts/runtime-data/'));
-}
-
 async function main() {
   console.log('=== SEFER ABI TERMINAL HUMANIZE 01 CHECK ===');
-
-  const gitStatus = spawnSync('git', ['status', '--short'], { cwd: repoRoot, encoding: 'utf8' });
-  if (gitStatus.error) throw gitStatus.error;
-  const statusText = String(gitStatus.stdout || '');
-
-  const allowedRuntimeData = [
-    'backend/artifacts/runtime-data/password-change-requirements.json',
-    'backend/artifacts/runtime-data/username-directory.json',
-    'backend/artifacts/runtime-data/agreement-route-refresh-requests.json',
-    'backend/artifacts/runtime-data/public-leads.json',
-    'backend/artifacts/runtime-data/quality-review-decisions.json',
-    'backend/artifacts/runtime-data/region-failover-drill-state.json',
-    'backend/artifacts/runtime-data/field-feedback-records.json',
-  ];
-  const dirtyRuntimeData = dirtyRuntimeDataPaths(statusText);
-  const dirtyRuntimeDataSet = new Set(dirtyRuntimeData);
-  const cleanCloneRuntimeData = process.env.CLEAN_CLONE_VERIFICATION === '1' && process.env.RUNTIME_DATA_DIR && !path.resolve(process.env.RUNTIME_DATA_DIR).toLowerCase().startsWith(path.join(repoRoot, 'backend', 'artifacts', 'runtime-data').toLowerCase());
-  if (cleanCloneRuntimeData) {
-    if (dirtyRuntimeData.length) fail(`Unexpected repo-owned runtime-data dirty file in clean-clone verification: ${dirtyRuntimeData.join(', ')}`);
-    ok('runtime-data is external for clean-clone verification');
+  const runtimeContract = assertRuntimeDataVerificationMode(repoRoot);
+  if (runtimeContract.cleanCloneVerification) {
+    ok('runtime-data uses an isolated external directory for clean-clone verification');
   } else {
-    for (const relPath of allowedRuntimeData) {
-      must(statusText, relPath, `git status keeps ${path.basename(relPath)} dirty`);
-    }
-    for (const relPath of dirtyRuntimeDataSet) {
-      if (!allowedRuntimeData.includes(relPath)) fail(`Unexpected runtime-data dirty file: ${relPath}`);
-    }
-    if (dirtyRuntimeData.length !== allowedRuntimeData.length) {
-      fail(`Runtime-data dirty file count must stay at ${allowedRuntimeData.length}, found ${dirtyRuntimeData.length}`);
-    }
+    ok('runtime-data uses the canonical backend/artifacts/runtime-data directory without Git-status coupling');
   }
 
   const pkg = read('package.json');
