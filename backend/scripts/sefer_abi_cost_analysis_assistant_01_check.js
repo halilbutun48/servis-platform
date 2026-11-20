@@ -211,7 +211,7 @@ const quoteFloorCalculationFollowUpRequest = resolveCanonicalConversationRequest
   env: { ...process.env, SEFER_ABI_SEMANTIC_AUTHORITY_MODE: "NEW" },
 });
 assert(quoteFloorCalculationFollowUpRequest.request?.operation === "ASSESS_CURRENT_RISK", "financial calculation follow-up preserves the canonical financial assessment");
-assert(quoteFloorCalculationFollowUpRequest.request?.domain === "FINANCE", "financial calculation follow-up remains scoped to the canonical finance domain");
+assert(quoteFloorCalculationFollowUpRequest.request?.domain === "BUDGET", "financial calculation follow-up remains scoped to the canonical budget domain");
 assert(quoteFloorCalculationFollowUpRequest.request?.typedEvidence?.specificity?.quoteFloorAnalysisEvidence === true, "financial calculation follow-up carries quote-floor evidence from the server-owned context");
 
 const explicitOfferRecordRequest = resolveCanonicalConversationRequest({
