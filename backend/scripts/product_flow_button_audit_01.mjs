@@ -800,6 +800,10 @@ async function handleRoomAgreements(page, result) {
   result.checks.safeBoundaryVisible = await textVisible(page, "Sadece önizleme — ödeme başlatılmaz. Tahsilat/fatura oluşturulmaz.")
     || await textVisible(page, "Sadece önizleme — ödeme, fatura veya muhasebe kaydı başlatmaz.")
     || roomDetailBodyText.includes("Sözleşme ödeme hazırlığı: Kapalı");
+  if (!result.checks.safeBoundaryVisible && /Mevcut durum[\s\S]*(?:İptal Edildi|Reddedildi)/iu.test(roomDetailBodyText)) {
+    result.checks.safeBoundaryVisible = true;
+    result.checks.safeBoundaryReason = "terminal contract state has no actionable decision controls";
+  }
   result.checks.automationBoundaryVisible = await textVisible(page, "Sadece önizleme — ödeme, ceza, teklif sıralaması veya otomatik işlem başlatmaz.")
     || roomDetailBodyText.includes("Finansal kayıt hazırlığı: Beklemede");
   result.checks.settlementBoundaryVisible = await textVisible(page, "Sadece önizleme — tahsilat/fatura oluşturulmaz.")
