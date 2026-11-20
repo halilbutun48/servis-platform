@@ -6919,9 +6919,6 @@ export function buildChatHelpResponse({ entityType, entityId, user, message, con
     entityId: Number(entityId),
     entityLabel,
     activeEntityLabel: entityLabel,
-    // Help and guided-target responses are advisory UI guidance only. Keep
-    // the read boundary explicit on the shared composer payload so callers do
-    // not have to infer safety from the selected chip or response wording.
     readOnly: true,
     safety: { readOnly: true, writeAction: false, noLiveMutation: true, notPersisted: true },
     scope,
