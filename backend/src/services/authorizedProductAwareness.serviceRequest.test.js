@@ -2,9 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buildPersonelCurrentServiceReply,
   composeMultiPartExecutionReply,
   isSelectedParentLiveStatusQuestion,
 } from "./authorizedProductAwareness.js";
+
+test("PERSONEL Bugünkü servisim yanıtı seçili servis kaydının gerçek durumunu açıklar", () => {
+  const result = buildPersonelCurrentServiceReply([{
+    requestId: 6,
+    shiftId: 27,
+    requestStatus: "Kabul edildi",
+    applicationStatus: "Uygulandı",
+    changeTypeLabel: "Bugün binmeyecek",
+    permanentRouteNote: "Kalıcı rota ve durak ataması değişmez.",
+  }]);
+
+  assert.match(result.reply, /Servisim ekranındaki yetkili kayda göre Vardiya #27/);
+  assert.match(result.reply, /Kabul edildi.*Uygulandı/);
+  assert.match(result.reply, /Bugün binmeyecek/);
+  assert.match(result.reply, /Kalıcı rota ve durak ataması değişmez/);
+  assert.match(result.reply, /salt okunur/);
+  assert.doesNotMatch(result.reply, /işlem tamamlandı|ödeme|GPS/iu);
+});
 
 test("PARENT canlı ekranda seçili kayıt için genel servis durumu sorusunu seçili okumaya bağlar", () => {
   assert.equal(isSelectedParentLiveStatusQuestion({

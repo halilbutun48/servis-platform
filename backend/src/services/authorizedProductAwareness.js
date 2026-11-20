@@ -3920,6 +3920,27 @@ export function composeMultiPartExecutionReply({ plan, execution, baseReply, rol
   return { reply: parts.join(" "), nextAction };
 }
 
+export function buildPersonelCurrentServiceReply(facts = []) {
+  const fact = Array.isArray(facts) ? facts.find(Boolean) : null;
+  if (!fact) {
+    return {
+      reply: "Servisim ekranında bu kullanıcıya ait yetkili servis kaydı görünmüyor; eksik veriyi varsaymıyorum.",
+      nextAction: "Servisim ekranında bağlı vardiya ve servis talebi kaydını kontrol et.",
+    };
+  }
+  const shiftText = Number(fact.shiftId || 0) > 0 ? `Vardiya #${fact.shiftId}` : "bağlı vardiya";
+  const statusParts = [fact.requestStatus, fact.applicationStatus].filter(Boolean);
+  const statusText = statusParts.length ? `Durum: ${statusParts.join(" • ")}.` : "Durum bilgisi yetkili kayıtta yok.";
+  const effectText = fact.changeTypeLabel || fact.effectLabel;
+  const effectSentence = effectText ? ` Günlük etki: ${effectText}.` : " Günlük etki için doğrulanmış bilgi yok.";
+  const routeText = fact.permanentRouteNote || fact.routeRefreshNote;
+  const routeSentence = routeText ? ` ${routeText}` : " Kalıcı rota ve durak ataması hakkında ek değişiklik doğrulanmadı.";
+  return {
+    reply: `Servisim ekranındaki yetkili kayda göre ${shiftText}. ${statusText}${effectSentence}${routeSentence} Bu yalnızca salt okunur bir durum bilgisidir; işlem uygulanmadı.`,
+    nextAction: "Bağlı vardiya ve servis talebi ayrıntısını Servisim ekranında kontrol et; değişiklik başlatmadım.",
+  };
+}
+
 function selectedRoomEntity(screenContext = {}, semanticPlan = {}) {
   const explicitEntity = semanticPlan?.entity?.source === "EXPLICIT_QUERY"
     ? semanticPlan.entity
@@ -5231,6 +5252,12 @@ export async function buildAuthorizedProductAwarenessAnswer({ user, message, scr
       && operationalFacts.length
       ? `Yetkili kapsamda ${operationalFacts.length} servis/vardiya görünümü var: ${approvedOperationalCount} onaylı, ${draftOperationalCount} taslak. ${assignedVehicleCount} kayıtta araç/sürücü bağlantısı görünüyor; ${offlineOperationalCount} kayıtta konum sinyali güncel değil. Ayrıntıyı Operasyon Paneli ve Vardiyalar ekranında kayıt seçerek inceleyebilirsin.`
       : null;
+    const personelServiceFacts = execution.items
+      .filter((item) => item?.domain === "SERVICE_REQUESTS")
+      .flatMap((item) => Array.isArray(item?.facts) ? item.facts : []);
+    const personelCurrentServiceReply = operationalSituationRequest && role === "PERSONEL"
+      ? buildPersonelCurrentServiceReply(personelServiceFacts)
+      : null;
     const operationalMissingInformationReply = operationalMissingInformationRequest
       && role === "COMPANY"
       && !liveOperationalSelection
@@ -5255,12 +5282,13 @@ export async function buildAuthorizedProductAwarenessAnswer({ user, message, scr
       authorizedDomainMap: allowed,
       count: execution.items.reduce((sum, item) => sum + Number(item.count || 0), 0),
       records: executionRecords.slice(0, 16),
-      reply: schoolOperationsStatusReply || effectiveOperationalReply,
-      nextAction: operationalMissingInformationRequest && !liveOperationalSelection
-        ? "Operasyon Paneli veya Vardiyalar listesinden ilgili servisi/vardiyayı seç; seçmeden ilk kaydı varsayılan almıyorum."
-        : operationalNavigationTarget
-        ? "Operasyon Paneli'ni açıp ilgili servis veya vardiyayı seç; gecikme kanıtı yoksa bunu gerçekleşmiş gecikme olarak yorumlama."
-        : composedExecution.nextAction,
+      reply: schoolOperationsStatusReply || personelCurrentServiceReply?.reply || effectiveOperationalReply,
+      nextAction: personelCurrentServiceReply?.nextAction
+        || (operationalMissingInformationRequest && !liveOperationalSelection
+          ? "Operasyon Paneli veya Vardiyalar listesinden ilgili servisi/vardiyayı seç; seçmeden ilk kaydı varsayılan almıyorum."
+          : operationalNavigationTarget
+            ? "Operasyon Paneli'ni açıp ilgili servis veya vardiyayı seç; gecikme kanıtı yoksa bunu gerçekleşmiş gecikme olarak yorumlama."
+            : composedExecution.nextAction),
       source: "authorized-query-plan-executor-v2",
       dataSources: semanticPlan.requestedDomains.map((domain) => `yetkili ${domainLabel(domain)} kayıtları`).concat("rol/company-kind/tenant kapsamı"),
       retrievedFacts: executionRecords.slice(0, 16),

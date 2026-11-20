@@ -9442,6 +9442,10 @@ function buildNewCanonicalResult({
     && (!roleHelpEvidenceCandidate || explicitSurfacePurpose || liveSurfaceTargetEvidence)
     && !productHelpComposition;
   const canonicalIssueDiagnosticRequest = hasCanonicalIssueDiagnosticRequest(message);
+  const normalizedOperationalMessage = normalize(message);
+  const personelCurrentServiceQuestion = ["/personel/my", "/personel/live"].includes(String(screenContext?.path || "").split("?")[0])
+    && String(user?.role || "").toUpperCase() === "PERSONEL"
+    && /^(?:bugun|bugunku)\s+servisim(?:\s+(?:nedir|ne\s+durumda|durumu\s+ne|goster|gosterir\s+misin))?$/iu.test(normalizedOperationalMessage);
   const supportedTypedRequest = roomCapabilityBoundaryContinuation
     || roleHelpSupported
     || Boolean(inferred?.currentTargetRecoveryIntent || inferred?.currentTargetExplanationIntent)
@@ -9469,6 +9473,7 @@ function buildNewCanonicalResult({
       && inferred?.explicitUserTarget,
     )
     || Boolean(inferred?.explicitTaskIntent && inferred?.explicitUserTarget && inferred?.targetEntityType === "SHIFT" && inferred?.taskType === "FIELD_LOOKUP")
+    || personelCurrentServiceQuestion
     || ["EXPLAIN", "VIEW", "NAVIGATE", "CREATE", "UPDATE", "DELETE", "SEND", "COMPARE", "OTHER_PRODUCT_REQUEST", "GENUINE_OOS", "CONTINUE", "RESUME"].includes(mode);
   const failure = !supportedTypedRequest;
   const financialIssueRequest = /\b(?:hakediş|hakedis)\p{L}*\b.{0,32}\b(?:sorun|durum|var)\b/iu.test(normalize(message))
@@ -10370,7 +10375,8 @@ function buildNewCanonicalResult({
   // typed evidence layer can also see the generic "servis" noun and classify
   // the turn as a shift explanation; that must not override the explicit
   // vehicle/GPS subject or resurrect a prior screen target.
-  const operationalSituationQuestion = /\b(?:benim|bizim)\s+servis\p{L}*\b.{0,36}\b(?:durum|hal)\p{L}*\b/iu.test(normalize(message));
+  const operationalSituationQuestion = /\b(?:benim|bizim)\s+servis\p{L}*\b.{0,36}\b(?:durum|hal)\p{L}*\b/iu.test(normalizedOperationalMessage)
+    || personelCurrentServiceQuestion;
   const operationalMissingInformationQuestion = /\b(?:bu|su)\s+servis\p{L}*\b.{0,80}\b(?:hangi\s+(?:islem|bilgi|veri)|ne\s+eksik)\b.{0,40}\beksik\p{L}*\b/iu.test(normalize(message));
   const vehicleOperationalQuestion = explicitVehicleOperationalQuestion(normalize(message));
   const operationalDelayQuestion = /\b(?:gecik|gecikti|gecikmis|gecikmiş|sorun|aksama|aksadi|aksadı)\p{L}*\b/iu.test(normalize(message))

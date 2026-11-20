@@ -13,6 +13,37 @@ const operationHealthScreen = {
   selectedEntityId: 26,
 };
 
+const personelServiceScreen = {
+  path: "/personel/my",
+  label: "Servisim",
+  role: "PERSONEL",
+  surfaceRole: "PERSONEL",
+  selectedEntityType: "SHIFT",
+  selectedEntityId: 27,
+  selectedLabel: "Vardiya #27",
+};
+
+test("PERSONEL Bugünkü servisim resolves to the authorized current shift", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Bugünkü servisim",
+    user: { id: 301, role: "PERSONEL" },
+    screenContext: personelServiceScreen,
+    conversationState: {
+      lastScreenPath: personelServiceScreen.path,
+      selectedEntityType: "SHIFT",
+      selectedEntityId: 27,
+    },
+  });
+
+  assert.equal(result.validation.status, "VALID");
+  assert.equal(result.canonicalShape.taskType, "SITUATION");
+  assert.equal(result.canonicalShape.domain, "OPERATIONS");
+  assert.equal(result.canonicalShape.targetEntityType, "SHIFT");
+  assert.equal(result.request.operation, "ASSESS_CURRENT_SITUATION");
+  assert.equal(result.request.domain, "OPERATIONS");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
 test("ROOM Operation Health freshness follow-up stays on GPS metric owner", () => {
   const result = resolveCanonicalConversationRequest({
     message: "Peki bu vardiyanın konumu güncel mi?",

@@ -4723,6 +4723,17 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         },
       };
     }
+    // A selected PERSONEL service request is an operational question whose
+    // authorized evidence lives in SERVICE_REQUESTS. Keep that selected
+    // record domain instead of forcing the generic current-day OPERATIONS
+    // reader, which can legitimately have no row for an older demo shift.
+    const personelServiceSituationRequest = String(user?.role || "").toUpperCase() === "PERSONEL"
+      && canonicalRequestResult.request?.operation === "ASSESS_CURRENT_SITUATION"
+      && canonicalRequestResult.request?.domain === "OPERATIONS"
+      && Array.isArray(semanticPlan.entities)
+      && semanticPlan.entities.some((entity) => ["servicerequest", "service_request"].includes(
+        String(entity?.type || "").toLowerCase(),
+      ));
     // A concrete operational diagnosis may be classified by the legacy
     // planner as role help because the user did not name a record. The
     // canonical request is already explicit and authorized; retain its
@@ -4730,11 +4741,13 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // instead of falling back to a role playbook.
     if (["DIAGNOSE_CURRENT_ISSUE", "ASSESS_CURRENT_SITUATION"].includes(canonicalRequestResult.request?.operation)
       && canonicalRequestResult.request?.domain === "OPERATIONS"
+      && !personelServiceSituationRequest
       && !(Array.isArray(semanticPlan.requestedDomains) && semanticPlan.requestedDomains.length)) {
       semanticPlan.requestedDomains = ["OPERATIONS"];
     }
     if (canonicalRequestResult.request?.operation === "ASSESS_CURRENT_SITUATION"
-      && canonicalRequestResult.request?.domain === "OPERATIONS") {
+      && canonicalRequestResult.request?.domain === "OPERATIONS"
+      && !personelServiceSituationRequest) {
       semanticPlan.requestedDomains = ["OPERATIONS"];
     }
     const emptyFilterRecovery = buildRoomEmptyFilterRecoveryResponse({
