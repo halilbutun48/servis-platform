@@ -63,12 +63,13 @@ their current owner and order remain unchanged. Existing M18 functional, Finans
 
 The scoped statuses above are current-candidate evidence, not full milestone
 closure. They are tied to the `m18-final-ux-brand-gate-20261120` candidate at
-`bee89b83`, descended from `ef6ceed29f9a9128fa588c8471d6f9d9e54a35af`, the
+`86486b32ce62cd6049e78086d589fc5c47e3f7b6`, descended from `ef6ceed29f9a9128fa588c8471d6f9d9e54a35af`, the
 local web runtime at
 `http://127.0.0.1:5276`, and the rebuilt isolated API image used for the
 current browser proof. `verify:repo` is 35/35 PASS; the prior 43/43 targeted
-Sefer Abi regression set remains preserved, and the new PERSONEL current-
-service regression is 16/16 PASS.
+Sefer Abi regression set remains preserved, the screen-context continuation
+regression is 3/3 PASS, the finance-context regression set is 35/35 PASS, and
+the new PERSONEL current-service regression is 16/16 PASS.
 
 - **Brand source and visibility — PASS_WITH_SCOPE:** current local Chromium
   shows the approved SeferPakt mark and entry hierarchy at desktop and 390px;
@@ -84,17 +85,18 @@ service regression is 16/16 PASS.
 - **Role-specific flows — NOT_PROVEN:** current public ROOM Chromium proves
   authorized offer #24 (DemoOkul) and #18 (DemoCompany), selection replacement,
   the `Servis Maliyeti` ↔ `Teklif Değerlendir` tab path, vehicle scenario
-  selection, Sefer Abi offer context, and the one-click missing-cost route to
-  the authorized `Giderlerim` record. The remaining current-candidate evidence
-  gap is the complete public tenant/RBAC-negative and audit-readback slice;
-  no new financial write was made.
+  selection, selected-offer persistence across both tabs, stale customer/shift/
+  vehicle context replacement, Sefer Abi offer context, and the one-click
+  missing-cost route to the authorized `Giderlerim` record. The remaining
+  current-candidate evidence gap is the complete public tenant/RBAC-negative
+  and audit-readback slice; no new financial write was made.
 - **Sefer Abi — PASS_WITH_SCOPE:** current local Chromium proves the
   PERSONEL “Bugünkü servisim” answer and its selected-request follow-up; the
   authenticated public candidate tunnel also shows the ROOM selected-offer
-  answer and the PERSONEL visible answer. The ROOM selected-card path has
-  `Errors: 0` in a fresh public Chromium session; the former maximum-update-
-  depth output belonged to an older quick-tunnel/runtime attempt and did not
-  reproduce on the current tunnel.
+  answer, the screen-context follow-up, and the PERSONEL visible answer. The
+  ROOM selected-card path has `Errors: 0` in a fresh public Chromium session;
+  the former maximum-update-depth output belonged to an older quick-tunnel/
+  runtime attempt and did not reproduce on the current tunnel.
 - **Measured usability — NOT_PROVEN:** no human-observed five-second
   comprehension and measured task/step/duration/error dataset was produced.
 - **Same-build safety — NOT_PROVEN:** the current candidate is served through
