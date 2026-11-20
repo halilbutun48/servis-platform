@@ -2553,7 +2553,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
 
       <form className="copilotComposer" onSubmit={onSubmit}>
         <div className="copilotComposerInputRow">
-          <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Dosya ekleme #19'da etkinleşecek" aria-label="Dosya ekleme #19'da etkinleşecek">
+          <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Dosya ekleme yakında etkinleşecek" aria-label="Dosya ekleme yakında etkinleşecek">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.7 12.9 14.8 6.8a3.2 3.2 0 0 1 4.5 4.5l-7.2 7.2a5 5 0 0 1-7.1-7.1l7.4-7.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           {(messages.length || err || String(text || "").trim()) ? (
@@ -2562,7 +2562,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
             </button>
           ) : null}
           <textarea ref={composerTextareaRef} value={text} onChange={(e) => setText(e.target.value)} onInput={(e) => resizeComposerInput(e.currentTarget)} onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSubmit(e); } }} aria-label="Sefer Abi'ye soru yaz" placeholder="Sefer Abi’ye sor..." rows={2} />
-          <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Mikrofon #29'dan sonra etkinleşecek" aria-label="Mikrofon #29'dan sonra etkinleşecek">
+          <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Sesli soru yakında etkinleşecek" aria-label="Sesli soru yakında etkinleşecek">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.5" y="3.5" width="7" height="11" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
           <button type="submit" className="copilotComposerIconBtn copilotComposerSubmitBtn" disabled={busy || !String(text || "").trim()} title="Sor" aria-label="Sor">

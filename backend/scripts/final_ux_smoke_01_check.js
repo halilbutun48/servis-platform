@@ -440,6 +440,10 @@ function main() {
   mustNotContains(navDock, "SuperAdmin Log Export", "NavDock no longer exposes raw SuperAdmin Log Export label");
   mustNotContains(screenRegistry, "SuperAdmin Log Export", "screenRegistry no longer exposes raw SuperAdmin Log Export label");
   mustNotContains(screenCatalog, "SuperAdmin Log Export", "screenCatalog no longer exposes raw SuperAdmin Log Export label");
+  mustContains(copilotDrawer, "Dosya ekleme yakında etkinleşecek", "copilot file attachment uses user-facing availability text");
+  mustContains(copilotDrawer, "Sesli soru yakında etkinleşecek", "copilot voice entry uses user-facing availability text");
+  mustNotContains(copilotDrawer, "Dosya ekleme #19'da etkinleşecek", "copilot drawer hides internal file milestone label");
+  mustNotContains(copilotDrawer, "Mikrofon #29'dan sonra etkinleşecek", "copilot drawer hides internal voice milestone label");
   mustNotContains(navDock, "Güven + Kalite", "NavDock uses Güven ve Kalite instead of plus variant");
   mustNotContains(screenRegistry, "Güven + Kalite", "screenRegistry uses Güven ve Kalite instead of plus variant");
   mustNotContains(screenCatalog, "Güven + Kalite", "screenCatalog uses Güven ve Kalite instead of plus variant");
