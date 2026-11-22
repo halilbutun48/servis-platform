@@ -35,6 +35,13 @@ export const ENV = {
   STEP_UP_TOTP_WINDOW_SEC: Number(process.env.STEP_UP_TOTP_WINDOW_SEC ?? 12 * 60 * 60),
   STEP_UP_TOTP_ISSUER: process.env.STEP_UP_TOTP_ISSUER ?? "Personel-Servis V1",
   TOTP_SECRET_VAULT_KEY: process.env.TOTP_SECRET_VAULT_KEY ?? "",
+  // CONT-29 P1: disabled until the local or production origin is explicitly configured.
+  WEBAUTHN_ENABLED: (process.env.WEBAUTHN_ENABLED ?? "0") === "1",
+  WEBAUTHN_RP_NAME: process.env.WEBAUTHN_RP_NAME ?? "SeferPakt",
+  WEBAUTHN_RP_ID: process.env.WEBAUTHN_RP_ID ?? (IS_PRODUCTION ? "" : "localhost"),
+  WEBAUTHN_ORIGINS: process.env.WEBAUTHN_ORIGINS ?? (IS_PRODUCTION ? "" : "http://localhost:3000,http://localhost:5173"),
+  WEBAUTHN_CHALLENGE_TTL_SEC: Number(process.env.WEBAUTHN_CHALLENGE_TTL_SEC ?? 120),
+  WEBAUTHN_STEP_UP_TTL_SEC: Number(process.env.WEBAUTHN_STEP_UP_TTL_SEC ?? 300),
   GOOGLE_AUTH_ENABLED: (process.env.GOOGLE_AUTH_ENABLED ?? "0") === "1",
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
 

@@ -37,6 +37,8 @@ model User {
 
   // ✅ M41: refresh sessions (rotating)
   refreshSessions RefreshSession[]
+  webAuthnCredentials WebAuthnCredential[]
+  webAuthnChallenges  WebAuthnChallenge[]
 
   // ✅ M46.9: session invalidation (access token sv claim)
   sessionVersion Int            @default(1)
@@ -204,6 +206,54 @@ model RefreshSession {
   @@index([userId, createdAt])
   @@index([deviceId])
   @@index([expiresAt])
+}
+
+// CONT-29 P1: WebAuthn/Passkey foundation. These records do not replace the
+// historical TOTP columns until the new provider is independently accepted.
+model WebAuthnCredential {
+  id                 Int      @id @default(autoincrement())
+  userId             Int
+  credentialId       String   @unique
+  publicKeyBase64Url String
+  counter            BigInt   @default(0)
+  transports         Json?
+  credentialDeviceType String?
+  backedUp           Boolean  @default(false)
+  userVerified       Boolean  @default(false)
+  label              String?
+  createdAt          DateTime @default(now())
+  lastUsedAt         DateTime?
+  revokedAt          DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+// CONT-29 P1: short-lived, server-side, one-use WebAuthn challenge. The raw
+// challenge is never returned in logs or audit metadata and is consumed with
+// an atomic update before verification to prevent concurrent replay.
+model WebAuthnChallenge {
+  id                   Int      @id @default(autoincrement())
+  userId               Int
+  kind                 String
+  action               String?
+  role                 Role
+  roomId               Int?
+  companyId            Int?
+  sessionBindingHash   String
+  challenge            String   @unique
+  challengeHash        String   @unique
+  rpId                 String
+  expectedOriginsJson  String
+  expiresAt            DateTime
+  consumedAt           DateTime?
+  attempts             Int      @default(0)
+  createdAt            DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, consumedAt, expiresAt])
 }
 
 model ParentInvite {

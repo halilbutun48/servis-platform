@@ -177,6 +177,48 @@ export async function verifyTotp(token, code) {
   return api("/api/auth/totp/verify", { method: "POST", token, body: { code } });
 }
 
+// CONT-29 P1 foundation. These helpers do not replace the existing TOTP
+// guard yet; the corrective integration remains opt-in until accepted.
+export async function getPasskeyRegistrationOptions({ currentPassword, token, label } = {}) {
+  return api("/api/auth/passkeys/registration/options", {
+    method: "POST",
+    token,
+    body: { currentPassword, ...(label ? { label } : {}) },
+  });
+}
+
+export async function verifyPasskeyRegistration({ challengeId, response, token, label } = {}) {
+  return api("/api/auth/passkeys/registration/verify", {
+    method: "POST",
+    token,
+    body: { challengeId, response, ...(label ? { label } : {}) },
+  });
+}
+
+export async function listPasskeyDevices(token) {
+  return cachedGet("/api/auth/security/devices", { token, ttlMs: DEFAULT_READ_TTL_MS, delayMs: DEFAULT_READ_DELAY_MS });
+}
+
+export async function revokePasskeyDevice({ id, currentPassword, token } = {}) {
+  return api(`/api/auth/security/devices/${encodeURIComponent(String(id || ""))}/revoke`, {
+    method: "POST",
+    token,
+    body: { currentPassword },
+  });
+}
+
+export async function getPasskeyStepUpOptions({ action, token } = {}) {
+  return api("/api/auth/passkeys/step-up/options", { method: "POST", token, body: { action } });
+}
+
+export async function verifyPasskeyStepUp({ challengeId, response, token } = {}) {
+  return api("/api/auth/passkeys/step-up/verify", {
+    method: "POST",
+    token,
+    body: { challengeId, response },
+  });
+}
+
 export async function googleLogin(credential, { inviteToken, deviceId, testProfile } = {}) {
   const res = await fetch("/api/auth/google", {
     cache: "no-store",

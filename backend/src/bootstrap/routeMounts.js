@@ -4,6 +4,7 @@ export function mountCoreRoutes(app, routes, io) {
   const {
     authStep2Router,
     authRouter,
+    passkeyRouter,
     publicPassengerLiveRouter,
     authRequired,
     requireStepUp,
@@ -58,6 +59,7 @@ export function mountCoreRoutes(app, routes, io) {
   // Public routes
   app.use("/api/auth", authStep2Router);
   app.use("/api/auth", authRouter);
+  app.use("/api/auth", passkeyRouter);
   app.use("/api/public/leads", resolveRouterMount(publicLeadsRouter));
   app.use("/api/public/passenger-live", resolveRouterMount(publicPassengerLiveRouter));
   app.use("/api/public/personel-live", resolveRouterMount(publicPassengerLiveRouter));

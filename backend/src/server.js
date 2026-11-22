@@ -17,6 +17,7 @@ import { sanitizeRequestUrl } from "./lib/requestUrl.js";
 
 import { authRouter } from "./routes/auth.js";
 import { authStep2Router } from "./routes/auth_step2.js";
+import { passkeyRouter } from "./routes/passkeys.js";
 import { meRouter } from "./routes/me.js";
 import { notificationsRouter } from "./routes/notifications.js";
 import { etaRouter } from "./routes/eta.js";
@@ -271,6 +272,7 @@ const stopSocketRelay = installSocketRelay(io, {
 mountCoreRoutes(app, {
   authStep2Router,
   authRouter,
+  passkeyRouter,
   publicPassengerLiveRouter,
   authRequired,
   requireStepUp,

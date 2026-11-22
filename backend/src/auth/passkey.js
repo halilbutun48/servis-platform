@@ -1,0 +1,355 @@
+import crypto from "node:crypto";
+import {
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from "@simplewebauthn/server";
+import { prisma } from "../prisma.js";
+import { ENV } from "../env.js";
+import { signToken } from "./jwt.js";
+
+export const PASSKEY_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
+export const PASSKEY_CHALLENGE_KINDS = Object.freeze({ REGISTRATION: "REGISTRATION", STEP_UP: "STEP_UP" });
+
+function passkeyError(status, code, message) {
+  return Object.assign(new Error(message), { status, code });
+}
+
+function sha256Hex(value) {
+  return crypto.createHash("sha256").update(String(value), "utf8").digest("hex");
+}
+
+function asBase64Url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+
+function fromBase64Url(value) {
+  return Uint8Array.from(Buffer.from(String(value || ""), "base64url"));
+}
+
+function positiveSeconds(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 900) : fallback;
+}
+
+export function getPasskeyConfig() {
+  const rpID = String(ENV.WEBAUTHN_RP_ID || "").trim().toLowerCase();
+  const origins = String(ENV.WEBAUTHN_ORIGINS || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  if (!rpID || !origins.length) {
+    throw passkeyError(503, "PASSKEY_CONFIGURATION_INVALID", "Passkey güvenlik alanı henüz yapılandırılmadı.");
+  }
+
+  if (ENV.NODE_ENV === "production" && (!process.env.WEBAUTHN_RP_ID || !process.env.WEBAUTHN_ORIGINS)) {
+    throw passkeyError(503, "PASSKEY_CONFIGURATION_INVALID", "Production Passkey origin bilgisi eksik.");
+  }
+
+  return {
+    rpID,
+    rpName: String(ENV.WEBAUTHN_RP_NAME || "SeferPakt").trim() || "SeferPakt",
+    origins,
+    challengeTtlSec: positiveSeconds(ENV.WEBAUTHN_CHALLENGE_TTL_SEC, 120),
+    stepUpTtlSec: positiveSeconds(ENV.WEBAUTHN_STEP_UP_TTL_SEC, 300),
+  };
+}
+
+export function assertPasskeyEnabled() {
+  if (ENV.WEBAUTHN_ENABLED !== true) {
+    throw passkeyError(503, "PASSKEY_PROVIDER_NOT_READY", "Passkey doğrulaması bu ortamda henüz etkin değil.");
+  }
+  return getPasskeyConfig();
+}
+
+export function assertPasskeyRole(user) {
+  const role = String(user?.role || "").toUpperCase();
+  if (!PASSKEY_ROLES.has(role)) {
+    throw passkeyError(403, "PASSKEY_ROLE_NOT_ALLOWED", "Bu rolde güvenli cihaz kaydı kullanılamaz.");
+  }
+  return role;
+}
+
+function sessionBindingHash(req) {
+  const auth = req.auth || {};
+  const scope = tenantScope(req.user);
+  return sha256Hex(JSON.stringify({
+    userId: req.user?.id || null,
+    sessionVersion: Number(auth.sv ?? req.user?.sessionVersion ?? 1),
+    tokenId: auth.jti || auth.sid || auth.iat || null,
+    roomId: scope.roomId,
+    companyId: scope.companyId,
+  }));
+}
+
+function tenantScope(user) {
+  return {
+    roomId: Number.isInteger(user?.roomId) ? user.roomId : null,
+    companyId: Number.isInteger(user?.companyId) ? user.companyId : null,
+  };
+}
+
+function normalizeAction(value) {
+  const action = String(value || "").trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{2,63}$/.test(action)) {
+    throw passkeyError(400, "PASSKEY_ACTION_REQUIRED", "Güvenli işlem kapsamı belirtilmedi.");
+  }
+  return action;
+}
+
+async function createChallenge({ req, kind, action = null, config, db = prisma }) {
+  const challenge = asBase64Url(crypto.randomBytes(32));
+  const scope = tenantScope(req.user);
+  const now = Date.now();
+  const expiresAt = new Date(now + config.challengeTtlSec * 1000);
+  const created = await db.webAuthnChallenge.create({
+    data: {
+      userId: req.user.id,
+      kind,
+      action,
+      role: req.user.role,
+      roomId: scope.roomId,
+      companyId: scope.companyId,
+      sessionBindingHash: sessionBindingHash(req),
+      challenge,
+      challengeHash: sha256Hex(challenge),
+      rpId: config.rpID,
+      expectedOriginsJson: JSON.stringify(config.origins),
+      expiresAt,
+    },
+    select: { id: true, expiresAt: true },
+  });
+  return { challenge, challengeId: created.id, expiresAt: created.expiresAt };
+}
+
+async function consumeChallenge({ req, challengeId, kind, db = prisma }) {
+  const id = Number(challengeId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_CHALLENGE_REQUIRED", "Passkey doğrulama oturumu bulunamadı.");
+  const now = new Date();
+
+  return db.$transaction(async (tx) => {
+    const scope = tenantScope(req.user);
+    const row = await tx.webAuthnChallenge.findFirst({
+      where: {
+        id,
+        userId: req.user.id,
+        kind,
+        role: req.user.role,
+        roomId: scope.roomId,
+        companyId: scope.companyId,
+        sessionBindingHash: sessionBindingHash(req),
+        consumedAt: null,
+        expiresAt: { gt: now },
+      },
+    });
+    if (!row) throw passkeyError(401, "PASSKEY_CHALLENGE_INVALID", "Passkey doğrulama oturumu geçersiz veya süresi dolmuş.");
+
+    const claimed = await tx.webAuthnChallenge.updateMany({
+      where: { id: row.id, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now, attempts: { increment: 1 } },
+    });
+    if (claimed.count !== 1) throw passkeyError(409, "PASSKEY_CHALLENGE_REPLAY", "Passkey doğrulama oturumu daha önce kullanılmış.");
+    return row;
+  });
+}
+
+async function recordPasskeyAudit({ req, action, user, meta = {}, db = prisma }) {
+  await db.auditLog.create({
+    data: {
+      actorUserId: user?.id || req.user?.id || null,
+      actorRole: user?.role || req.user?.role || null,
+      action,
+      entity: "User",
+      entityId: user?.id || req.user?.id || null,
+      meta: {
+        ...meta,
+        ip: req.headers["x-forwarded-for"]?.toString()?.split(",")[0]?.trim() || req.socket?.remoteAddress || null,
+        ua: req.headers["user-agent"]?.toString() || null,
+      },
+    },
+  });
+}
+
+export async function createRegistrationOptions({ req, db = prisma }) {
+  const config = assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const active = await db.webAuthnCredential.findMany({
+    where: { userId: req.user.id, revokedAt: null },
+    select: { credentialId: true, transports: true },
+  });
+  const pending = await createChallenge({ req, kind: PASSKEY_CHALLENGE_KINDS.REGISTRATION, config, db });
+  const options = await generateRegistrationOptions({
+    rpName: config.rpName,
+    rpID: config.rpID,
+    userName: req.user.email,
+    userDisplayName: req.user.fullName || req.user.email,
+    userID: Uint8Array.from(Buffer.from(`seferpakt-user:${req.user.id}`, "utf8")),
+    challenge: fromBase64Url(pending.challenge),
+    timeout: 60_000,
+    attestationType: "none",
+    authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
+    excludeCredentials: active.map((item) => ({
+      id: item.credentialId,
+      ...(Array.isArray(item.transports) && item.transports.length ? { transports: item.transports } : {}),
+    })),
+  });
+  return { ...options, challengeId: pending.challengeId, expiresAt: pending.expiresAt };
+}
+
+export async function verifyRegistration({ req, response, challengeId, label = null, db = prisma }) {
+  const challenge = await consumeChallenge({ req, challengeId, kind: PASSKEY_CHALLENGE_KINDS.REGISTRATION, db });
+  const origins = JSON.parse(challenge.expectedOriginsJson);
+  let result;
+  try {
+    result = await verifyRegistrationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: origins,
+      expectedRPID: challenge.rpId,
+      requireUserVerification: true,
+    });
+  } catch {
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_REGISTER_FAIL", meta: { reason: "VERIFICATION_FAILED" }, db });
+    throw passkeyError(401, "PASSKEY_REGISTRATION_INVALID", "Passkey kaydı doğrulanamadı.");
+  }
+  if (!result.verified || !result.registrationInfo?.credential) {
+    throw passkeyError(401, "PASSKEY_REGISTRATION_INVALID", "Passkey kaydı doğrulanamadı.");
+  }
+
+  const registrationCredential = result.registrationInfo.credential;
+  const credentialId = String(registrationCredential.id || "");
+  try {
+    const created = await db.webAuthnCredential.create({
+      data: {
+        userId: req.user.id,
+        credentialId,
+        publicKeyBase64Url: Buffer.from(registrationCredential.publicKey).toString("base64url"),
+        counter: BigInt(registrationCredential.counter || 0),
+        transports: registrationCredential.transports || null,
+        credentialDeviceType: result.registrationInfo.credentialDeviceType || null,
+        backedUp: result.registrationInfo.credentialBackedUp === true,
+        userVerified: result.registrationInfo.userVerified === true,
+        label: String(label || "").trim().slice(0, 80) || null,
+      },
+      select: { id: true, credentialId: true, label: true, createdAt: true },
+    });
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_REGISTERED", meta: { credentialRecordId: created.id }, db });
+    return { ok: true, credential: created };
+  } catch (error) {
+    if (error?.code === "P2002") throw passkeyError(409, "PASSKEY_ALREADY_REGISTERED", "Bu Passkey zaten kayıtlı.");
+    throw error;
+  }
+}
+
+export async function listCredentials({ req, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  return db.webAuthnCredential.findMany({
+    where: { userId: req.user.id, revokedAt: null },
+    select: { id: true, label: true, credentialDeviceType: true, backedUp: true, userVerified: true, createdAt: true, lastUsedAt: true },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function revokeCredential({ req, credentialRecordId, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const id = Number(credentialRecordId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_CREDENTIAL_REQUIRED", "Güvenli cihaz seçilmedi.");
+  const activeCount = await db.webAuthnCredential.count({ where: { userId: req.user.id, revokedAt: null } });
+  if (activeCount <= 1) throw passkeyError(409, "PASSKEY_LAST_CREDENTIAL", "Son güvenli cihaz kaldırılamaz; önce yeni bir güvenli cihaz ekleyin.");
+  const result = await db.webAuthnCredential.updateMany({
+    where: { id, userId: req.user.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (result.count !== 1) throw passkeyError(404, "PASSKEY_CREDENTIAL_NOT_FOUND", "Güvenli cihaz bulunamadı.");
+  await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_REVOKED", meta: { credentialRecordId: id }, db });
+  return { ok: true, revoked: true };
+}
+
+export async function createStepUpOptions({ req, action, db = prisma }) {
+  const config = assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const normalizedAction = normalizeAction(action);
+  const credentials = await db.webAuthnCredential.findMany({
+    where: { userId: req.user.id, revokedAt: null },
+    select: { credentialId: true, transports: true },
+  });
+  if (!credentials.length) throw passkeyError(403, "PASSKEY_SETUP_REQUIRED", "Önce bu kullanıcı için güvenli cihaz kaydedin.");
+  const pending = await createChallenge({ req, kind: PASSKEY_CHALLENGE_KINDS.STEP_UP, action: normalizedAction, config, db });
+  const options = await generateAuthenticationOptions({
+    rpID: config.rpID,
+    challenge: fromBase64Url(pending.challenge),
+    timeout: 60_000,
+    userVerification: "required",
+    allowCredentials: credentials.map((item) => ({
+      id: item.credentialId,
+      ...(Array.isArray(item.transports) && item.transports.length ? { transports: item.transports } : {}),
+    })),
+  });
+  return { ...options, challengeId: pending.challengeId, action: normalizedAction, expiresAt: pending.expiresAt };
+}
+
+export async function verifyStepUp({ req, response, challengeId, db = prisma }) {
+  const challenge = await consumeChallenge({ req, challengeId, kind: PASSKEY_CHALLENGE_KINDS.STEP_UP, db });
+  const credentialId = String(response?.id || "").trim();
+  if (!credentialId) throw passkeyError(400, "PASSKEY_CREDENTIAL_REQUIRED", "Passkey bilgisi bulunamadı.");
+  const stored = await db.webAuthnCredential.findFirst({
+    where: { userId: req.user.id, credentialId, revokedAt: null },
+  });
+  if (!stored) throw passkeyError(403, "PASSKEY_CREDENTIAL_NOT_FOUND", "Bu kullanıcı için güvenli cihaz bulunamadı.");
+
+  const origins = JSON.parse(challenge.expectedOriginsJson);
+  const previousCounter = Number(stored.counter);
+  let result;
+  try {
+    result = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: origins,
+      expectedRPID: challenge.rpId,
+      requireUserVerification: true,
+      credential: {
+        id: stored.credentialId,
+        publicKey: fromBase64Url(stored.publicKeyBase64Url),
+        counter: previousCounter,
+        transports: Array.isArray(stored.transports) ? stored.transports : undefined,
+      },
+    });
+  } catch {
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_FAIL", meta: { reason: "VERIFICATION_FAILED" }, db });
+    throw passkeyError(401, "PASSKEY_ASSERTION_INVALID", "Passkey doğrulaması tamamlanamadı.");
+  }
+  if (!result.verified || result.authenticationInfo?.userVerified !== true) {
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_FAIL", meta: { reason: "VERIFICATION_FAILED" }, db });
+    throw passkeyError(401, "PASSKEY_ASSERTION_INVALID", "Passkey doğrulaması tamamlanamadı.");
+  }
+
+  const nextCounter = Number(result.authenticationInfo.newCounter || 0);
+  if (previousCounter !== 0 && nextCounter <= previousCounter) {
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_FAIL", meta: { reason: "COUNTER_REPLAY" }, db });
+    throw passkeyError(409, "PASSKEY_COUNTER_REPLAY", "Passkey kullanım sayacı beklenmeyen bir duruma geldi.");
+  }
+
+  const updated = await db.webAuthnCredential.updateMany({
+    where: { id: stored.id, userId: req.user.id, revokedAt: null, counter: stored.counter },
+    data: { counter: BigInt(nextCounter), lastUsedAt: new Date(), userVerified: true },
+  });
+  if (updated.count !== 1) throw passkeyError(409, "PASSKEY_COUNTER_REPLAY", "Passkey doğrulaması eşzamanlı olarak tekrarlandı.");
+
+  const expiresIn = positiveSeconds(ENV.WEBAUTHN_STEP_UP_TTL_SEC, 300);
+  const passkeyStepUpToken = signToken({
+    kind: "PASSKEY_STEP_UP_PROOF",
+    userId: req.user.id,
+    role: req.user.role,
+    sv: Number(req.user.sessionVersion ?? 1),
+    credentialId: stored.credentialId,
+    action: challenge.action,
+    roomId: req.user.roomId ?? null,
+    companyId: req.user.companyId ?? null,
+  }, { expiresIn });
+  await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_OK", meta: { action: challenge.action, credentialRecordId: stored.id }, db });
+  return { ok: true, action: challenge.action, passkeyStepUpToken, expiresIn };
+}
