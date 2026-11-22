@@ -8,10 +8,16 @@ import {
 import { prisma } from "../prisma.js";
 import { ENV } from "../env.js";
 import { signToken, verifyToken } from "./jwt.js";
+import { randomUUID } from "node:crypto";
 
 export const PASSKEY_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
 export const PASSKEY_CHALLENGE_KINDS = Object.freeze({ REGISTRATION: "REGISTRATION", STEP_UP: "STEP_UP" });
 export const PASSKEY_ENROLLMENT_ACTIONS = Object.freeze({ INITIAL_ENROLLMENT: "INITIAL_ENROLLMENT", RECOVERY: "RECOVERY" });
+export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
+  ROOM_DRIVER_CREATE: "ROOM_DRIVER_CREATE",
+  VEHICLE_DRIVER_BIND: "VEHICLE_DRIVER_BIND",
+  ROOM_SHIFT_WRITE: "ROOM_SHIFT_WRITE",
+});
 
 function passkeyError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
@@ -137,11 +143,48 @@ export function verifyPasskeyStepUpProof({ req, token, action }) {
   const sameSession = Number(decoded?.sv ?? 1) === Number(req.user?.sessionVersion ?? req.auth?.sv ?? 1);
   const sameTenant = Number(decoded?.roomId ?? null) === Number(req.user?.roomId ?? null)
     && Number(decoded?.companyId ?? null) === Number(req.user?.companyId ?? null);
+  const sameSessionBinding = decoded?.sessionBindingHash === sessionBindingHash(req);
   const expiresAt = Number(decoded?.exp || 0) * 1000;
-  if (decoded?.kind !== "PASSKEY_STEP_UP_PROOF" || decoded?.action !== normalizedAction || !sameUser || !sameRole || !sameSession || !sameTenant || !expiresAt || expiresAt <= Date.now()) {
+  if (decoded?.kind !== "PASSKEY_STEP_UP_PROOF" || decoded?.action !== normalizedAction || !sameUser || !sameRole || !sameSession || !sameTenant || !sameSessionBinding || !expiresAt || expiresAt <= Date.now()) {
     throw passkeyError(401, "PASSKEY_STEP_UP_PROOF_INVALID", "Mevcut güvenilir cihaz doğrulaması geçersiz veya süresi dolmuş.");
   }
   return decoded;
+}
+
+// A signed token is only a transport handle. Critical writes consume the
+// server-side proof atomically so the same assertion cannot authorize a
+// second request, even while the JWT is still within its short TTL.
+export async function consumePasskeyStepUpProof({ req, token, action, db = prisma }) {
+  const decoded = verifyPasskeyStepUpProof({ req, token, action });
+  const jti = String(decoded?.jti || "").trim();
+  if (!jti) throw passkeyError(401, "PASSKEY_STEP_UP_PROOF_INVALID", "Mevcut güvenilir cihaz doğrulaması geçersiz veya süresi dolmuş.");
+
+  return db.$transaction(async (tx) => {
+    const now = new Date();
+    const normalizedAction = normalizeAction(action);
+    const proof = await tx.passkeyStepUpProof.findFirst({
+      where: { jti, userId: req.user.id, action: normalizedAction, consumedAt: null, expiresAt: { gt: now } },
+    });
+    if (!proof) throw passkeyError(409, "PASSKEY_STEP_UP_PROOF_REPLAY", "Bu güvenli işlem doğrulaması daha önce kullanılmış veya süresi dolmuş.");
+    if (proof.sessionBindingHash !== sessionBindingHash(req)) {
+      throw passkeyError(401, "PASSKEY_STEP_UP_PROOF_INVALID", "Mevcut güvenilir cihaz doğrulaması geçersiz veya süresi dolmuş.");
+    }
+
+    const credential = await tx.webAuthnCredential.findFirst({
+      where: { userId: req.user.id, credentialId: proof.credentialId, revokedAt: null },
+      select: { id: true },
+    });
+    if (!credential) throw passkeyError(403, "PASSKEY_CREDENTIAL_NOT_FOUND", "Bu güvenilir cihazın erişimi kaldırılmış.");
+
+    const claimed = await tx.passkeyStepUpProof.updateMany({
+      where: { id: proof.id, jti, consumedAt: null, expiresAt: { gt: now } },
+      data: { consumedAt: now },
+    });
+    if (claimed.count !== 1) throw passkeyError(409, "PASSKEY_STEP_UP_PROOF_REPLAY", "Bu güvenli işlem doğrulaması daha önce kullanılmış veya süresi dolmuş.");
+
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_CONSUMED", meta: { action: normalizedAction, proofId: proof.id, credentialId: proof.credentialId }, db: tx });
+    return decoded;
+  });
 }
 
 async function findEnrollmentApproval({ req, approvalId, action, db = prisma }) {
@@ -324,7 +367,7 @@ export async function createRegistrationOptions({ req, enrollmentApprovalId = nu
     });
     action = PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT;
   } else {
-    verifyPasskeyStepUpProof({ req, token: passkeyStepUpToken, action });
+    await consumePasskeyStepUpProof({ req, token: passkeyStepUpToken, action, db });
   }
 
   const pending = await createChallenge({
@@ -527,6 +570,20 @@ export async function verifyStepUp({ req, response, challengeId, db = prisma }) 
   if (updated.count !== 1) throw passkeyError(409, "PASSKEY_COUNTER_REPLAY", "Passkey doğrulaması eşzamanlı olarak tekrarlandı.");
 
   const expiresIn = positiveSeconds(ENV.WEBAUTHN_STEP_UP_TTL_SEC, 300);
+  const jti = randomUUID();
+  const binding = sessionBindingHash(req);
+  await db.passkeyStepUpProof.create({
+    data: {
+      jti,
+      userId: req.user.id,
+      credentialId: stored.credentialId,
+      action: challenge.action,
+      roomId: req.user.roomId ?? null,
+      companyId: req.user.companyId ?? null,
+      sessionBindingHash: binding,
+      expiresAt: new Date(Date.now() + expiresIn * 1000),
+    },
+  });
   const passkeyStepUpToken = signToken({
     kind: "PASSKEY_STEP_UP_PROOF",
     userId: req.user.id,
@@ -536,7 +593,8 @@ export async function verifyStepUp({ req, response, challengeId, db = prisma }) 
     action: challenge.action,
     roomId: req.user.roomId ?? null,
     companyId: req.user.companyId ?? null,
-  }, { expiresIn });
+    sessionBindingHash: binding,
+  }, { expiresIn, jwtid: jti });
   await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_OK", meta: { action: challenge.action, credentialRecordId: stored.id }, db });
   return { ok: true, action: challenge.action, passkeyStepUpToken, expiresIn };
 }

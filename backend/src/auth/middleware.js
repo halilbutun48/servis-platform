@@ -1,7 +1,8 @@
 import { verifyToken } from "./jwt.js";
 import { prisma } from "../prisma.js";
 import { httpError, sendErrorResponse } from "../errors/http.js";
-import { getStepUpProvider, isGreenpackBypassAllowed, isStepUpRole, isTotpStepUpEnabled } from "./securityPolicy.js";
+import { getStepUpProvider, isGreenpackBypassAllowed, isPasskeyStepUpEnabled, isStepUpRole, isTotpStepUpEnabled } from "./securityPolicy.js";
+import { consumePasskeyStepUpProof, PASSKEY_OPERATION_ACTIONS } from "./passkey.js";
 
 function readToken(req) {
   const header = req.headers["authorization"] || "";
@@ -105,13 +106,51 @@ function stepUpRequiredForRole(role) {
   return isStepUpRole(role);
 }
 
+function passkeyOperationAction(req) {
+  const method = String(req.method || "GET").toUpperCase();
+  const baseUrl = String(req.baseUrl || "");
+  const path = String(req.path || "");
+  if (baseUrl === "/api/drivers" && method === "POST" && (path === "/" || path === "")) return PASSKEY_OPERATION_ACTIONS.ROOM_DRIVER_CREATE;
+  if (baseUrl === "/api/vehicles" && method === "PUT" && /^\/\d+\/bind-driver$/.test(path)) return PASSKEY_OPERATION_ACTIONS.VEHICLE_DRIVER_BIND;
+  if (baseUrl === "/api/shifts" && !["GET", "HEAD", "OPTIONS"].includes(method)) return PASSKEY_OPERATION_ACTIONS.ROOM_SHIFT_WRITE;
+  return null;
+}
+
+function passkeyStepUpToken(req) {
+  const raw = req.headers["x-passkey-step-up-token"];
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+function passkeyStepUpRequiredResponse(res) {
+  return sendErrorResponse(res, httpError(403, "PASSKEY_STEP_UP_REQUIRED", "Bu kritik işlem için güvenilir cihaz doğrulaması gerekli."));
+}
+
+const PASSKEY_STEP_UP_CONSUMED_ACTION = Symbol("seferpakt.passkeyStepUpConsumedAction");
+
 export function requireStepUp(...roles) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (!req.user) return sendErrorResponse(res, httpError(401, "UNAUTHORIZED", "Unauthorized"));
     const role = String(req.user.role || "");
     if (!roles.includes(role)) return next();
 
     if (!stepUpRequiredForRole(role)) return next();
+
+    const operationAction = passkeyOperationAction(req);
+    const passkeyAlternativeEnabled = isPasskeyStepUpEnabled() && Boolean(operationAction);
+    const proofToken = passkeyStepUpToken(req);
+    if (passkeyAlternativeEnabled && proofToken) {
+      // A mounted router can add the same write guard again. The proof is
+      // one-use across requests, but must not be consumed twice within the
+      // same request chain.
+      if (req[PASSKEY_STEP_UP_CONSUMED_ACTION] === operationAction) return next();
+      try {
+        await consumePasskeyStepUpProof({ req, token: proofToken, action: operationAction });
+        req[PASSKEY_STEP_UP_CONSUMED_ACTION] = operationAction;
+        return next();
+      } catch (error) {
+        return sendErrorResponse(res, error);
+      }
+    }
 
     const provider = getStepUpProvider();
     if (provider === "sms") {
@@ -119,6 +158,7 @@ export function requireStepUp(...roles) {
     }
 
     if (!isTotpStepUpEnabled()) {
+      if (passkeyAlternativeEnabled) return passkeyStepUpRequiredResponse(res);
       return sendErrorResponse(res, httpError(503, "STEP_UP_PROVIDER_NOT_READY", "TOTP step-up henüz bağlı değil."));
     }
 
@@ -126,11 +166,13 @@ export function requireStepUp(...roles) {
 
     const hasTotp = !!(req.user.totpSecretBase32 && req.user.totpEnabledAt);
     if (!hasTotp) {
+      if (passkeyAlternativeEnabled) return passkeyStepUpRequiredResponse(res);
       return sendErrorResponse(res, httpError(403, "TOTP_SETUP_REQUIRED", "TOTP_SETUP_REQUIRED"));
     }
 
     const until = Number(req.auth?.stepUpUntil || 0);
     if (!Number.isFinite(until) || until < Date.now()) {
+      if (passkeyAlternativeEnabled) return passkeyStepUpRequiredResponse(res);
       return sendErrorResponse(res, httpError(403, "STEP_UP_REQUIRED", "STEP_UP_REQUIRED"));
     }
     return next();

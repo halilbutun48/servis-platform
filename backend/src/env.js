@@ -42,6 +42,9 @@ export const ENV = {
   WEBAUTHN_ORIGINS: process.env.WEBAUTHN_ORIGINS ?? (IS_PRODUCTION ? "" : "http://localhost:3000,http://localhost:5173"),
   WEBAUTHN_CHALLENGE_TTL_SEC: Number(process.env.WEBAUTHN_CHALLENGE_TTL_SEC ?? 120),
   WEBAUTHN_STEP_UP_TTL_SEC: Number(process.env.WEBAUTHN_STEP_UP_TTL_SEC ?? 300),
+  // CONT-32 P3A: opt-in alternate proof for bounded critical writes.
+  // TOTP remains the default and is never disabled by this flag.
+  PASSKEY_STEP_UP_ENABLED: (process.env.PASSKEY_STEP_UP_ENABLED ?? "0") === "1",
   GOOGLE_AUTH_ENABLED: (process.env.GOOGLE_AUTH_ENABLED ?? "0") === "1",
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
 

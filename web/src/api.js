@@ -41,9 +41,9 @@ function buildQueryString(params = {}) {
   return text ? `?${text}` : "";
 }
 
-export async function api(path, { method = "GET", body, token, signal } = {}) {
+export async function api(path, { method = "GET", body, token, signal, headers: extraHeaders } = {}) {
   const verb = String(method || "GET").toUpperCase();
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", ...(extraHeaders || {}) };
 
   const t = ((token ?? getToken()) || "").trim();
   if (t) headers.Authorization = `Bearer ${t}`;

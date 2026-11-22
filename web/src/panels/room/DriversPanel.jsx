@@ -1,6 +1,7 @@
 // web/src/panels/room/DriversPanel.jsx
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../api";
+import { apiWithPasskeyStepUp } from "../../utils/passkeyStepUp";
 import { navigate } from "../../router";
 import { useSession } from "../../state/session";
 import { useAutoReload } from "../../live/useAutoReload";
@@ -411,7 +412,7 @@ export default function DriversPanel() {
         deviceInfo: upperTr(deviceInfo),
       };
 
-      const created = await api("/api/drivers", { method: "POST", token, body });
+      const created = await apiWithPasskeyStepUp("/api/drivers", { method: "POST", token, body }, "ROOM_DRIVER_CREATE");
 
       setFullName("");
       setPhone("");

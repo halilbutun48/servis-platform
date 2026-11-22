@@ -38,6 +38,10 @@ const PUBLIC_ERROR_ALIASES = {
     code: "BAD_REQUEST",
     message: "Plan işlemi hâlâ hazırlanıyor. Kısa süre sonra tekrar kontrol edin.",
   },
+  PASSKEY_STEP_UP_REQUIRED: {
+    code: "PASSKEY_STEP_UP_REQUIRED",
+    message: "Bu kritik işlem için güvenilir cihaz doğrulaması gerekli.",
+  },
 };
 
 function isPlainObject(value) {

@@ -1,4 +1,5 @@
 import { cachedGet } from "../../utils/uiDataCache";
+import { apiWithPasskeyStepUp } from "../../utils/passkeyStepUp";
 import { isoFromTRDateInput, isoFromTRLocalInput } from "../../utils/time";
 import {
   VEHICLE_TEMPLATES_TR,
@@ -128,11 +129,11 @@ export async function bindVehicleDriverAction(ctx, vehicleId) {
   ctx.setBusy(true);
   ctx.setErr("");
   try {
-    await ctx.api(`/api/vehicles/${vehicleId}/bind-driver`, {
+    await apiWithPasskeyStepUp(`/api/vehicles/${vehicleId}/bind-driver`, {
       method: "PUT",
       token: ctx.token,
       body: { driverId },
-    });
+    }, "VEHICLE_DRIVER_BIND");
     ctx.showToast("Sürücü bağlandı");
     ctx.setBindSel((p) => ({ ...p, [vehicleId]: "" }));
     await ctx.load({ force: true });
@@ -164,11 +165,11 @@ export async function unbindVehicleDriverAction(ctx, vehicleId) {
   ctx.setBusy(true);
   ctx.setErr("");
   try {
-    await ctx.api(`/api/vehicles/${vehicleId}/bind-driver`, {
+    await apiWithPasskeyStepUp(`/api/vehicles/${vehicleId}/bind-driver`, {
       method: "PUT",
       token: ctx.token,
       body: { driverId: null },
-    });
+    }, "VEHICLE_DRIVER_BIND");
     ctx.showToast("Bağlantı kaldırıldı", "warn");
     await ctx.load({ force: true });
   } catch (e) {
@@ -198,17 +199,17 @@ export async function transferVehicleDriverAction(ctx, toVehicleId, driverId, fr
   ctx.setBusy(true);
   ctx.setErr("");
   try {
-    await ctx.api(`/api/vehicles/${fromVehicleId}/bind-driver`, {
+    await apiWithPasskeyStepUp(`/api/vehicles/${fromVehicleId}/bind-driver`, {
       method: "PUT",
       token: ctx.token,
       body: { driverId: null },
-    });
+    }, "VEHICLE_DRIVER_BIND");
 
-    await ctx.api(`/api/vehicles/${toVehicleId}/bind-driver`, {
+    await apiWithPasskeyStepUp(`/api/vehicles/${toVehicleId}/bind-driver`, {
       method: "PUT",
       token: ctx.token,
       body: { driverId },
-    });
+    }, "VEHICLE_DRIVER_BIND");
 
     ctx.showToast("Transfer tamamlandı", "warn");
     ctx.setBindSel((p) => ({ ...p, [toVehicleId]: "" }));

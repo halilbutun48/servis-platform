@@ -69,6 +69,10 @@ export function isSmsStepUpEnabled() {
   return isStepUpEnabled() && getStepUpProvider() === "sms";
 }
 
+export function isPasskeyStepUpEnabled() {
+  return isStepUpEnabled() && ENV.PASSKEY_STEP_UP_ENABLED === true && ENV.WEBAUTHN_ENABLED === true;
+}
+
 export function isStepUpProviderReady() {
   const provider = getStepUpProvider();
   if (!isStepUpEnabled()) return false;

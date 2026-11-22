@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import crypto from "node:crypto";
 
 process.env.NODE_ENV = "test";
 process.env.WEBAUTHN_ENABLED = "1";
@@ -17,7 +18,7 @@ const {
 const { signToken } = await import("../src/auth/jwt.js");
 
 const room = { id: 101, role: "ROOM", roomId: 17, companyId: null, sessionVersion: 4, email: "room@example.invalid", fullName: "ROOM" };
-const target = { id: 202, role: "COMPANY", roomId: 17, companyId: 33, email: "company@example.invalid", fullName: "COMPANY" };
+const target = { id: 202, role: "COMPANY", roomId: 17, companyId: 33, sessionVersion: 1, email: "company@example.invalid", fullName: "COMPANY" };
 const otherTenant = { id: 303, role: "COMPANY", roomId: 99, companyId: 44, email: "other@example.invalid", fullName: "OTHER" };
 
 function matches(value, where) {
@@ -37,9 +38,11 @@ function pick(row, select) {
 class MemoryDb {
   nextChallengeId = 1;
   nextApprovalId = 1;
+  nextProofId = 1;
   challenges = [];
   credentials = [];
   approvals = [];
+  proofs = [];
   audits = [];
 
   user = {
@@ -48,7 +51,23 @@ class MemoryDb {
 
   webAuthnCredential = {
     findMany: async ({ where, select }) => this.credentials.filter((row) => matches(row, where)).map((row) => pick(row, select)),
+    findFirst: async ({ where, select }) => pick(this.credentials.find((row) => matches(row, where)) || null, select),
     count: async ({ where }) => this.credentials.filter((row) => matches(row, where)).length,
+  };
+
+  passkeyStepUpProof = {
+    create: async ({ data }) => {
+      const row = { id: this.nextProofId++, createdAt: new Date(), consumedAt: null, ...data };
+      this.proofs.push(row);
+      return row;
+    },
+    findFirst: async ({ where }) => this.proofs.find((row) => matches(row, where)) || null,
+    updateMany: async ({ where, data }) => {
+      const row = this.proofs.find((candidate) => matches(candidate, where));
+      if (!row) return { count: 0 };
+      Object.assign(row, data);
+      return { count: 1 };
+    },
   };
 
   webAuthnChallenge = {
@@ -144,8 +163,25 @@ test("an existing device requires a matching current-session Passkey proof", asy
     action: "REGISTER_DEVICE",
     roomId: target.roomId,
     companyId: target.companyId,
-  }, { expiresIn: 300 });
+    sessionBindingHash: crypto.createHash("sha256")
+      .update(JSON.stringify({ userId: target.id, sessionVersion: target.sessionVersion, tokenId: `cont31-${target.id}`, roomId: target.roomId, companyId: target.companyId }), "utf8")
+      .digest("hex"),
+  }, { expiresIn: 300, jwtid: "cont31-register-proof" });
   assert.doesNotThrow(() => verifyPasskeyStepUpProof({ req, token, action: "REGISTER_DEVICE" }));
+  await db.passkeyStepUpProof.create({
+    data: {
+      jti: "cont31-register-proof",
+      userId: target.id,
+      credentialId: "existing",
+      action: "REGISTER_DEVICE",
+      roomId: target.roomId,
+      companyId: target.companyId,
+      sessionBindingHash: crypto.createHash("sha256")
+        .update(JSON.stringify({ userId: target.id, sessionVersion: target.sessionVersion, tokenId: req.auth.jti, roomId: target.roomId, companyId: target.companyId }), "utf8")
+        .digest("hex"),
+      expiresAt: new Date(Date.now() + 60_000),
+    },
+  });
   const options = await createRegistrationOptions({ req, passkeyStepUpToken: token, db });
   assert.ok(options.challengeId > 0);
   assert.equal(db.challenges.at(-1).action, "REGISTER_DEVICE");

@@ -13,6 +13,7 @@ import OfferQualityRankingCard from "../shared/OfferQualityRankingCard";
 import { formatOfferAmountMinor, parseOfferAmountInput } from "../shared/offerAmountPresentation";
 import { useSession } from "../../state/session";
 import { buildRoomCounterPayload } from "./roomCounterValidation";
+import { apiWithPasskeyStepUp } from "../../utils/passkeyStepUp";
 
 function fmtTR(iso) {
   if (!iso) return "-";
@@ -524,11 +525,19 @@ export default function RoomOffersPanel() {
     setBusy(true);
     setErr("");
     try {
-      await api.put(`/api/shifts/${sid}/approve`, { vehicleId: vid, driverId: did });
+      await apiWithPasskeyStepUp(`/api/shifts/${sid}/approve`, {
+        method: "PUT",
+        token: getToken(),
+        body: { vehicleId: vid, driverId: did },
+      }, "ROOM_SHIFT_WRITE");
 
       // ✅ M31: tek tık "Onayla + Başlat"
       if (startAfter) {
-        await api.post(`/api/shifts/${sid}/start`, {});
+        await apiWithPasskeyStepUp(`/api/shifts/${sid}/start`, {
+          method: "POST",
+          token: getToken(),
+          body: {},
+        }, "ROOM_SHIFT_WRITE");
       }
 
       setApproveModal((p) => ({ ...p, open: false }));

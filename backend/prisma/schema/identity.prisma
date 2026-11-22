@@ -36,10 +36,11 @@ model User {
   deviceLastSeenAt DateTime?
 
   // ✅ M41: refresh sessions (rotating)
-  refreshSessions RefreshSession[]
-  webAuthnCredentials WebAuthnCredential[]
-  webAuthnChallenges  WebAuthnChallenge[]
-  passkeyEnrollmentApprovalsIssued  PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalIssuer")
+  refreshSessions                    RefreshSession[]
+  webAuthnCredentials                WebAuthnCredential[]
+  webAuthnChallenges                 WebAuthnChallenge[]
+  passkeyStepUpProofs                PasskeyStepUpProof[]
+  passkeyEnrollmentApprovalsIssued   PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalIssuer")
   passkeyEnrollmentApprovalsTargeted PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalTarget")
 
   // ✅ M46.9: session invalidation (access token sv claim)
@@ -213,19 +214,19 @@ model RefreshSession {
 // CONT-29 P1: WebAuthn/Passkey foundation. These records do not replace the
 // historical TOTP columns until the new provider is independently accepted.
 model WebAuthnCredential {
-  id                 Int      @id @default(autoincrement())
-  userId             Int
-  credentialId       String   @unique
-  publicKeyBase64Url String
-  counter            BigInt   @default(0)
-  transports         Json?
+  id                   Int       @id @default(autoincrement())
+  userId               Int
+  credentialId         String    @unique
+  publicKeyBase64Url   String
+  counter              BigInt    @default(0)
+  transports           Json?
   credentialDeviceType String?
-  backedUp           Boolean  @default(false)
-  userVerified       Boolean  @default(false)
-  label              String?
-  createdAt          DateTime @default(now())
-  lastUsedAt         DateTime?
-  revokedAt          DateTime?
+  backedUp             Boolean   @default(false)
+  userVerified         Boolean   @default(false)
+  label                String?
+  createdAt            DateTime  @default(now())
+  lastUsedAt           DateTime?
+  revokedAt            DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -236,7 +237,7 @@ model WebAuthnCredential {
 // challenge is never returned in logs or audit metadata and is consumed with
 // an atomic update before verification to prevent concurrent replay.
 model WebAuthnChallenge {
-  id                   Int      @id @default(autoincrement())
+  id                   Int       @id @default(autoincrement())
   userId               Int
   kind                 String
   action               String?
@@ -245,18 +246,40 @@ model WebAuthnChallenge {
   companyId            Int?
   sessionBindingHash   String
   enrollmentApprovalId Int?
-  challenge            String   @unique
-  challengeHash        String   @unique
+  challenge            String    @unique
+  challengeHash        String    @unique
   rpId                 String
   expectedOriginsJson  String
   expiresAt            DateTime
   consumedAt           DateTime?
-  attempts             Int      @default(0)
-  createdAt            DateTime @default(now())
+  attempts             Int       @default(0)
+  createdAt            DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, kind, consumedAt, expiresAt])
+}
+
+// CONT-32 P3A: a successful Passkey assertion creates a short-lived,
+// server-side proof that can authorize exactly one bounded critical write.
+// The JWT is only a signed transport handle; replay protection lives here.
+model PasskeyStepUpProof {
+  id                 Int       @id @default(autoincrement())
+  jti                String    @unique
+  userId             Int
+  credentialId       String
+  action             String
+  roomId             Int?
+  companyId          Int?
+  sessionBindingHash String
+  expiresAt          DateTime
+  consumedAt         DateTime?
+  createdAt          DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, action, consumedAt, expiresAt])
+  @@index([credentialId, expiresAt])
 }
 
 // CONT-31: an administrator-issued, short-lived, one-use approval for the
@@ -269,21 +292,21 @@ enum PasskeyEnrollmentAction {
 }
 
 model PasskeyEnrollmentApproval {
-  id             Int                    @id @default(autoincrement())
-  targetUserId   Int
-  issuerUserId   Int
-  action         PasskeyEnrollmentAction
-  roomId         Int?
-  companyId      Int?
-  expiresAt      DateTime
-  consumedAt     DateTime?
-  revokedAt      DateTime?
-  createdAt      DateTime               @default(now())
+  id           Int                     @id @default(autoincrement())
+  targetUserId Int
+  issuerUserId Int
+  action       PasskeyEnrollmentAction
+  roomId       Int?
+  companyId    Int?
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime                @default(now())
 
   targetUser User @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
   issuerUser User @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
 
-  @@index([targetUserId, action, consumedAt, revokedAt, expiresAt])
+  @@index([targetUserId, action, consumedAt, revokedAt, expiresAt], map: "PasskeyEnrollmentApproval_targetUserId_action_consumedAt_revoke")
   @@index([issuerUserId, createdAt])
 }
 
