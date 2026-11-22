@@ -1,5 +1,9 @@
+/* global process */
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+
+const apiProxyTarget = process.env.SEFERPAKT_DEV_API_PROXY_TARGET || "http://127.0.0.1:3000";
+const socketProxyTarget = apiProxyTarget.replace(/^http:/, "ws:").replace(/^https:/, "wss:");
 
 export default defineConfig({
   plugins: [react()],
@@ -29,20 +33,20 @@ export default defineConfig({
       // canonical backend health contract reachable through the same public
       // origin without exposing any diagnostic route beyond /health.
       "/health": {
-        target: "http://127.0.0.1:3000",
+        target: apiProxyTarget,
         changeOrigin: true,
       },
       "/api": {
-        target: "http://127.0.0.1:3000",
+        target: apiProxyTarget,
         changeOrigin: true,
       },
       "/socket.io": {
-        target: "http://127.0.0.1:3000",
+        target: apiProxyTarget,
         ws: true,
         changeOrigin: true,
       },
       "/ws": {
-        target: "ws://127.0.0.1:3000",
+        target: socketProxyTarget,
         ws: true,
         changeOrigin: true,
       },

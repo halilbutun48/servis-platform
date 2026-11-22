@@ -21,6 +21,7 @@
     "bootstrap": "npm run prisma:generate && npm run prisma:migrate:deploy && npm run seed",
     "lint": "node scripts/run_backend_lint.js",
     "check:cont29-passkey-p1-contract": "node scripts/m18_cont29_passkey_p1_contract_check.mjs",
+    "check:cont31-passkey-secure-enrollment": "node scripts/m18_cont31_passkey_secure_enrollment_check.mjs",
     "check:semantic-intent-adversarial": "node scripts/semantic_intent_adversarial_check.js",
     "check:pre18-round7-query-plan-browser": "node scripts/pre_18_round_7_query_plan_browser.mjs",
     "check:pre18-round9-final-execution-browser": "node scripts/pre_18_round_9_final_execution_browser.mjs",

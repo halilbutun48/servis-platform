@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const directory = path.dirname(fileURLToPath(import.meta.url));
+const panelSource = fs.readFileSync(path.join(directory, "panels/shared/TrustedDevicesPanel.jsx"), "utf8");
+const appSource = fs.readFileSync(path.join(directory, "App.jsx"), "utf8");
+const navSource = fs.readFileSync(path.join(directory, "utils/roleNavigation.js"), "utf8");
+
+test("trusted device UX keeps the safe enrollment and recovery boundary visible", () => {
+  assert.match(panelSource, /getPasskeyRegistrationOptions/);
+  assert.match(panelSource, /currentPassword/);
+  assert.match(panelSource, /PASSKEY_REGISTRATION_REAUTH_REQUIRED/);
+  assert.match(panelSource, /Son güvenilir cihaz kaldırılamaz/);
+  assert.match(panelSource, /yalnızca cihaz kimliğiyle geri vermiyoruz/);
+  assert.match(panelSource, /Hesap kurtarma onayı bulundu/);
+  assert.match(panelSource, /önceki güvenilir cihazlar iptal edilir/);
+  assert.match(panelSource, /Cihaz PIN'i veya biyometrik doğrulama tarayıcının kendi güvenli penceresinde alınır/);
+  assert.doesNotMatch(panelSource, /challengeId.*Kullanıcı/);
+});
+
+test("trusted device UX is a real protected shared route with supported-role navigation", () => {
+  assert.match(appSource, /TrustedDevicesPanel/);
+  assert.match(appSource, /\/shared\/security-devices/);
+  assert.match(navSource, /Güvenilir Cihazlar/);
+  assert.match(navSource, /TRUSTED_DEVICES_ENTRY/);
+});

@@ -1,14 +1,16 @@
 import express from "express";
 import bcrypt from "bcryptjs";
-import { authRequired } from "../auth/middleware.js";
+import { authRequired, requireRole, requireStepUpWrite } from "../auth/middleware.js";
 import { isStepUpRole } from "../auth/securityPolicy.js";
 import { ENV } from "../env.js";
 import { httpError } from "../errors/http.js";
-import { wrapAsyncRouterMethods } from "../middleware/asyncHandler.js";
+import { asyncHandler, wrapAsyncRouterMethods } from "../middleware/asyncHandler.js";
 import {
   assertPasskeyRole,
   createRegistrationOptions,
   createStepUpOptions,
+  issueEnrollmentApproval,
+  listEnrollmentApprovals,
   listCredentials,
   revokeCredential,
   verifyRegistration,
@@ -32,17 +34,37 @@ async function requireRegistrationReauth(req) {
   // In production-like privileged sessions, the first credential registration
   // must not become a password-only TOTP bypass. Existing step-up remains
   // required until the new provider is independently accepted.
-  if (ENV.NODE_ENV === "production" && isStepUpRole(req.user.role) && Number(req.auth?.stepUpUntil || 0) < Date.now()) {
+  const hasAdministratorApproval = Number(req.body?.enrollmentApprovalId || 0) > 0;
+  if (!hasAdministratorApproval && ENV.NODE_ENV === "production" && isStepUpRole(req.user.role) && Number(req.auth?.stepUpUntil || 0) < Date.now()) {
     throw httpError(403, "PASSKEY_REGISTRATION_REAUTH_REQUIRED", "Güvenli cihaz kaydı için mevcut ek doğrulama oturumu gerekli.");
   }
 }
 
-passkeyRouter.post("/passkeys/registration/options", authRequired(), async (req, res) => {
-  await requireRegistrationReauth(req);
-  return res.json(await createRegistrationOptions({ req }));
-});
+passkeyRouter.post("/passkeys/enrollment-approvals", authRequired(), requireRole("ROOM", "SUPER_ADMIN"), requireStepUpWrite("ROOM", "SUPER_ADMIN"), asyncHandler(async (req, res) => {
+  return res.json(await issueEnrollmentApproval({
+    req,
+    targetUserId: req.body?.targetUserId,
+    action: req.body?.action,
+    expiresInSec: req.body?.expiresInSec,
+  }));
+}));
 
-passkeyRouter.post("/passkeys/registration/verify", authRequired(), async (req, res) => {
+passkeyRouter.get("/passkeys/enrollment-approvals", authRequired(), asyncHandler(async (req, res) => {
+  assertPasskeyRole(req.user);
+  return res.json({ ok: true, approvals: await listEnrollmentApprovals({ req }) });
+}));
+
+passkeyRouter.post("/passkeys/registration/options", authRequired(), asyncHandler(async (req, res) => {
+  await requireRegistrationReauth(req);
+  return res.json(await createRegistrationOptions({
+    req,
+    enrollmentApprovalId: req.body?.enrollmentApprovalId,
+    enrollmentAction: req.body?.enrollmentAction,
+    passkeyStepUpToken: req.body?.passkeyStepUpToken,
+  }));
+}));
+
+passkeyRouter.post("/passkeys/registration/verify", authRequired(), asyncHandler(async (req, res) => {
   assertPasskeyRole(req.user);
   const response = req.body?.response || req.body?.credential || req.body;
   return res.json(await verifyRegistration({
@@ -51,24 +73,24 @@ passkeyRouter.post("/passkeys/registration/verify", authRequired(), async (req, 
     challengeId: req.body?.challengeId,
     label: req.body?.label,
   }));
-});
+}));
 
-passkeyRouter.get("/security/devices", authRequired(), async (req, res) => {
+passkeyRouter.get("/security/devices", authRequired(), asyncHandler(async (req, res) => {
   assertPasskeyRole(req.user);
   return res.json({ ok: true, credentials: await listCredentials({ req }) });
-});
+}));
 
-passkeyRouter.post("/security/devices/:id/revoke", authRequired(), async (req, res) => {
+passkeyRouter.post("/security/devices/:id/revoke", authRequired(), asyncHandler(async (req, res) => {
   await requireRegistrationReauth(req);
   return res.json(await revokeCredential({ req, credentialRecordId: req.params.id }));
-});
+}));
 
-passkeyRouter.post("/passkeys/step-up/options", authRequired(), async (req, res) => {
+passkeyRouter.post("/passkeys/step-up/options", authRequired(), asyncHandler(async (req, res) => {
   assertPasskeyRole(req.user);
   return res.json(await createStepUpOptions({ req, action: req.body?.action }));
-});
+}));
 
-passkeyRouter.post("/passkeys/step-up/verify", authRequired(), async (req, res) => {
+passkeyRouter.post("/passkeys/step-up/verify", authRequired(), asyncHandler(async (req, res) => {
   assertPasskeyRole(req.user);
   const response = req.body?.response || req.body?.credential || req.body;
   return res.json(await verifyStepUp({
@@ -76,6 +98,6 @@ passkeyRouter.post("/passkeys/step-up/verify", authRequired(), async (req, res) 
     response,
     challengeId: req.body?.challengeId,
   }));
-});
+}));
 
 export default passkeyRouter;

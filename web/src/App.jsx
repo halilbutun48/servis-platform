@@ -87,6 +87,7 @@ const ReportsPanel = lazy(() => import("./panels/shared/ReportsPanel"));
 const CopilotPanel = lazy(() => import("./panels/shared/CopilotPanel"));
 const FeedbackLoopPanel = lazy(() => import("./panels/shared/FeedbackLoopPanel"));
 const KvkkPanel = lazy(() => import("./panels/shared/KvkkPanel"));
+const TrustedDevicesPanel = lazy(() => import("./panels/shared/TrustedDevicesPanel"));
 const ForcePasswordChangePanel = lazy(() => import("./panels/shared/ForcePasswordChangePanel"));
 
 // SUPER_ADMIN
@@ -373,6 +374,7 @@ export default function App() {
     if (path === "/shared/logs") return { layout: true, node: <LogsPanel /> };
     if (path === "/shared/feedback") return { layout: true, node: <FeedbackLoopPanel /> };
     if (path === "/shared/kvkk") return { layout: true, node: <KvkkPanel /> };
+    if (path === "/shared/security-devices") return { layout: true, node: <TrustedDevicesPanel /> };
     if (path === "/room/reports") return { layout: true, node: <ReportsPanel /> };
     if (path === "/room/operation-health") return { layout: true, node: <OperationHealthPanel /> };
     if (path === "/company/reports") return { layout: true, node: <ReportsPanel /> };

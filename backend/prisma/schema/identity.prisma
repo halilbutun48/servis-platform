@@ -39,6 +39,8 @@ model User {
   refreshSessions RefreshSession[]
   webAuthnCredentials WebAuthnCredential[]
   webAuthnChallenges  WebAuthnChallenge[]
+  passkeyEnrollmentApprovalsIssued  PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalIssuer")
+  passkeyEnrollmentApprovalsTargeted PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalTarget")
 
   // ✅ M46.9: session invalidation (access token sv claim)
   sessionVersion Int            @default(1)
@@ -242,6 +244,7 @@ model WebAuthnChallenge {
   roomId               Int?
   companyId            Int?
   sessionBindingHash   String
+  enrollmentApprovalId Int?
   challenge            String   @unique
   challengeHash        String   @unique
   rpId                 String
@@ -254,6 +257,34 @@ model WebAuthnChallenge {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, kind, consumedAt, expiresAt])
+}
+
+// CONT-31: an administrator-issued, short-lived, one-use approval for the
+// first trusted-device enrollment or an account recovery enrollment. The
+// approval is tenant-scoped and never replaces the target user's password or
+// the existing step-up proof of the issuing administrator.
+enum PasskeyEnrollmentAction {
+  INITIAL_ENROLLMENT
+  RECOVERY
+}
+
+model PasskeyEnrollmentApproval {
+  id             Int                    @id @default(autoincrement())
+  targetUserId   Int
+  issuerUserId   Int
+  action         PasskeyEnrollmentAction
+  roomId         Int?
+  companyId      Int?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime               @default(now())
+
+  targetUser User @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  issuerUser User @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
+
+  @@index([targetUserId, action, consumedAt, revokedAt, expiresAt])
+  @@index([issuerUserId, createdAt])
 }
 
 model ParentInvite {

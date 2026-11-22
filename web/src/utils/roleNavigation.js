@@ -10,6 +10,8 @@ const SHARED_ADVANCED = [
   { label: "Geri Bildirim", path: "/shared/feedback" },
 ];
 
+const TRUSTED_DEVICES_ENTRY = { label: "Güvenilir Cihazlar", path: "/shared/security-devices" };
+
 function companyContext(me) {
   const kind = String(me?.companyKind || "").toUpperCase();
   const base = companyBase(me);
@@ -88,6 +90,7 @@ function companyNavigation(me) {
     { label: ctx.isSchool ? "Öğrenci Konum Seçici" : ctx.isOrganization ? "Konum İncele" : "Personel Konum Seçici", path: `${base}/georeview` },
     { label: "Biniş kayıtları", path: `${base}/checkin` },
     { label: "Raporlar", path: `${base}/reports` },
+    TRUSTED_DEVICES_ENTRY,
     ...SHARED_ADVANCED,
   ];
 
@@ -159,7 +162,7 @@ export function getRoleNavigation(me = {}) {
         { title: "TİCARİ AKIŞ", items: [{ label: "Ticari Çalışma Alanı", path: "/room/commercial-flow" }, { label: "Teklifler", path: "/room/offers" }, { label: "Sözleşmeler", path: "/room/agreements" }] },
         { title: "OPERASYON", items: [{ label: "Canlı Takip", path: "/room/map" }, { label: "Vardiyalar", path: "/room/shifts" }, { label: "Operasyon Sağlığı", path: "/room/operation-health" }, { label: "Finansal Operasyonlar", path: "/room/financial-operations" }, { label: "Araçlar", path: "/room/vehicles" }] },
       ],
-      advanced: [{ label: "Sürücüler", path: "/room/drivers" }, { label: "Raporlar", path: "/room/reports" }, { label: "Taşımacılık Firması Konumu", path: "/room/hub" }, { label: "Biniş kayıtları", path: "/room/checkin" }, ...SHARED_ADVANCED],
+      advanced: [{ label: "Sürücüler", path: "/room/drivers" }, { label: "Raporlar", path: "/room/reports" }, { label: "Taşımacılık Firması Konumu", path: "/room/hub" }, { label: "Biniş kayıtları", path: "/room/checkin" }, TRUSTED_DEVICES_ENTRY, ...SHARED_ADVANCED],
     };
   }
   if (role === "COMPANY" || role === "SCHOOL" || role === "ORGANIZATION") return companyNavigation(me);
@@ -186,7 +189,7 @@ export function getRoleNavigation(me = {}) {
         { title: "YÖNETİM", items: [{ label: "Firmalar", path: "/superadmin/companies" }, { label: "Taşımacılık Firmaları", path: "/superadmin/rooms" }, { label: "Kullanıcılar", path: "/superadmin/users" }] },
         { title: "KONTROL", items: [{ label: "Kabul Merkezi", path: "/superadmin/acceptance" }] },
       ],
-      advanced: [{ label: "İşlem Kayıtları", path: "/superadmin/audit" }, { label: "Canlı İzleme", path: "/superadmin/observability" }, { label: "İller ve Bölgeler", path: "/superadmin/regions" }, { label: "Konum veri sağlayıcıları", path: "/superadmin/telematics" }, { label: "Operasyon Doğrulama", path: "/superadmin/operation-verification" }, { label: "Sahaya Çıkış Kontrolü", path: "/superadmin/pilot-launch-gate" }, { label: "Başvuru İncelemesi", path: "/superadmin/onboarding-review" }, { label: "Sistem Standartları", path: "/superadmin/ssot-alignment" }, { label: "Ticari Akış", path: "/superadmin/commercial-core" }, { label: "Güven ve Kalite", path: "/superadmin/trust-quality" }, { label: "İşlem kayıtlarını dışa aktar", path: "/superadmin/logexport" }, ...SHARED_ADVANCED.filter((item) => item.path !== "/shared/logs")],
+      advanced: [TRUSTED_DEVICES_ENTRY, { label: "İşlem Kayıtları", path: "/superadmin/audit" }, { label: "Canlı İzleme", path: "/superadmin/observability" }, { label: "İller ve Bölgeler", path: "/superadmin/regions" }, { label: "Konum veri sağlayıcıları", path: "/superadmin/telematics" }, { label: "Operasyon Doğrulama", path: "/superadmin/operation-verification" }, { label: "Sahaya Çıkış Kontrolü", path: "/superadmin/pilot-launch-gate" }, { label: "Başvuru İncelemesi", path: "/superadmin/onboarding-review" }, { label: "Sistem Standartları", path: "/superadmin/ssot-alignment" }, { label: "Ticari Akış", path: "/superadmin/commercial-core" }, { label: "Güven ve Kalite", path: "/superadmin/trust-quality" }, { label: "İşlem kayıtlarını dışa aktar", path: "/superadmin/logexport" }, ...SHARED_ADVANCED.filter((item) => item.path !== "/shared/logs")],
     };
   }
   return { sections: [], advanced: [] };
