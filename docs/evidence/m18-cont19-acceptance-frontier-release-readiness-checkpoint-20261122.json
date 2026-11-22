@@ -1,0 +1,112 @@
+{
+  "checkpointId": "CONT19-ACCEPTANCE-FRONTIER-RELEASE-READINESS-20261122",
+  "continuation": "CONT-19",
+  "createdAt": "2026-11-22T09:42:00+03:00",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "workingTree": "DIRTY; 94 status entries; HEAD is not equivalent to the tested source tree",
+    "sourceFingerprint": {
+      "algorithm": "SHA-256 over sorted path+file-hash JSON",
+      "fileCount": 2044,
+      "value": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6"
+    }
+  },
+  "attachedReview": {
+    "path": "C:/Users/halil/Downloads/SEFERPAKT_M18_CHATGPT_CONT18_WIDTH_COPY_BAGIMSIZ_INCELEME_2026-11-22.md",
+    "zipSha256": "1e0929fe64e6d0148131a54c367aea8192214595e241d263c40e7d9d8b964623",
+    "disposition": "Evidence input only; the direct CONT-19 user instructions govern execution.",
+    "result": "PARENT width and wording PASS_WITH_SCOPE preserved; active service/ETA positive result not proven."
+  },
+  "activeServiceEtaScope": {
+    "id": "CONT18-SCHOOL-LIVE-ETA-01",
+    "status": "NOT_PROVEN",
+    "m18RequirementDecision": "NOT_A_SEPARATE_EXPLICIT_M18_MANDATORY_GATE",
+    "basis": [
+      "CHECKLIST_SSOT M18 role-specific row requires DRIVER/PERSONEL/PARENT mobile flows and safe missing-data behavior; it does not require a live vehicle/ETA positive fixture.",
+      "CHECKLIST_SSOT current same-build note explicitly preserves expected unavailable-data ETA 404 and forbids fabricated telemetry.",
+      "MILESTONE_REGISTRY M18 contract is screen-grounded guidance/navigation with no business write; later dispatch/field/GPS scopes retain their own ownership.",
+      "CONT18 evidence records the active-service fixture as blocked by migration approval, backup and change-control prerequisites; no bypass is authorized."
+    ],
+    "observedProductBoundary": "PARENT no-service UI is proven to explain missing context and keep request submission disabled. A real current-window vehicle/ETA positive result is not claimed.",
+    "futureScopeBoundary": "Active telemetry/ETA remains a later GPS/field acceptance concern unless a newer canonical M18 contract explicitly changes scope."
+  },
+  "candidateImages": {
+    "sharedSourceManifestSha256": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+    "buildRevision": "569fea90b57d89336394eaabb4b8a87d88dacb80-dirty",
+    "buildTimestamp": "2026-11-22T09:40:00Z",
+    "api": {
+      "tag": "seferpakt-m18-cont19-api:f00231af2ddb",
+      "imageId": "sha256:958811d89c91e4e0f3aebb54eea7fe885f52ea7b953f7825200fd62993afd95b",
+      "sourceLabels": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+      "buildResult": "PASS; prisma client generation PASS"
+    },
+    "frontend": {
+      "tag": "seferpakt-m18-cont19-frontend:f00231af2ddb",
+      "imageId": "sha256:761877dcbf0768c5c7f1d427f1023da6ec66be66be909b3d6fc292c867666ebb",
+      "sourceLabels": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+      "assetJs": "index-DtZGz__o.js",
+      "assetJsSha256": "f4d3b0ad578bc4e8d5babce8721e6f2575c01029d6dea329965f7259548faa67",
+      "assetCss": "index-D8mahDTX.css",
+      "assetCssSha256": "1ed33dc647cc09bcb1c0c4d32eebe0a5f8749d3b37fd3aa4ddd9492299abb2fb",
+      "buildResult": "PASS; Vite production build inside image PASS"
+    },
+    "immutability": "Images are digest-addressed local candidate artifacts; not started, pushed or used for canonical cutover. Dirty source is explicitly recorded."
+  },
+  "canonicalReadOnlyPreflight": {
+    "apiContainer": {
+      "name": "seferpakt-api",
+      "image": "seferpakt-clean-demo-api:cont365-recovery-20261119",
+      "imageId": "sha256:b6ff1c6bb1bfbf145784e5a567f062230488687cd9d954c2c180e3f6f5b22439",
+      "health": "healthy",
+      "databaseMode": "canonical_demo"
+    },
+    "frontendContainer": {
+      "name": "seferpakt-frontend",
+      "image": "seferpakt-clean-demo-frontend:cont365-recovery-20261119-r5",
+      "imageId": "sha256:04bbf113376347eda836bb8ab957b3bd9eb5df6a9cae5ee5c8087d1a75964116",
+      "health": "healthy"
+    },
+    "database": {
+      "container": "seferpakt-db-1",
+      "volume": "seferpakt_clean_demo_pgdata",
+      "health": "healthy",
+      "mutation": "none"
+    },
+    "rollback": "Previously verified canonical API/frontend images remain locally present; prior backup/restore/rollback evidence remains valid. No new backup, restore, migration or deployment was executed."
+  },
+  "publicTunnel": {
+    "observedHost": "https://bedroom-theology-studied-rfc.trycloudflare.com",
+    "method": "Read-only cloudflared process target inspection plus public /health and index asset comparison against local canonical 5273.",
+    "targetProcess": "cloudflared tunnel --url http://127.0.0.1:5273",
+    "publicHealth": "200; dbOk=true; version=dev",
+    "publicAssets": ["index-BsmvJHcB.js", "index-QWfvxM6k.css"],
+    "localCanonicalAssets": ["index-BsmvJHcB.js", "index-QWfvxM6k.css"],
+    "candidateParity": "FAIL_NOT_EQUAL; candidate assets are index-DtZGz__o.js and index-D8mahDTX.css",
+    "cutover": "not performed; canonical tunnel untouched"
+  },
+  "releaseReadiness": {
+    "canonicalCutover": "NO-GO",
+    "reasons": [
+      "Candidate source tree is dirty and not frozen as a release commit.",
+      "Candidate images are built and digest-addressed but are not deployed or public.",
+      "Canonical public tunnel still serves the older canonical asset pair, not the candidate pair.",
+      "Canonical dispatch fixture rollback remains NOT_PROVEN.",
+      "M18_AI_ASSISTED_UX_ACCEPTANCE remains NOT_PROVEN; independent review is scoped, not eight-role complete.",
+      "No explicit canonical cutover authorization was provided in this task."
+    ],
+    "safePreparation": "GO for read-only release preparation only; NO-GO for deploy, tunnel change, canonical DB write, migration, dispatch write, commit/tag/push."
+  },
+  "preserved": {
+    "parentWidthCopyPassWithScope": true,
+    "driverCompanyPersonelAndPriorRoleEvidence": true,
+    "functions636": "preserved",
+    "routes95": "preserved",
+    "financeAcceptedWithScope": true,
+    "functionalDLevelClosed": true,
+    "fullDLevelClosed": false,
+    "m18AiAssistedUxAcceptance": "NOT_PROVEN",
+    "m19": "NOT_STARTED"
+  },
+  "nextSmallestWork": "If product owner authorizes it, obtain the existing governed disposable migration/backup/change-control approval path for one current-window SCHOOL/PARENT service fixture; otherwise retain CONT18-SCHOOL-LIVE-ETA-01 NOT_PROVEN and proceed only with release-freeze/canonical cutover authorization planning."
+}

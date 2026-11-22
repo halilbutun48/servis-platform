@@ -132,7 +132,7 @@ function main() {
     "Durak seç",
     "Bu servis için koordinatlı durak bulunamadı; talep açıklama üzerinden iletilecek.",
     "request?.locationSummary",
-    "Salt okunur önizleme - talep oluşturulur, rota uygulanmaz.",
+    "Talep oluşturulur; rota doğrudan değişmez.",
     "Seçimi temizle",
     "Bu çocuk için şu an canlı araç görünmüyor. Talep oluşturma, planlı servis bilgisine göre yapılır.",
     "Seçili tarih için planlı servis bağlamı bulunamadı.",
@@ -462,15 +462,15 @@ function main() {
     "backend/artifacts/runtime-data/agreement-route-refresh-requests.json",
     "backend/artifacts/runtime-data/quality-review-decisions.json",
   ];
+  // Runtime-data is commit-external state.  The check verifies its lifecycle
+  // boundary (tracked files must exist; untracked runtime files must not be
+  // mistaken for source), never whether a particular workspace happens to be
+  // dirty or whether an old untracked artifact was generated earlier.
   const cleanCloneRuntimeData = process.env.CLEAN_CLONE_VERIFICATION === "1" && process.env.RUNTIME_DATA_DIR && !path.resolve(process.env.RUNTIME_DATA_DIR).toLowerCase().startsWith(path.join(root, "backend", "artifacts", "runtime-data").toLowerCase());
-  if (cleanCloneRuntimeData) {
-    for (const rel of runtimeDataPaths) {
-      must(isTracked(rel) ? exists(rel) : !exists(rel), `clean-clone runtime-data policy: ${rel}`);
-    }
-  } else {
-    for (const rel of runtimeDataPaths) {
-      must(exists(rel), `runtime-data file present: ${rel}`);
-    }
+  for (const rel of runtimeDataPaths) {
+    const tracked = isTracked(rel);
+    const present = exists(rel);
+    must(tracked ? present : !present, `${cleanCloneRuntimeData ? "clean-clone" : "normal"} runtime-data lifecycle policy: ${rel}`);
   }
 
   assertNotContainsAny(requestUi, [

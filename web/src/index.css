@@ -452,6 +452,67 @@ img, svg, canvas, video { max-width: 100%; height: auto; }
   }
 }
 
+@media (max-width: 480px) {
+  .driverTodayShiftTable {
+    white-space: normal !important;
+    display: block;
+  }
+
+  .driverTodayShiftTable thead {
+    display: none;
+  }
+
+  .driverTodayShiftTable tbody,
+  .driverTodayShiftTable tr {
+    display: block;
+  }
+
+  .driverTodayShiftTable tr {
+    padding: 8px 0;
+  }
+
+  .driverTodayShiftTable td {
+    display: grid;
+    grid-template-columns: minmax(74px, 0.35fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    padding: 7px 4px;
+    white-space: normal !important;
+  }
+
+  .driverTodayShiftTable td::before {
+    content: attr(data-label);
+    color: var(--muted, #8fa3c7);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .driverTodayShiftTable td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .driverTodayShiftTable td:last-child::before {
+    flex: 0 0 100%;
+  }
+
+  .driverTodayShiftTable td:last-child button {
+    flex: 1 1 120px;
+    min-width: 120px;
+    margin-left: 0 !important;
+  }
+
+  .driverTodayShiftTable td:last-child .panelMeta {
+    flex: 1 1 100%;
+  }
+}
+
 /* Guided targets must stay visible on tablet-sized desktop viewports. The
    drawer component supplies the matching temporary 320px-safe width and
    right-rail position; these rules keep its header usable at that width. */
@@ -2970,9 +3031,6 @@ button, input, select, textarea, .btn, .secondary {
   .roomShiftsDensityScope .roomShiftsTabHint {
     display: none;
   }
-  .roomShiftsDensityScope .roomShiftsDispatchApplyHint {
-    display: none;
-  }
   .roomShiftsDensityScope .roomShiftsDispatchPoolCard .roomActionCTA {
     min-height: 40px;
   }
@@ -4108,6 +4166,11 @@ button, input, select, textarea, .btn, .secondary {
   .copilotProactiveBubble { width: min(224px, calc(100vw - 24px)); padding: 9px 10px; font-size: 11px; }
   .parentLiveStatusGrid { grid-template-columns: 1fr !important; }
   .parentLiveStatusCard { padding: 10px !important; }
+  .boardingChangeRequestForm > .row > label {
+    flex: 0 0 auto !important;
+    min-height: 0;
+    min-width: 0 !important;
+  }
 }
 
 /* #17 role task-home: shared hierarchy, role-specific content. */
@@ -4183,7 +4246,7 @@ button, input, select, textarea, .btn, .secondary {
 }
 @media (max-width: 900px) {
   .hubLocationGrid { grid-template-columns: minmax(0, 1fr) !important; }
-  .roleTaskHome { padding-right: 74px; padding-bottom: 92px; }
+  .roleTaskHome { padding-right: 10px; padding-bottom: 92px; }
   .roleTaskHero { align-items: stretch; flex-direction: column; padding: 18px; }
   .roleTaskHeroAction { justify-items: stretch; min-width: 0; }
   .rolePrimaryCta { width: 100%; }
@@ -4443,7 +4506,7 @@ textarea:focus-visible,
   }
 
   .roleTaskHome {
-    padding-right: 74px;
+    padding-right: 10px;
     padding-bottom: 104px;
   }
 

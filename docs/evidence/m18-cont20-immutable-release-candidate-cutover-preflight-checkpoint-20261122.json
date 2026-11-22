@@ -1,0 +1,188 @@
+{
+  "checkpointId": "CONT20-IMMUTABLE-RELEASE-CANDIDATE-CUTOVER-PREFLIGHT-20261122",
+  "createdAt": "2026-11-22T09:47:18.4527145Z",
+  "scope": "M18 release preparation only; no canonical cutover, migration, dispatch write, commit, tag, push, verify:final or #19",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "workingTree": {
+      "status": "DIRTY_NOT_HEAD_EQUIVALENT",
+      "totalEntries": 95,
+      "trackedEntries": 46,
+      "untrackedEntries": 49,
+      "sourceChanges": "Preserved; no reset, clean, stash or overwrite performed."
+    },
+    "productSourceFingerprint": {
+      "algorithm": "SHA-256 over sorted path+file-hash JSON",
+      "scope": [
+        "backend/src",
+        "backend/scripts",
+        "backend/prisma/schema",
+        "web/src",
+        "package.json",
+        "package-lock.json"
+      ],
+      "fileCount": 2044,
+      "sha256": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6"
+    },
+    "runScopedManifest": {
+      "authority": "backend/scripts/lib/m18RunScopedProvenance.mjs",
+      "manifestSha256": "D7EEBAEDC4ABFF4E140B8C0857F3B5324B17BC393091DE1E2BBE4F5CBE211C1A",
+      "repeatCaptureEqual": true,
+      "safe": true,
+      "worktreeDirty": true,
+      "trackedStatusCaptured": 46,
+      "relevantUntrackedCapturedByAuthority": 4,
+      "note": "The authority manifest records provenance and dirty state; it does not falsely freeze the dirty tree as a release commit."
+    },
+    "dockerBuildContexts": {
+      "api": {
+        "context": "backend",
+        "includedFileCount": 1614,
+        "sha256": "412b3beb01518b4076100de0c189d4bb7df65c9ab26525731e1aa6ec3935ee5b",
+        "changedIncludedFiles": 24,
+        "ignoredRuntimeEvidence": "backend/.dockerignore excludes artifacts, coverage, dist/build, env and logs."
+      },
+      "frontend": {
+        "context": "web",
+        "includedFileCount": 543,
+        "sha256": "25b152e6fce0f26234e9050f26381e4f99ac550cbff4bead5b4472c27d6d096c",
+        "changedIncludedFiles": 15,
+        "ignoredRuntimeEvidence": "web/.dockerignore excludes dist, Playwright output, env and logs."
+      },
+      "secretsAndPii": "No secret or personal-data file was added to the release manifest; env files and runtime evidence remain outside the image contexts."
+    }
+  },
+  "candidateImages": {
+    "buildTimestamp": "2026-11-22T09:40:00Z",
+    "revisionLabel": "569fea90b57d89336394eaabb4b8a87d88dacb80-dirty",
+    "sourceManifestLabel": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+    "api": {
+      "originalTag": "seferpakt-m18-cont19-api:f00231af2ddb",
+      "originalImageId": "sha256:958811d89c91e4e0f3aebb54eea7fe885f52ea7b953f7825200fd62993afd95b",
+      "rebuildTag": "seferpakt-m18-cont20-api-rebuild:f00231af2ddb",
+      "rebuildImageId": "sha256:2cdef74daed2bdb74f4a0f836a4fe975148b97549fd4357c417daff7237462e3",
+      "rootfsLayersEqual": true,
+      "configSemanticsEqual": true,
+      "sourceLabelsEqual": true,
+      "buildResult": "SOURCE_AND_ROOTFS_REPRODUCIBLE; image config digest differs"
+    },
+    "frontend": {
+      "originalTag": "seferpakt-m18-cont19-frontend:f00231af2ddb",
+      "originalImageId": "sha256:761877dcbf0768c5c7f1d427f1023da6ec66be66be909b3d6fc292c867666ebb",
+      "rebuildTag": "seferpakt-m18-cont20-frontend-rebuild:f00231af2ddb",
+      "rebuildImageId": "sha256:51bb341240b1e41fd7c178744ecc1a0471fe29e59b35e85efd4f6450e9557e4d",
+      "rootfsLayersEqual": true,
+      "configSemanticsEqual": true,
+      "sourceLabelsEqual": true,
+      "assets": {
+        "js": "index-TqZPFNvp.js",
+        "jsSha256": "2c7b6b4df5489bf45884f7a1fd3561bf60c6069a962733b6c715664a4be4761d",
+        "css": "index-D8mahDTX.css",
+        "cssSha256": "1ed33dc647cc09bcb1c0c4d32eebe0a5f8749d3b37fd3aa4ddd9492299abb2fb"
+      },
+      "buildResult": "SOURCE_ASSET_AND_ROOTFS_REPRODUCIBLE; image config digest differs"
+    },
+    "retention": "Both original and CONT20 rebuild tags remain local and were not started, pushed or attached to canonical services."
+  },
+  "canonicalReadOnlyPreflight": {
+    "api": {
+      "container": "seferpakt-api",
+      "image": "seferpakt-clean-demo-api:cont365-recovery-20261119",
+      "imageId": "sha256:b6ff1c6bb1bfbf145784e5a567f062230488687cd9d954c2c180e3f6f5b22439",
+      "health": "running/healthy"
+    },
+    "frontend": {
+      "container": "seferpakt-frontend",
+      "image": "seferpakt-clean-demo-frontend:cont365-recovery-20261119-r5",
+      "imageId": "sha256:04bbf113376347eda836bb8ab957b3bd9eb5df6a9cae5ee5c8087d1a75964116",
+      "health": "running/healthy"
+    },
+    "database": {
+      "container": "seferpakt-db-1",
+      "image": "postgres:16",
+      "imageId": "sha256:2586e2a95d1c9b31cb2967feb562948f7d364854453d703039b6efa45fe48417",
+      "volume": "seferpakt_clean_demo_pgdata",
+      "health": "running/healthy",
+      "mutation": "none"
+    },
+    "localHealth": {
+      "api": "http://127.0.0.1:3300/health -> 200, dbOk=true",
+      "frontend": "http://127.0.0.1:5273/health -> 200"
+    },
+    "rollback": "Previously verified rollback/backup/restore evidence remains the governing proof; no new backup, restore, migration or database write was performed. Existing canonical API/frontend images are present locally."
+  },
+  "publicTunnel": {
+    "hostname": "https://bedroom-theology-studied-rfc.trycloudflare.com",
+    "originObservation": "cloudflared PID 65056 command: tunnel --url http://127.0.0.1:5273",
+    "publicHealth": "200, dbOk=true, version=dev",
+    "localCanonicalAssets": ["index-BsmvJHcB.js", "index-QWfvxM6k.css"],
+    "publicAssets": ["index-BsmvJHcB.js", "index-QWfvxM6k.css"],
+    "candidateAssets": ["index-TqZPFNvp.js", "index-D8mahDTX.css"],
+    "canonicalParity": "PASS for current canonical service",
+    "candidateParity": "FAIL_NOT_EQUAL; public is not the CONT20 candidate",
+    "method": "Read-only process-target inspection plus health and index-asset comparison; no tunnel process was changed."
+  },
+  "canonicalDeploymentPlan": {
+    "mechanism": "tools/deploy_clean_demo.ps1 with infra/docker-compose.clean-demo.yml, project seferpakt, --no-build --no-deps API/frontend update path",
+    "preconditions": [
+      "Owner-authorized release commit or immutable source identity",
+      "Candidate API/frontend image references exist locally or in the approved registry",
+      "Canonical DB backup and isolated restore proof current for the release",
+      "Role/RBAC/security and local/public same-build Chromium checks complete",
+      "Existing stable container ownership labels remain canonical-compose-v1",
+      "Rollback image references verified before any service replacement"
+    ],
+    "abortConditions": [
+      "Dirty or unbound candidate source",
+      "Missing image or source/asset/API identity mismatch",
+      "health dbOk=false or frontend health failure",
+      "public asset mismatch",
+      "stable container ownership mismatch",
+      "missing rollback or backup proof",
+      "no explicit product-owner cutover authorization"
+    ],
+    "execution": "NOT_PERFORMED"
+  },
+  "canonicalDispatch": {
+    "status": "NOT_READY_FOR_CANONICAL_WRITE",
+    "isolatedEvidence": "CONT-08 multi-vehicle dispatch PASS remains isolated-only and valid within its disposable scope.",
+    "requiredAuthorization": "Explicit product-owner authorization for a bounded canonical DEMO business write, with selected tenant/records, audit expectation, idempotency, retention and supported rollback/cleanup path.",
+    "action": "No canonical dispatch write or SQL state change performed."
+  },
+  "aiAssistedUx": {
+    "status": "M18_AI_ASSISTED_UX_ACCEPTANCE=NOT_PROVEN",
+    "humanTest": "No human participant test claimed.",
+    "independentReview": "ChatGPT evidence reviews and Codex browser/automation results remain separate; scoped prior reviews are not elevated to complete eight-role acceptance.",
+    "openEvidence": [
+      "Current unified candidate evidence must be frozen to a release identity.",
+      "Public same-build candidate evidence is absent because the current tunnel serves canonical assets.",
+      "Any remaining SSOT final-gate role/UX and measured-usability scope must remain separately tracked."
+    ]
+  },
+  "releaseReadiness": {
+    "readOnlyPreparation": "GO",
+    "canonicalCutover": "NO-GO",
+    "reasons": [
+      "Candidate working tree is dirty and not an immutable release commit.",
+      "Candidate images are retained locally but not deployed or publicly served.",
+      "Current public tunnel serves canonical assets, not candidate assets.",
+      "Strict bit-for-bit image config digest reproducibility was not proven even though rootfs/config semantics/assets match.",
+      "Canonical dispatch rollback/write authorization is not proven.",
+      "M18_AI_ASSISTED_UX_ACCEPTANCE remains NOT_PROVEN."
+    ]
+  },
+  "preserved": {
+    "functions636": "preserved",
+    "routes95": "preserved",
+    "functionalDLevelClosed": true,
+    "financeAcceptedWithScope": true,
+    "repositoryExitClosed": false,
+    "fullDLevelClosed": false,
+    "m19": "NOT_STARTED",
+    "mainWip": "untouched",
+    "immutableBaseline": "460e5688 preserved",
+    "canonicalRuntime": "untouched"
+  },
+  "nextSmallestWork": "Obtain explicit product-owner authorization for the governed release-freeze/cutover path, then produce an immutable candidate commit and same-build public proof; do not perform canonical cutover or dispatch write before those gates."
+}

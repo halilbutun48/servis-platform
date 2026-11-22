@@ -2815,6 +2815,38 @@ export function isCanonicalScreenContextHelpPlan(semanticPlan = null) {
   );
 }
 
+export function shouldDeferProductAwarenessForScreenHelp({
+  genericCurrentSurfaceGuidance = false,
+  canonicalSurfaceView = false,
+  relationRecordRequest = false,
+  unsupportedCompanyAdminSurface = false,
+} = {}) {
+  // A canonical read-only surface request is already authorized UI guidance.
+  // Keep it on the screen-aware composer even when its object domain is SHIFTS,
+  // PERSONNEL or another conditional domain; the awareness layer would turn a
+  // valid selected-record answer into a broad role boundary fallback.
+  void canonicalSurfaceView;
+  return Boolean(
+    genericCurrentSurfaceGuidance
+      && !relationRecordRequest
+      && !unsupportedCompanyAdminSurface,
+  );
+}
+
+export function shouldUseCanonicalSurfaceGuidance({
+  screenPath = "",
+  canonicalSurfaceView = false,
+  hasExplicitCandidateRecord = false,
+  canonicalScreenContextHelp = false,
+} = {}) {
+  const normalizedPath = String(screenPath || "").split("?")[0];
+  return Boolean(
+    normalizedPath
+      && canonicalSurfaceView
+      && (!hasExplicitCandidateRecord || canonicalScreenContextHelp),
+  );
+}
+
 function createShiftWorkflowModelForPlan(semanticPlan, conversationState = null) {
   return semanticPlan?.workflowModel
     || semanticPlan?.continuationBasePlan?.workflowModel
@@ -5691,7 +5723,12 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     );
     const currentSurfaceGuidance = directSelectedMetricQuestion || Boolean(
       screenContext?.path
-      && (financialSurfaceNextActionGuidance || (
+      && (financialSurfaceNextActionGuidance || shouldUseCanonicalSurfaceGuidance({
+        screenPath: screenContext?.path,
+        canonicalSurfaceView,
+        hasExplicitCandidateRecord,
+        canonicalScreenContextHelp,
+      }) || (
         (!semanticPlan.workflowIntent || roomCapabilityBoundaryContinuation)
         && (!hasExplicitCandidateRecord
           || semanticPlan.family === "CONTEXTUAL_PUBLIC_TYPE"
@@ -5958,9 +5995,13 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // one-line situation label.
     const unsupportedCompanyAdminSurface = ["UNSUPPORTED_COMPANY_ADMIN_SURFACE", "UNSPECIFIED_DISABLED_FIELD"].includes(String(semanticPlan.workflowIntent || ""))
       && String(user?.role || "").toUpperCase() === "COMPANY";
-    const productAwareness = genericCurrentSurfaceGuidance && !canonicalSurfaceView
-      && !relationRecordRequest
-      && !unsupportedCompanyAdminSurface
+    const deferProductAwarenessForScreenHelp = shouldDeferProductAwarenessForScreenHelp({
+      genericCurrentSurfaceGuidance,
+      canonicalSurfaceView,
+      relationRecordRequest,
+      unsupportedCompanyAdminSurface,
+    });
+    const productAwareness = deferProductAwarenessForScreenHelp
       ? null
       : await buildAuthorizedProductAwarenessAnswer({ user, message, screenContext, conversationState, semanticPlan });
     const productAwarenessResponse = buildProductAwarenessResponse({

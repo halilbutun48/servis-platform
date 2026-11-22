@@ -16,6 +16,7 @@ import {
   roomExpenseLedgerFocusFromContext,
   roomExpenseLedgerFocusForView,
   retainRoomFinanceOfferParam,
+  retainRoomFinanceSelectionContext,
   shouldClearRoomServiceContextForOperationalPeriodChange,
   shouldClearRoomServiceContextForOperationalFilterChange,
   shouldClearRoomServiceContextForOperationalVehicleChange,
@@ -90,6 +91,27 @@ test("finance tab navigation can retain the selected offer while service context
   assert.equal(retained.get("focusOfferId"), "24");
   assert.equal(retained.has("focusShiftId"), false);
   assert.equal(retained.has("focusVehicleId"), false);
+});
+
+test("finance tab navigation retains the complete selected offer context across the current four tabs", () => {
+  const cleared = clearRoomFinanceContextParamsPreservingOperationalFilters(new URLSearchParams(
+    "view=expenses&focusOfferId=24&focusShiftId=51&focusVehicleId=2&focusDriverId=7&focusPeriodStart=2026-09-01&focusPeriodEnd=2026-09-30",
+  ));
+  const retained = retainRoomFinanceSelectionContext(cleared, {
+    focusOfferId: 24,
+    focusShiftId: 51,
+    focusVehicleId: 2,
+    focusDriverId: 7,
+    focusPeriodStart: "2026-09-01",
+    focusPeriodEnd: "2026-09-30",
+  });
+
+  assert.equal(retained.get("focusOfferId"), "24");
+  assert.equal(retained.get("focusShiftId"), "51");
+  assert.equal(retained.get("focusVehicleId"), "2");
+  assert.equal(retained.get("focusDriverId"), "7");
+  assert.equal(retained.get("focusPeriodStart"), "2026-09-01");
+  assert.equal(retained.get("focusPeriodEnd"), "2026-09-30");
 });
 
 test("vehicle changes retain the already selected operational period from the URL", () => {

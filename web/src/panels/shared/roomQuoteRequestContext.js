@@ -13,7 +13,18 @@ function dateOnly(value) {
 export function buildRoomQuoteContextFocus({ agreement = null, shift = null } = {}) {
   const agreementId = positiveId(agreement?.id);
   const shiftId = positiveId(shift?.id);
-  const vehicleId = positiveId(shift?.vehicleId || shift?.vehicle?.id || agreement?.vehicleId || agreement?.vehicle?.id);
+  // A ROOM offer can carry an authorized vehicle before the market shift is
+  // operationally assigned. Preserve that offer-level context for the
+  // read-only finance preview and Sefer Abi; do not silently report that the
+  // vehicle is missing when the counter offer already selected one.
+  const vehicleId = positiveId(
+    shift?.vehicleId
+      || shift?.vehicle?.id
+      || shift?.roomOfferVehicleId
+      || shift?.roomOfferVehicle?.id
+      || agreement?.vehicleId
+      || agreement?.vehicle?.id,
+  );
   return {
     agreementId,
     shiftId,

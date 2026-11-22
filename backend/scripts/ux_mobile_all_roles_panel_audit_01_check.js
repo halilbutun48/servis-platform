@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_JSX_ROLE_TENANT_SCOPE_PATHS, isAppJsxRoleTenantScopePath } from "./lib/guardGitScope.js";
-import { mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
+import { assertExplicitSmokeRuntimeTargetEnv, assertSmokeRuntimeTarget, mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
 import { assertProductExtensionsIncludes } from "./lib/productExtensionsRegistry.js";
 import { activeMilestoneTouchedPaths } from "./lib/milestoneOwnershipAuthority.js";
 
@@ -155,6 +155,18 @@ function main() {
 
   mustContains(pkg, '"check:uxmobileallrolespanelaudit01"', "package.json exposes mobile all roles panel audit check");
   mustContains(pkg, '"smoke:uxmobileallrolespanelaudit01": "node backend/scripts/ux_mobile_all_roles_panel_audit_01.mjs"', "package.json exposes mobile all roles panel audit smoke");
+  const smokeEvidenceGuard = read("backend/scripts/lib/guardSmokeEvidence.js");
+  mustContains(smokeEvidenceGuard, "M18_SMOKE_TARGET_ID", "mobile audit requires an explicit runtime target");
+  mustContains(smokeEvidenceGuard, "M18_SMOKE_FIXTURE_SCOPE", "mobile audit requires an explicit fixture scope");
+  mustContains(smokeEvidenceGuard, "M18_SMOKE_FIXTURE_ID", "mobile audit requires an explicit fixture identity");
+  mustContains(smokeEvidenceGuard, "M18_SMOKE_API_RUNTIME_ID", "mobile audit requires an explicit API runtime identity");
+  let missingTargetRejected = false;
+  try {
+    assertExplicitSmokeRuntimeTargetEnv({ env: {} });
+  } catch (error) {
+    missingTargetRejected = /M18_SMOKE_TARGET_ID/.test(String(error?.message || ""));
+  }
+  must(missingTargetRejected, "mobile audit fails closed when runtime target env is missing");
   mustContains(verify, '"check:uxmobileallrolespanelaudit01"', "verify chain exposes mobile all roles panel audit check");
   assertProductExtensionsIncludes("check:uxmobileallrolespanelaudit01", "product extensions registry includes mobile all roles panel audit check");
   mustContains(harnessCheck, "check:uxmobileallrolespanelaudit01", "script harness check knows mobile all roles panel audit alias");
@@ -228,6 +240,7 @@ function main() {
       schemaPath: "backend/prisma/schema.prisma",
       label: "mobile all roles panel audit report",
     });
+    assertSmokeRuntimeTarget(report, { label: "mobile all roles panel audit report" });
     must(Array.isArray(report.routes), "mobile all roles panel audit report keeps routes array");
     must(report.routeCount === report.routes.length, "mobile all roles panel audit report route count matches rows");
     must(report.routeCount === 82, "mobile all roles panel audit report keeps 82 route checks");

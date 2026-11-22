@@ -118,6 +118,22 @@ export default function RoleTaskHome({ children }) {
   const [workspaceOpen, setWorkspaceOpen] = useState(() => shouldOpenGuidedPlanningWorkspace(role));
   const guidedPlanningContext = isGuidedPlanningContext(role);
 
+  function openPrimaryTask() {
+    if (role === "PARENT" && primary.path === "/parent/live" && typeof document !== "undefined") {
+      const details = document.querySelector('details[data-details="task-workspace"]');
+      if (details) {
+        setWorkspaceOpen(true);
+        details.open = true;
+        window.requestAnimationFrame(() => {
+          details.scrollIntoView({ behavior: "smooth", block: "start" });
+          details.querySelector("summary")?.focus({ preventScroll: true });
+        });
+        return;
+      }
+    }
+    navigate(primary.path);
+  }
+
   useEffect(() => {
     function openPlanningWorkspace() {
       setWorkspaceOpen(true);
@@ -137,7 +153,7 @@ export default function RoleTaskHome({ children }) {
         </div>
         <div className="roleTaskHeroAction">
           <div className="roleTaskActionHint">Sıradaki adım</div>
-          <button type="button" className="btn primary rolePrimaryCta" data-primary-cta="true" onClick={() => navigate(primary.path)}>{primary.action}</button>
+          <button type="button" className="btn primary rolePrimaryCta" data-primary-cta="true" onClick={openPrimaryTask}>{primary.action}</button>
         </div>
       </section>
 
@@ -153,7 +169,7 @@ export default function RoleTaskHome({ children }) {
       <section className="roleTaskSummaryGrid" aria-label="Özet">
         <article className="roleTaskSummaryCard"><span>Şu an</span><strong>{copy.state}</strong><small>Bu bağlamdaki ana çalışma alanı</small></article>
         <article className="roleTaskSummaryCard"><span>Sorun / fırsat</span><strong>{copy.issue}</strong><small>Gerçek sinyal varsa aşağıda önem sırasıyla görünür</small></article>
-        <article className="roleTaskSummaryCard roleTaskSummaryCard--next"><span data-summary-next="true">Şimdi ne yapmalıyım?</span><strong>{copy.next}</strong><button type="button" className="btn sm" onClick={() => navigate(primary.path)}>Ana adıma git</button></article>
+        <article className="roleTaskSummaryCard roleTaskSummaryCard--next"><span data-summary-next="true">Şimdi ne yapmalıyım?</span><strong>{copy.next}</strong><button type="button" className="btn sm" onClick={openPrimaryTask}>Ana adıma git</button></article>
       </section>
 
       <OperationsCommandCenter me={me} token={token} />

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertProductExtensionsIncludes } from "./lib/productExtensionsRegistry.js";
-import { PREMIUM_SMOKE_COVERAGE_SOURCES, buildPremiumSmokeEvidenceSourceFiles, mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
+import { PREMIUM_SMOKE_COVERAGE_SOURCES, assertExplicitSmokeRuntimeTargetEnv, assertSmokeRuntimeTarget, buildPremiumSmokeEvidenceSourceFiles, mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,6 +48,18 @@ must(has(packageLock, "@playwright/test"), "package-lock keeps @playwright/test"
 
 must(has(smoke, "WEB_BASE_URL"), "smoke script reads WEB_BASE_URL");
 must(has(smoke, "API_BASE_URL"), "smoke script reads API_BASE_URL");
+const smokeEvidenceGuard = read("backend/scripts/lib/guardSmokeEvidence.js");
+must(has(smokeEvidenceGuard, "M18_SMOKE_TARGET_ID"), "smoke script requires explicit runtime target");
+must(has(smokeEvidenceGuard, "M18_SMOKE_FIXTURE_SCOPE"), "smoke script requires explicit fixture scope");
+must(has(smokeEvidenceGuard, "M18_SMOKE_FIXTURE_ID"), "smoke script requires explicit fixture identity");
+must(has(smokeEvidenceGuard, "M18_SMOKE_API_RUNTIME_ID"), "smoke script requires explicit API runtime identity");
+let missingTargetRejected = false;
+try {
+  assertExplicitSmokeRuntimeTargetEnv({ env: {} });
+} catch (error) {
+  missingTargetRejected = /M18_SMOKE_TARGET_ID/.test(String(error?.message || ""));
+}
+must(missingTargetRejected, "premium smoke fails closed when runtime target env is missing");
 must(has(smoke, "HEADLESS"), "smoke script reads HEADLESS");
 must(has(smoke, "SLOW_MO"), "smoke script reads SLOW_MO");
 must(has(smoke, "browser-smoke") && has(smoke, "UX_LIVE_PANEL_PREMIUM_SMOKE_01"), "smoke script writes browser-smoke artifact root");
@@ -168,6 +180,7 @@ mustSmokeEvidenceIdentity(
   },
   "premium smoke report identity"
 );
+assertSmokeRuntimeTarget(report, { label: "premium smoke report" });
 if (Array.isArray(report.coverageSources)) {
   for (const source of PREMIUM_SMOKE_COVERAGE_SOURCES) {
     must(report.coverageSources.includes(source), `premium smoke report keeps coverage source ${source}`);

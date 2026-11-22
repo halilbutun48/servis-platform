@@ -394,6 +394,7 @@ const phaseDefinitions = {
     nodeStep("m82-1-correctness-guard", "backend/scripts/m82_1_correctness_guard_check.js"),
     nodeStep("m82-1-acceptance-contract", "backend/scripts/m82_1_acceptance_contract_check.js"),
     nodeStep("external-cost-data-provider-freshness", "backend/scripts/external_cost_data_provider_freshness_01_check.js"),
+    nodeStep("m18-driver-fixture-lifecycle", "backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs"),
   ],
   "web-contract": [
     nodeStep("m82-2-web-contract-cache", "backend/scripts/m82_2_web_contract_cache_check.js"),

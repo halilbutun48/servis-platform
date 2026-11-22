@@ -263,7 +263,12 @@ export function buildFinancialCopilotSelection({
   const shiftId = positiveId(contextFocus?.shiftId || explicitOfferContext?.shiftId || snapshot.shiftId || scope.selectedShiftId);
   const vehicleId = positiveId(
     explicitOfferContext
-      ? explicitOfferContext.vehicleId || explicitOfferContext.shift?.vehicleId || explicitOfferContext.shift?.vehicle?.id
+      ? contextFocus?.vehicleId
+        || explicitOfferContext.vehicleId
+        || explicitOfferContext.shift?.vehicleId
+        || explicitOfferContext.shift?.vehicle?.id
+        || explicitOfferContext.shift?.roomOfferVehicleId
+        || explicitOfferContext.shift?.roomOfferVehicle?.id
       : contextFocus?.vehicleId || snapshot.vehicleId,
   );
   const selectedOfferId = independentLedgerView ? null : positiveId(contextFocus?.focusOfferId);

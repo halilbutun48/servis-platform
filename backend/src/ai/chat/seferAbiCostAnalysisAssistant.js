@@ -3731,9 +3731,21 @@ export async function buildSeferAbiCostAnalysisResponse({
     ? `Bu vardiyanın rota mesafesi eksik değil: ${formatNumber(routeDistance)} km${routeDuration !== null && routeDuration > 0 ? ` ve ${formatNumber(routeDuration, 0)} dk rota süresi` : ""}. Değer, seçili vardiyanın kaydedilmiş rota kanıtından okunuyor; 0 veya başka vardiyanın verisi kullanılmadı.`
     : "Seçili vardiya için kaydedilmiş rota mesafesi bulunamadı; 0 km göstermiyorum. Yetkili Vardiya ayrıntısından rota/kullanım kanıtı tamamlanmadan maliyet karşılaştırması kesinleştirilemez.";
   const completionEvidenceQuestion = /(?:bu bilgiyi|eksik.*(?:nereden|nasıl)|tamamla|tamamlayabilirim|(?:bunu|bu\s+(?:alanı|bilgiyi|varsayımı|tutarı)).*(?:nereden|nasıl).*(?:değiştir|degistir|tamam|bul))/iu.test(normalizeText(message));
+  const hasExplicitFinancialSelection = Boolean(
+    screenContext?.selectedEntityId
+      || screenContext?.selectedRecordId
+      || selectedContext.focusAgreementId
+      || selectedContext.focusShiftId
+      || selectedContext.selectedScenarioId
+      || selectedContext.selectedOfferId
+      || selectedContext.selectedBudgetPlanId,
+  );
+  const completionScope = hasExplicitFinancialSelection
+    ? `Seçili kayıt (${currentPlan})`
+    : `Mevcut doğrulanmış plan özeti (${currentPlan})`;
   const completionEvidenceText = missing.length
-    ? `Seçili kayıt (${currentPlan}) için tamamlanması gereken kanıtlar: ${missing.join(", ")}. Eksik alanı sıfır veya başka vardiyanın verisiyle doldurmuyorum; aynı yetkili finans/operasyon ekranındaki ilgili tamamlayıcı bağlantıdan kontrol edilmesi gerekir.`
-    : `Seçili kayıt için zorunlu maliyet ve operasyon kanıtları mevcut görünüyor. Kapsam: ${currentPlan}. Bu nedenle yeni bir finans kaydı uydurmuyorum; kaynak gider ayrıntıları ve rota/varlık bağlantıları aynı Servis Maliyeti ekranındaki kanıt satırlarından incelenebilir.`;
+    ? `${completionScope} için tamamlanması gereken kanıtlar: ${missing.join(", ")}. Eksik alanı sıfır veya başka vardiyanın verisiyle doldurmuyorum; aynı yetkili finans/operasyon ekranındaki ilgili tamamlayıcı bağlantıdan kontrol edilmesi gerekir.`
+    : `${completionScope} için zorunlu maliyet ve operasyon kanıtları mevcut görünüyor. Kapsam: ${currentPlan}. Bu nedenle yeni bir finans kaydı uydurmuyorum; kaynak gider ayrıntıları ve rota/varlık bağlantıları aynı Servis Maliyeti ekranındaki kanıt satırlarından incelenebilir.`;
   const quoteFloorMinor = finiteNumber(canonicalFinancial?.financePreview?.quoteFloor?.quoteFloorMinor);
   const commercialAmountMinor = finiteNumber(commercialProfitability?.amountMinor);
   const expectedGainMinor = quoteFloorMinor !== null && commercialAmountMinor !== null

@@ -1,14 +1,14 @@
 # SCRIPT HARNESS CONSOLIDATION 01
 
-Tarih: 2026-11-19
+Tarih: 2026-11-22
 Repo: `servis-platform`
 
 ## 1) Kısa Özet
 
-- Toplam package script entry: `511`
-- Toplam executable tracked file: `2232`
-- Combined registry row: `2743`
-- Root/backend/web/mobile package dağılımı: root `315`, backend `1618`, web `303`, mobile `201`
+- Toplam package script entry: `510`
+- Toplam executable tracked file: `2237`
+- Combined registry row: `2747`
+- Root/backend/web/mobile package dağılımı: root `314`, backend `1622`, web `304`, mobile `201`
 - Tools executable dağılımı: tools `306`
 - Docs indexed: `69`
 - Public lead milestones: `PUBLIC-LANDING-01 -> PUBLIC-LANDING-PLATFORM-FIRST-01 -> PUBLIC-LANDING-01 FINAL PROMISE CHECK -> LEAD-CAPTURE-01 -> ONBOARDING-REVIEW-01 -> ONBOARDING-REVIEW-01 FINAL AUDIT -> INVITE-BASED-MEMBERSHIP-01 -> VERIFIED-SUPPLIER-01 -> UX-MARKETPLACE-PANELS-01 -> PRODUCT-FLOW-BUTTON-AUDIT-01 -> ...`
@@ -395,11 +395,11 @@ Repo: `servis-platform`
 - REMOVE_CANDIDATE: `0`
 - REMOVED: `3`
 - ARCHIVED: `31`
-- NEEDS_REVIEW: `1733`
+- NEEDS_REVIEW: `1737`
 - Duplicate/overlap groups: `8`
 - Product coverage rows: `23`
 - SKIP gerekçesi olan entry: `61`
-- Eski sistem term eşleşmesi: `560`
+- Eski sistem term eşleşmesi: `561`
 - Browser automation harness bulundu mu: `Hayır`
 - Remove candidate bulundu mu: `Hayır`
 
@@ -416,7 +416,7 @@ Repo: `servis-platform`
 | LEGACY_COMPAT | 21 |
 | MANUAL_RELEASE_TOOL | 14 |
 | MANUAL_SMOKE | 10 |
-| NEEDS_REVIEW | 1733 |
+| NEEDS_REVIEW | 1737 |
 | REQUIRES_AUTH_SESSION | 11 |
 | REQUIRES_DEVICE | 30 |
 | REQUIRES_ENV | 7 |
@@ -481,7 +481,6 @@ Repo: `servis-platform`
 | root:check:copilotactionprep01 | package.json | root | node backend/scripts/copilot_action_prep_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-COPILOTACTIONPREP-01 |  | Owner or chain unclear |  |
 | root:check:financialoperationssurfaceandrbac01 | package.json | root | node backend/scripts/financial_operations_surface_and_rbac_01_check.js | verify-core | ACTIVE_CORE |  | FINANCIAL-OPERATIONS-SURFACE-AND-RBAC-01 |  | Breaks canonical verification chain |  |
 | root:check:roomfinancesalaryroompolicy01 | package.json | root | node backend/scripts/room_finance_salary_room_policy_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-ROOMFINANCESALARYROOMPOLICY-01 |  | Owner or chain unclear |  |
-| root:check:roomfinancialoperationstabs01 | package.json | root | node backend/scripts/room_financial_operations_tabs_regression_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-ROOMFINANCIALOPERATIONSTABS-01 |  | Owner or chain unclear |  |
 | root:check:seferpakt2026demorebuild | package.json | root | node backend/scripts/seferpakt_2026_demo_rebuild_check.mjs | review | NEEDS_REVIEW |  | ROOT-CHECK-SEFERPAKT-2026-DEMOREBUILD |  | Owner or chain unclear |  |
 | root:check:operationalcostmodel01 | package.json | root | node backend/scripts/operational_cost_model_01_check.js | verify-core | ACTIVE_CORE |  | ROOT-CHECK-OPERATIONALCOSTMODEL-01 |  | Breaks canonical verification chain |  |
 | root:check:externalcostdataproviderfreshness01 | package.json | root | node backend/scripts/external_cost_data_provider_freshness_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-EXTERNALCOSTDATAPROVIDERFRESHNESS-01 |  | Owner or chain unclear |  |
@@ -1202,6 +1201,8 @@ Repo: `servis-platform`
 | m18_holdout_replacement_v4r2_author_01_check.mjs | backend/scripts/m18_holdout_replacement_v4r2_author_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-HOLDOUT-REPLACEMENT-V-4-R-2-AUTHOR-01-CHECK |  | Owner or chain unclear |  |
 | m18_holdout_replacement_v4r2_execute_01_check.mjs | backend/scripts/m18_holdout_replacement_v4r2_execute_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-HOLDOUT-REPLACEMENT-V-4-R-2-EXECUTE-01-CHECK |  | Owner or chain unclear |  |
 | m18_holdout_surface_object_calibration_01_check.mjs | backend/scripts/m18_holdout_surface_object_calibration_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-HOLDOUT-SURFACE-OBJECT-CALIBRATION-01-CHECK |  | Owner or chain unclear |  |
+| m18_isolated_driver_fixture_runner_01.mjs | backend/scripts/m18_isolated_driver_fixture_runner_01.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-ISOLATED-DRIVER-FIXTURE-RUNNER-01 |  | Owner or chain unclear |  |
+| m18_isolated_driver_fixture_runner_01_check.mjs | backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-ISOLATED-DRIVER-FIXTURE-RUNNER-01-CHECK |  | Owner or chain unclear |  |
 | m18_lang_01_structural_01_check.mjs | backend/scripts/m18_lang_01_structural_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-LANG-01-STRUCTURAL-01-CHECK |  | Owner or chain unclear |  |
 | m18_local_model_semantic_pilot_01_check.js | backend/scripts/m18_local_model_semantic_pilot_01_check.js | backend |  | review | NEEDS_REVIEW |  | M-18-LOCAL-MODEL-SEMANTIC-PILOT-01-CHECK |  | Owner or chain unclear |  |
 | m18_local_nlu_frontier_sweep_01_check.mjs | backend/scripts/m18_local_nlu_frontier_sweep_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-LOCAL-NLU-FRONTIER-SWEEP-01-CHECK |  | Owner or chain unclear |  |
@@ -1989,7 +1990,9 @@ Repo: `servis-platform`
 | roomFinanceLedgerAssistant.test.js | backend/src/ai/roomFinanceLedgerAssistant.test.js | backend |  | review | NEEDS_REVIEW |  | ROOM-FINANCE-LEDGER-ASSISTANT-TEST |  | Owner or chain unclear |  |
 | schemas.js | backend/src/ai/schemas.js | backend |  | review | NEEDS_REVIEW |  | SCHEMAS |  | Owner or chain unclear |  |
 | service.js | backend/src/ai/service.js | backend | backend:m63check, root:check:companybudgetandservicecost01, root:check:etaosrm01, root:check:op01 | review | NEEDS_REVIEW |  | SERVICE |  | Owner or chain unclear |  |
+| service.personelCurrentService.continuation15.test.js | backend/src/ai/service.personelCurrentService.continuation15.test.js | backend |  | review | NEEDS_REVIEW |  | SERVICE-PERSONEL-CURRENT-SERVICE-CONTINUATION-15-TEST |  | Owner or chain unclear |  |
 | service.roomFinanceSelection.test.js | backend/src/ai/service.roomFinanceSelection.test.js | backend |  | review | NEEDS_REVIEW |  | SERVICE-ROOM-FINANCE-SELECTION-TEST |  | Owner or chain unclear |  |
+| service.screenContextFollowUp.continuation365.test.js | backend/src/ai/service.screenContextFollowUp.continuation365.test.js | backend |  | review | NEEDS_REVIEW |  | SERVICE-SCREEN-CONTEXT-FOLLOW-UP-CONTINUATION-365-TEST |  | Owner or chain unclear |  |
 | superAdminOnboardingSemantic.test.js | backend/src/ai/superAdminOnboardingSemantic.test.js | backend |  | review | NEEDS_REVIEW |  | SUPER-ADMIN-ONBOARDING-SEMANTIC-TEST |  | Owner or chain unclear |  |
 | tools.js | backend/src/ai/tools.js | backend | root:check:brand, root:dev:reset | review | NEEDS_REVIEW |  | TOOLS |  | Owner or chain unclear |  |
 | audit.js | backend/src/audit.js | backend | root:accept:projectgapreadiness01, root:audit:repo, root:check:ai03bparaphraseintentaudit01, root:check:ai03bsemanticvisibleaudit01, root:check:auditlogandapprovaltrace01, root:check:cop04b, root:check:onboardingreviewfinal01, root:check:onboardingreviewfinalaudit01, root:check:productflowbuttonaudit01, root:check:projectgapreadiness01, root:check:projectwideturkishterminology01, root:check:testqualityandflakeaudit01, root:check:uiactionwiringaudit01, root:check:uxallpanelsrealityaudit01, root:check:uxlivepanelsmokeaudit01, root:check:uxmobileallrolespanelaudit01, root:check:uxpanelreality02c, root:check:uxsuperadminauditpanel01, root:smoke:productflowbuttonaudit01, root:smoke:projectgapreadiness01, root:smoke:projectwideturkishterminology01, root:smoke:uxallpanelsrealityaudit01, root:smoke:uxmobileallrolespanelaudit01 | product-extensions | NEEDS_REVIEW |  | AUDIT |  | Owner or chain unclear |  |
@@ -2268,7 +2271,7 @@ Repo: `servis-platform`
 | participantReadSelects.test.js | backend/src/routes/shifts/participantReadSelects.test.js | backend |  | review | NEEDS_REVIEW |  | PARTICIPANT-READ-SELECTS-TEST |  | Owner or chain unclear |  |
 | people.js | backend/src/routes/shifts/people.js | backend |  | review | NEEDS_REVIEW |  | PEOPLE |  | Owner or chain unclear |  |
 | personelAccess.test.js | backend/src/routes/shifts/personelAccess.test.js | backend |  | review | NEEDS_REVIEW |  | PERSONEL-ACCESS-TEST |  | Owner or chain unclear |  |
-| room.js | backend/src/routes/shifts/room.js | backend | backend:m97acheck, root:check:cop04bfix01, root:check:cop04bfix05, root:check:roomfinancesalaryroompolicy01, root:check:roomfinancialoperationstabs01, root:check:roomprofitabilityandquotefloor01, root:check:roomvehicledriveruppercase01, root:check:uxpremiumcriticalfixroom01, root:check:uxroomagreements-p1, root:check:uxroomcompanyshiftsmobilecardfix01, root:check:uxroomdrivervehiclelinkdedup01, root:check:uxroomopspaneltabs01, root:check:uxroomopsrelationshippolish01, root:check:uxroompanelclarity01, root:check:uxroomshiftsdensitydedup01, root:check:uxroomshiftstabs01, root:check:uxroomvehiclestelematicsfix, root:smoke:uxroomagreements-p1, root:smoke:uxroomagreementstwo-controls | review | NEEDS_REVIEW |  | ROOM |  | Owner or chain unclear |  |
+| room.js | backend/src/routes/shifts/room.js | backend | backend:m97acheck, root:check:cop04bfix01, root:check:cop04bfix05, root:check:roomfinancesalaryroompolicy01, root:check:roomprofitabilityandquotefloor01, root:check:roomvehicledriveruppercase01, root:check:uxpremiumcriticalfixroom01, root:check:uxroomagreements-p1, root:check:uxroomcompanyshiftsmobilecardfix01, root:check:uxroomdrivervehiclelinkdedup01, root:check:uxroomopspaneltabs01, root:check:uxroomopsrelationshippolish01, root:check:uxroompanelclarity01, root:check:uxroomshiftsdensitydedup01, root:check:uxroomshiftstabs01, root:check:uxroomvehiclestelematicsfix, root:smoke:uxroomagreements-p1, root:smoke:uxroomagreementstwo-controls | review | NEEDS_REVIEW |  | ROOM |  | Owner or chain unclear |  |
 | roomReassignNotifications.js | backend/src/routes/shifts/roomReassignNotifications.js | backend |  | review | NEEDS_REVIEW |  | ROOM-REASSIGN-NOTIFICATIONS |  | Owner or chain unclear |  |
 | roomShared.js | backend/src/routes/shifts/roomShared.js | backend |  | review | NEEDS_REVIEW |  | ROOM-SHARED |  | Owner or chain unclear |  |
 | roomShared.test.js | backend/src/routes/shifts/roomShared.test.js | backend |  | review | NEEDS_REVIEW |  | ROOM-SHARED-TEST |  | Owner or chain unclear |  |
@@ -2492,6 +2495,7 @@ Repo: `servis-platform`
 | shiftsPanelOfferUtils.js | web/src/panels/company/shiftsPanelOfferUtils.js | web |  | review | NEEDS_REVIEW |  | SHIFTS-PANEL-OFFER-UTILS |  | Owner or chain unclear |  |
 | driverMapCopilotSelection.js | web/src/panels/driver/driverMapCopilotSelection.js | web |  | review | NEEDS_REVIEW |  | DRIVER-MAP-COPILOT-SELECTION |  | Owner or chain unclear |  |
 | driverMapCopilotSelection.test.js | web/src/panels/driver/driverMapCopilotSelection.test.js | web |  | review | NEEDS_REVIEW |  | DRIVER-MAP-COPILOT-SELECTION-TEST |  | Owner or chain unclear |  |
+| driverTodayMobilePresentation.test.js | web/src/panels/driver/driverTodayMobilePresentation.test.js | web |  | review | NEEDS_REVIEW |  | DRIVER-TODAY-MOBILE-PRESENTATION-TEST |  | Owner or chain unclear |  |
 | mapCopilotSelection.continuation161.test.js | web/src/panels/driver/mapCopilotSelection.continuation161.test.js | web |  | review | NEEDS_REVIEW |  | MAP-COPILOT-SELECTION-CONTINUATION-161-TEST |  | Owner or chain unclear |  |
 | pinChangeErrorMessage.js | web/src/panels/driver/pinChangeErrorMessage.js | web |  | review | NEEDS_REVIEW |  | PIN-CHANGE-ERROR-MESSAGE |  | Owner or chain unclear |  |
 | pinChangeErrorMessage.test.js | web/src/panels/driver/pinChangeErrorMessage.test.js | web |  | review | NEEDS_REVIEW |  | PIN-CHANGE-ERROR-MESSAGE-TEST |  | Owner or chain unclear |  |

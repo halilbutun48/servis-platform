@@ -1,0 +1,64 @@
+{
+  "checkpointId": "CONT18-WIDTH-COPY-20261122",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "sourceFingerprint": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+    "sourceFileCount": 2044,
+    "frontendBuildJs": "index-DtZGz__o.js f4d3b0ad578bc4e8d5babce8721e6f2575c01029d6dea329965f7259548faa67",
+    "frontendBuildCss": "index-D8mahDTX.css 1ed33dc647cc09bcb1c0c4d32eebe0a5f8749d3b37fd3aa4ddd9492299abb2fb",
+    "api": "m18-a10 at 127.0.0.1:3000; not candidate same-build"
+  },
+  "preserved": {
+    "previousParentPassWithScope": true,
+    "previousFunctionAndRouteAcceptance": "636/636 and 95/95 preserved",
+    "driverCompanyPersonelAndOtherRoleEvidence": "preserved",
+    "aiAssistedUxAcceptance": "NOT_PROVEN"
+  },
+  "targetedFindings": [
+    {
+      "id": "UX-PARENT-MOBILE-WIDTH-CHECK",
+      "status": "PASS_WITH_SCOPE",
+      "before": "390px task workspace width 286px because roleTaskHome reserved 74px on the right",
+      "after": "task workspace width 350px, no horizontal overflow, 390/390 document width",
+      "fix": "Reduced mobile roleTaskHome right padding from 74px to 10px; bottom safe area remains."
+    },
+    {
+      "id": "UX-PARENT-READONLY-COPY-CHECK",
+      "status": "PASS_WITH_SCOPE",
+      "before": "Veli • Salt okunur akış conflicted with Talep oluştur",
+      "after": "Veli • Talep girişi; Talep oluşturulur; rota doğrudan değişmez.",
+      "contract": "Authorized PERSONEL/PARENT POST creates a pickup request for APPROVED/ACTIVE shift; route application is a separate privileged flow.",
+      "currentNoService": "Talep oluştur button disabled and one visible missing-context reason; no POST issued."
+    },
+    {
+      "id": "CONT18-SCHOOL-LIVE-ETA-01",
+      "status": "NOT_PROVEN",
+      "reason": "Disposable migration/backup/change-control gates remain; no safe current-window fixture was created."
+    }
+  ],
+  "checks": {
+    "chromium390": "PASS",
+    "affectedEslint": "PASS",
+    "webBuild": "PASS",
+    "boardingChangeEntryCheck": "PASS",
+    "taskHomeCheck": "PASS",
+    "parentPersonelClarityCheck": "PASS",
+    "copilotParentContextCheck": "PASS",
+    "gitDiffCheck": "PASS",
+    "verifyFinal": "NOT_RUN_BY_SCOPE",
+    "publicSameBuild": "NOT_PROVEN_BY_SCOPE"
+  },
+  "evidenceZip": {
+    "path": "output/evidence/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT18_WIDTH_COPY_20261122.zip",
+    "sha256": "1e0929fe64e6d0148131a54c367aea8192214595e241d263c40e7d9d8b964623"
+  },
+  "flags": {
+    "FUNCTIONAL_D_LEVEL_CLOSED": true,
+    "FINANCE_ACCEPTED_WITH_SCOPE": true,
+    "FULL_D_LEVEL_CLOSED": false,
+    "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+    "M19": "NOT_STARTED"
+  },
+  "nextSmallestWork": "Approved disposable migration/backup/change-control path for a current-window SCHOOL active-service/ETA fixture, followed by existing canonical same-build readiness gates."
+}

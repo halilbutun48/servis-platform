@@ -470,6 +470,31 @@ Documentation of this gate must not turn an unexecuted visual test into PASS,
 pause B-04, reopen closed work without newer regression evidence, or grant
 commit/merge/push/cutover authority.
 
+### M18_AI_ASSISTED_UX_ACCEPTANCE — dated product-owner method change (2026-11-21)
+
+For the internal M18 usability row only, the product owner replaces mandatory
+live participant observation with ChatGPT-assisted review of real Chromium
+evidence. This is an additive method decision inside M18; it is not a new
+milestone, parallel acceptance owner, semantic engine, or external LLM/API
+integration.
+
+The historical `M18-HUMAN-UX-OBSERVATION-PACK-01` is retained and reclassified
+as future real-user research. Historical `NOT_PROVEN` evidence remains visible;
+no automatic PASS conversion is made. The AI-assisted record must keep
+execution evidence separate from ChatGPT review and must cover all eight roles,
+visible task result, timing, clicks/steps, manual input, errors/recovery,
+mobile/responsive use, navigation and Sefer Abi/selected-record context.
+
+`docs/AGENTS.md` is unchanged. Its real-browser, source/runtime provenance,
+security/KVKK, public-same-build where applicable, no-write and durable
+regression requirements remain in force. This method decision does not relax
+canonical public security, D-FIN-01, dispatch, repository exit or #19 gates.
+
+Current status is `M18_AI_ASSISTED_UX_ACCEPTANCE = NOT_PROVEN`: CONT-09's
+8/8 representative public role evidence and separate DRIVER proof are retained,
+but per-role UX metrics, full eight-role mobile coverage and independent review
+are not present in the current evidence package.
+
 The older ordering below is retained as historical compatibility context. It is not the current frontier and must not override `docs/INDEX.md`, `docs/PRIMER_SSOT.md`, or current-head evidence.
 
 ## 1) Tarihsel kapatılan resmi hatlar

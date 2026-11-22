@@ -1,0 +1,88 @@
+{
+  "checkpointId": "CONT18-TARGETED-PARENT-UX-20261122",
+  "createdAt": "2026-11-22",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "sourceFingerprint": "cbc502990047f4ff7e2d2a3470b7737118bf28bd881839c6763c60c43a2f14df",
+    "sourceFileCount": 2044,
+    "frontendRuntime": "http://127.0.0.1:5280 candidate-source Vite dev",
+    "apiRuntime": "http://127.0.0.1:3000 m18-a10; health 200/dbOk; not candidate same-build"
+  },
+  "preservedAcceptance": {
+    "functionalDLevelClosed": true,
+    "financeAcceptedWithScope": true,
+    "fullDLevelClosed": false,
+    "aiAssistedUxAcceptance": "NOT_PROVEN",
+    "routes": "636/636 functions and 95/95 routes preserved",
+    "priorParentSchoolEvidence": "preserved; no broad retest"
+  },
+  "targetedFindings": [
+    {
+      "id": "CONT18-UX-PARENT-01",
+      "status": "PASS_WITH_SCOPE",
+      "scope": "390px current-source Chromium UI",
+      "finding": "Mobile request form flex labels created excessive vertical gaps.",
+      "fix": "Added boardingChangeRequestForm mobile label layout override.",
+      "evidence": "output/evidence/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT18_TARGETED_20261122/SCREENSHOTS/parent-390-full.png"
+    },
+    {
+      "id": "CONT18-UX-PARENT-02",
+      "status": "PASS_WITH_SCOPE",
+      "scope": "390px and 1440px current-source Chromium UI",
+      "finding": "Task-home CTAs did not open and reveal the selected live workspace.",
+      "fix": "RoleTaskHome opens the PARENT live details workspace and scrolls to it before focus.",
+      "observed": "Canlı durumu aç and Ana adıma git both opened details; details top was 0 after navigation."
+    },
+    {
+      "id": "CONT18-UX-PARENT-03",
+      "status": "PASS_WITH_SCOPE",
+      "scope": "Current PARENT no-service state",
+      "finding": "Repeated no-service/context explanations reduced clarity.",
+      "fix": "Removed repeated visible footer detail and suppressed identical disabledReason when serviceContextReason already renders.",
+      "observed": "Risk copy count 1 and missing-context copy count 1 in the opened task workspace."
+    },
+    {
+      "id": "CONT18-UX-PARENT-04",
+      "status": "PASS_WITH_SCOPE",
+      "scope": "390px current-source Chromium UI",
+      "finding": "Sefer Abi mobile bubble interaction required verification.",
+      "observed": "FAB opened drawer; Yenile and Konumumu Al remained real controls; drawer closed with Kapat."
+    },
+    {
+      "id": "CONT18-SCHOOL-LIVE-ETA-01",
+      "status": "NOT_PROVEN",
+      "scope": "Active vehicle/ETA positive fixture",
+      "reason": "Disposable migration runner stopped at LIVE_MIGRATION_APPROVAL_REQUIRED and LIVE_MIGRATION_BACKUP_REQUIRED; the same change-control boundary also requires MIGRATION_CHANGE_CONTROL_ID. Existing fixture helper is canonical-demo-only. No direct SQL or canonical write was used."
+    }
+  ],
+  "checks": {
+    "webBuild": "PASS",
+    "affectedEslint": "PASS",
+    "uxParentPersonelLiveErrorClarity01": "PASS",
+    "cop04bfix08": "PASS",
+    "boardingchangerequestentry01": "PASS",
+    "rolebasedsimplenavigationandtaskhome01": "PASS",
+    "gitDiffCheck": "PASS",
+    "verifyFinal": "NOT_RUN_BY_SCOPE",
+    "independentChatGptReview": "NOT_REVIEWED"
+  },
+  "disposableRuntime": {
+    "owner": "CONT18-TARGETED-20261122",
+    "containers": ["seferpakt-m18-cont18ux-db", "seferpakt-m18-cont18ux-redis"],
+    "network": "seferpakt-m18-cont18ux-net",
+    "volume": "seferpakt-m18-cont18ux-pgdata",
+    "cleanup": "PASS; exact labeled resources removed; no general prune"
+  },
+  "evidenceZip": {
+    "path": "output/evidence/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT18_TARGETED_20261122.zip",
+    "sha256": "0b71c8f8c82d9abad9a24a6dcc19162a0abe055f754772fb7bf7fdcb97acda1c"
+  },
+  "nextSmallestWork": "Independent ChatGPT review of the sanitized targeted ZIP and, separately, an approved disposable migration/backup path for a current-window SCHOOL active vehicle/ETA fixture.",
+  "finalFlags": {
+    "FULL_D_LEVEL_CLOSED": false,
+    "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+    "REPOSITORY_EXIT_CLOSED": false,
+    "M19": "NOT_STARTED"
+  }
+}

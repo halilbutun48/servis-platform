@@ -6,6 +6,7 @@ import { gitLines } from "./guardGitScope.js";
 
 export const SMOKE_EVIDENCE_IDENTITY_VERSION = "PROVENANCE_VS_PRODUCT_INPUT_V1";
 export const SMOKE_EVIDENCE_HELPER_PATH = "backend/scripts/lib/guardSmokeEvidence.js";
+export const SMOKE_RUNTIME_TARGET_SCHEMA_VERSION = "M18-SMOKE-RUNTIME-TARGET-V1";
 
 // These files affect browser setup or the shared runtime boundary for every
 // canonical smoke suite. The list is explicit so an unlisted change fails closed.
@@ -91,6 +92,158 @@ function sha256Hex(input) {
 
 function readFileSha256(absPath) {
   return sha256Hex(fs.readFileSync(absPath));
+}
+
+function normalizeSmokeEndpoint(value, label) {
+  const raw = String(value || "").trim();
+  if (!raw) throw new Error(`FAIL smoke runtime target: ${label} is required`);
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`FAIL smoke runtime target: ${label} must be a valid URL`);
+  }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error(`FAIL smoke runtime target: ${label} must be an http(s) URL without credentials`);
+  }
+  return raw.replace(/\/$/, "");
+}
+
+function normalizeRequiredRuntimeValue(value, label) {
+  const normalized = String(value || "").trim();
+  if (!normalized) throw new Error(`FAIL smoke runtime target: ${label} is required`);
+  return normalized;
+}
+
+function safeDatabaseTarget(value) {
+  const raw = String(value || "").trim();
+  if (!raw) throw new Error("FAIL smoke runtime target: DATABASE_URL is required");
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("FAIL smoke runtime target: DATABASE_URL must be a valid PostgreSQL URL");
+  }
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol) || !parsed.pathname || parsed.pathname === "/") {
+    throw new Error("FAIL smoke runtime target: DATABASE_URL must target PostgreSQL");
+  }
+  return {
+    databaseName: decodeURIComponent(parsed.pathname.slice(1)),
+    schema: parsed.searchParams.get("schema") || "public",
+    host: parsed.hostname,
+    port: parsed.port || "5432",
+  };
+}
+
+async function readRuntimeEndpoint(url, label) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    const body = await response.text();
+    let parsed = null;
+    try {
+      parsed = body ? JSON.parse(body) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!response.ok) throw new Error(`FAIL smoke runtime target: ${label} returned HTTP ${response.status}`);
+    return {
+      url,
+      status: response.status,
+      contentType: response.headers.get("content-type") || "",
+      bodySha256: sha256Hex(body),
+      bodyBytes: Buffer.byteLength(body),
+      json: parsed,
+    };
+  } catch (error) {
+    if (String(error?.message || "").startsWith("FAIL smoke runtime target:")) throw error;
+    throw new Error(`FAIL smoke runtime target: ${label} could not be read (${error?.message || String(error)})`);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function captureSmokeRuntimeTarget({ producer, env = process.env } = {}) {
+  assertExplicitSmokeRuntimeTargetEnv({ env });
+  const producerId = normalizeRequiredRuntimeValue(producer, "producer");
+  const targetId = normalizeRequiredRuntimeValue(env.M18_SMOKE_TARGET_ID, "M18_SMOKE_TARGET_ID");
+  const fixtureScope = normalizeRequiredRuntimeValue(env.M18_SMOKE_FIXTURE_SCOPE, "M18_SMOKE_FIXTURE_SCOPE");
+  const fixtureId = normalizeRequiredRuntimeValue(env.M18_SMOKE_FIXTURE_ID, "M18_SMOKE_FIXTURE_ID");
+  const apiRuntimeId = normalizeRequiredRuntimeValue(env.M18_SMOKE_API_RUNTIME_ID, "M18_SMOKE_API_RUNTIME_ID");
+  const databaseMode = normalizeRequiredRuntimeValue(env.SEFERPAKT_DATABASE_MODE, "SEFERPAKT_DATABASE_MODE").toLowerCase();
+  if (!["canonical_demo", "isolated"].includes(databaseMode)) {
+    throw new Error("FAIL smoke runtime target: SEFERPAKT_DATABASE_MODE must be canonical_demo or isolated");
+  }
+
+  const webBaseUrl = normalizeSmokeEndpoint(env.WEB_BASE_URL, "WEB_BASE_URL");
+  const apiBaseUrl = normalizeSmokeEndpoint(env.API_BASE_URL, "API_BASE_URL");
+  const database = safeDatabaseTarget(env.DATABASE_URL);
+  const web = await readRuntimeEndpoint(`${webBaseUrl}/`, "WEB_BASE_URL");
+  const api = await readRuntimeEndpoint(`${apiBaseUrl}/health`, "API_BASE_URL/health");
+  if (api.json?.dbOk !== true) throw new Error("FAIL smoke runtime target: API health dbOk must be true");
+
+  return {
+    schemaVersion: SMOKE_RUNTIME_TARGET_SCHEMA_VERSION,
+    producer: producerId,
+    targetId,
+    fixtureScope,
+    fixtureId,
+    apiRuntimeId,
+    webBaseUrl,
+    apiBaseUrl,
+    databaseMode,
+    database,
+    web: {
+      status: web.status,
+      contentType: web.contentType,
+      bodySha256: web.bodySha256,
+      bodyBytes: web.bodyBytes,
+    },
+    api: {
+      healthUrl: api.url,
+      status: api.status,
+      contentType: api.contentType,
+      bodySha256: api.bodySha256,
+      bodyBytes: api.bodyBytes,
+      dbOk: api.json?.dbOk === true,
+      version: api.json?.version || null,
+      startedAt: api.json?.startedAt || null,
+    },
+  };
+}
+
+export function assertExplicitSmokeRuntimeTargetEnv({ env = process.env } = {}) {
+  normalizeRequiredRuntimeValue(env.M18_SMOKE_TARGET_ID, "M18_SMOKE_TARGET_ID");
+  normalizeRequiredRuntimeValue(env.M18_SMOKE_FIXTURE_SCOPE, "M18_SMOKE_FIXTURE_SCOPE");
+  normalizeRequiredRuntimeValue(env.M18_SMOKE_FIXTURE_ID, "M18_SMOKE_FIXTURE_ID");
+  normalizeRequiredRuntimeValue(env.M18_SMOKE_API_RUNTIME_ID, "M18_SMOKE_API_RUNTIME_ID");
+  const databaseMode = normalizeRequiredRuntimeValue(env.SEFERPAKT_DATABASE_MODE, "SEFERPAKT_DATABASE_MODE").toLowerCase();
+  if (!["canonical_demo", "isolated"].includes(databaseMode)) {
+    throw new Error("FAIL smoke runtime target: SEFERPAKT_DATABASE_MODE must be canonical_demo or isolated");
+  }
+  normalizeSmokeEndpoint(env.WEB_BASE_URL, "WEB_BASE_URL");
+  normalizeSmokeEndpoint(env.API_BASE_URL, "API_BASE_URL");
+  safeDatabaseTarget(env.DATABASE_URL);
+  return true;
+}
+
+export function assertSmokeRuntimeTarget(report, { label = "smoke runtime target" } = {}) {
+  const target = report?.runtimeTarget;
+  if (!target || target.schemaVersion !== SMOKE_RUNTIME_TARGET_SCHEMA_VERSION) {
+    throw new Error(`FAIL ${label}: runtimeTarget schema missing`);
+  }
+  for (const field of ["producer", "targetId", "fixtureScope", "fixtureId", "apiRuntimeId", "webBaseUrl", "apiBaseUrl", "databaseMode"]) {
+    if (!String(target[field] || "").trim()) throw new Error(`FAIL ${label}: runtimeTarget.${field} missing`);
+  }
+  if (!["canonical_demo", "isolated"].includes(target.databaseMode)) throw new Error(`FAIL ${label}: runtimeTarget database mode invalid`);
+  if (target.web?.status !== 200 || target.api?.status !== 200 || target.api?.dbOk !== true) {
+    throw new Error(`FAIL ${label}: runtime target health is not proven`);
+  }
+  if (!/^[0-9A-F]{64}$/i.test(String(target.web?.bodySha256 || "")) || !/^[0-9A-F]{64}$/i.test(String(target.api?.bodySha256 || ""))) {
+    throw new Error(`FAIL ${label}: runtime target body identity missing`);
+  }
+  return target;
 }
 
 function readGitHead(repoRoot) {

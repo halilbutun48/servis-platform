@@ -313,15 +313,15 @@ useEffect(() => {
     const routeLockedReason = !isActive && s.status !== "ACTIVE" ? "Rota, görev başladıktan sonra açılır." : "";
     return (
       <tr key={s.id}>
-        <td>#{s.id}</td>
-        <td>
+        <td data-label="ID">#{s.id}</td>
+        <td data-label="Durum">
           <span className="pill" data-status={s.status}>
             {displayStatusLabel(s.status)}
           </span>
         </td>
-        <td>{fmt(s.startAt)}</td>
-        <td>{fmt(s.endAt)}</td>
-        <td style={{ whiteSpace: "nowrap" }}>
+        <td data-label="Başlangıç">{fmt(s.startAt)}</td>
+        <td data-label="Bitiş">{fmt(s.endAt)}</td>
+        <td data-label="Aksiyon" style={{ whiteSpace: "nowrap" }}>
           {s.status === "APPROVED" ? (
             <button type="button" disabled={busyId === s.id} onClick={() => startShift(s.id)}>
               {busyId === s.id ? "..." : "Göreve Başla"}
@@ -498,7 +498,7 @@ useEffect(() => {
         <>
           <div className="card" style={{ overflowX: "auto" }}>
             <h3>Bugün Vardiyalar</h3>
-            <table className="tbl" style={{ whiteSpace: "nowrap" }}>
+            <table className="tbl driverTodayShiftTable" style={{ whiteSpace: "nowrap" }}>
               <thead>
                 <tr>
                   <th>ID</th>
@@ -522,7 +522,7 @@ useEffect(() => {
                 compact
               >
                 <div className="card" style={{ overflowX: "auto" }}>
-                  <table className="tbl" style={{ whiteSpace: "nowrap" }}>
+                  <table className="tbl driverTodayShiftTable" style={{ whiteSpace: "nowrap" }}>
                     <thead>
                       <tr>
                         <th>ID</th>

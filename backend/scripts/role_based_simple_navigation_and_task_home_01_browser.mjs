@@ -10,13 +10,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const webBase = (process.env.WEB_BASE_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
 const artifactRoot = path.join(root, "backend", "artifacts", "browser-smoke", "role-based-simple-navigation-and-task-home-01");
 const screenshotRoot = path.join(artifactRoot, "screenshots");
+const driverDemoIdentifier = String(process.env.DRIVER_DEMO_IDENTIFIER || "driver@demo.com").trim();
 const users = {
   SUPER_ADMIN: { identifier: "superadmin@demo.com", route: "/superadmin" },
   COMPANY: { identifier: "company@demo.com", route: "/company" },
   ROOM: { identifier: "room@demo.com", route: "/room" },
   SCHOOL: { identifier: "school@demo.com", route: "/school" },
   ORGANIZATION: { identifier: "organization@demo.com", route: "/organization" },
-  DRIVER: { identifier: "driver@demo.com", route: "/driver/today" },
+  DRIVER: { identifier: driverDemoIdentifier, route: "/driver/today" },
   PERSONEL: { identifier: "personel@demo.com", route: "/personel/live" },
   PARENT: { identifier: "parent@demo.com", route: "/parent/live" },
 };
@@ -193,7 +194,10 @@ async function login(page, role) {
   const identifier = page.locator('input[autocomplete="username"]');
   await identifier.waitFor({ state: "visible", timeout: 30000 });
   await identifier.fill(user.identifier);
-  const password = role === "DRIVER" ? (process.env.DRIVER_DEMO_PIN || "demo123") : "demo123";
+  const password = role === "DRIVER" ? String(process.env.DRIVER_DEMO_PIN || "").trim() : "demo123";
+  if (role === "DRIVER" && !password) {
+    throw new Error("AUTH_FIXTURE_BLOCKED: DRIVER_DEMO_PIN is not supplied by an authorized DEMO fixture");
+  }
   await page.locator('input[autocomplete="current-password"]').fill(password);
   await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
   await identifier.waitFor({ state: "hidden", timeout: 30000 });
@@ -215,7 +219,10 @@ async function checkVisibleShell(page, role) {
 async function runRole(browser, role, viewport = { width: 1440, height: 900 }, viewportName = "desktop") {
   const context = await browser.newContext({ viewport, isMobile: viewportName === "mobile", hasTouch: viewportName === "mobile", locale: "tr-TR", timezoneId: "Europe/Istanbul" });
   if (role === "DRIVER") {
-    const driver = await prisma.user.findUnique({ where: { email: users[role].identifier }, select: { role: true, deviceId: true } });
+    const identifier = users[role].identifier;
+    const driver = identifier.includes("@")
+      ? await prisma.user.findUnique({ where: { email: identifier.toLowerCase() }, select: { role: true, deviceId: true } })
+      : (await prisma.driver.findUnique({ where: { driverCode: identifier.toUpperCase() }, select: { user: { select: { role: true, deviceId: true } } } }))?.user;
     if (driver?.role === "DRIVER" && driver.deviceId) {
       await context.addInitScript((deviceId) => {
         localStorage.setItem("personel_servis_browser_device_id", deviceId);
@@ -240,6 +247,14 @@ async function runRole(browser, role, viewport = { width: 1440, height: 900 }, v
     const commandCenter = page.getByRole("region", { name: "Sorunlar ve fırsatlar" });
     record(role, "command-center", (await commandCenter.count()) === 1);
     report.commandCenterPassCount += 1;
+    if (role === "DRIVER") {
+      const consentButton = page.getByRole("button", { name: "Okudum, onaylıyorum", exact: true }).first();
+      if (await consentButton.count() && await consentButton.isVisible().catch(() => false)) {
+        await consentButton.click();
+        await page.waitForFunction(() => !document.body.innerText.includes("KVKK Onayı Gerekli"), undefined, { timeout: 20000 });
+        record(role, "kvkk-consent", true);
+      }
+    }
     const details = home.locator('details[data-details="task-workspace"]');
     const detailsWasOpen = await details.evaluate((element) => element.hasAttribute("open"));
     if (detailsWasOpen) {
@@ -345,7 +360,10 @@ export { main };
 
 if (!process.env.SEFERPAKT_EMBEDDED_SMOKE) {
   main().catch(async (error) => {
-    try { await fs.mkdir(artifactRoot, { recursive: true }); await fs.writeFile(path.join(artifactRoot, "report.json"), JSON.stringify({ ...report, failure: String(error?.stack || error), consoleErrors, pageErrors }, null, 2)); } catch { /* best effort */ }
+    // A failed run is diagnostic evidence, not a replacement for the last
+    // completed acceptance report. Keep the canonical report transactional so
+    // a stale or partial browser run cannot be mistaken for a new PASS.
+    try { await fs.mkdir(artifactRoot, { recursive: true }); await fs.writeFile(path.join(artifactRoot, "failure.json"), JSON.stringify({ ...report, failure: String(error?.stack || error), consoleErrors, pageErrors }, null, 2)); } catch { /* best effort */ }
     console.error(error?.stack || String(error));
     process.exit(1);
   });

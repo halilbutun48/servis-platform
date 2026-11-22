@@ -1,0 +1,1406 @@
+{
+  "schema": "M18-HCAL-01-HARNESS-ARCHITECTURE-CHECKPOINT-V1",
+  "recordedAt": "2026-11-21T12:11:39.6884275+03:00",
+  "scope": "M18 test-harness architecture calibration; no canonical business write, reset, reseed, migration, broad cleanup, tag or push",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "immutableBaseline": "460e5688",
+    "candidateRoot": "C:/Users/halil/AppData/Local/Temp/seferpakt-m18-ux-gate-460e5688",
+    "statusEntries": 25,
+    "mainWip": {
+      "root": "D:/servis-platform",
+      "branch": "m90d1_web_lint_inventory",
+      "head": "3af6c1ac007cacf884ccdbb0bb50858f8eed486f",
+      "statusEntries": 3161,
+      "decision": "preserved and not mutated"
+    }
+  },
+  "runtime": {
+    "isolatedApi": "http://127.0.0.1:3000",
+    "isolatedWeb": "http://127.0.0.1:5274",
+    "isolatedApiHealth": "HTTP 200 dbOk=true",
+    "isolatedDatabase": "seferpakt_clean_demo.public on port 63158",
+    "candidateApiImage": "seferpakt-m18-a10-api:room-context-fix",
+    "candidateDbImage": "postgres:16",
+    "canonicalRuntime": "preserved; not restarted or mutated",
+    "publicRuntime": {
+      "url": "https://bedroom-theology-studied-rfc.trycloudflare.com/",
+      "status": "HTTP 200",
+      "publicMainAsset": "index-BsmvJHcB.js",
+      "candidateBuiltMainAsset": "index-6Kyl351O.js",
+      "decision": "PUBLIC_BUILD_MISMATCH; public is not current candidate evidence"
+    }
+  },
+  "inventory": {
+    "backendScriptFiles": 970,
+    "backendCheckFiles": 630,
+    "browserSmokeAuditAcceptanceProbeNameCandidates": 227,
+    "fixtureSeedHarnessNameCandidates": 30,
+    "governanceRepoOwnershipVerifyClosureIdentityProvenanceNameCandidates": 53,
+    "packageScriptNameCandidates": 293,
+    "countingMethod": "current filesystem/path-name heuristics; overlapping families are not summed and are not acceptance denominators",
+    "canonicalChainSteps": 36,
+    "closureChainSteps": 14
+  },
+  "familyClassification": [
+    {
+      "family": "CRITICAL_PRODUCT_GATE",
+      "examples": ["backend/scripts/role_based_simple_navigation_and_task_home_01_browser.mjs", "backend/scripts/ux_mobile_all_roles_panel_audit_01.mjs"],
+      "decision": "retain; real browser/runtime evidence and role/security behavior"
+    },
+    {
+      "family": "FOUNDATION_GATE",
+      "examples": ["backend/scripts/package_ownership_delta_01_check.js", "backend/scripts/run_repo_check_chain.js", "backend/scripts/lib/guardSmokeEvidence.js"],
+      "decision": "retain; source, runtime identity, ownership and chain integrity"
+    },
+    {
+      "family": "EVIDENCE_PRODUCER",
+      "examples": ["backend/scripts/ux_mobile_all_roles_panel_audit_01.mjs", "backend/scripts/ux_live_panel_premium_smoke_01.mjs", "backend/scripts/ux_all_panels_reality_audit_01.mjs"],
+      "decision": "shared runtime-target contract; reports are inputs, not acceptance by filename"
+    },
+    {
+      "family": "EVIDENCE_CHECKER",
+      "examples": ["backend/scripts/ux_mobile_all_roles_panel_audit_01_check.js", "backend/scripts/ux_live_panel_premium_smoke_01_check.js", "backend/scripts/ux_all_panels_reality_audit_01_check.js", "backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs"],
+      "decision": "retain fail-closed checks; PASS- and UX-FIX are not promoted"
+    },
+    {
+      "family": "REGRESSION",
+      "examples": ["backend/scripts/global_locked_invariant_suite_01_check.js", "backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs"],
+      "decision": "retain targeted lifecycle and security negatives"
+    },
+    {
+      "family": "HISTORICAL",
+      "examples": ["backend/artifacts/browser-smoke", "docs/evidence historical snapshots"],
+      "decision": "preserve as evidence; do not use stale source identity as current PASS"
+    },
+    {
+      "family": "DUPLICATE_CANDIDATE",
+      "examples": ["overlapping filename families only"],
+      "decision": "not removed; no producer/consumer proof of safe consolidation yet"
+    }
+  ],
+  "dependencyGraph": {
+    "runtimeIdentity": "guardSmokeEvidence.js -> explicit target/fixture/API/DB/Web identity -> producer report",
+    "browserEvidence": "m18_isolated_driver_fixture_runner_01.mjs -> ROOM-authorized temporary driver -> one selected producer -> report -> corresponding checker",
+    "sharedProducers": [
+      "ux_mobile_all_roles_panel_audit_01.mjs -> ux_mobile_all_roles_panel_audit_01_check.js",
+      "ux_live_panel_premium_smoke_01.mjs -> ux_live_panel_premium_smoke_01_check.js",
+      "ux_all_panels_reality_audit_01.mjs -> ux_all_panels_reality_audit_01_check.js"
+    ],
+    "repositoryClosure": "producer/checker source + active ownership authority -> package-ownership-delta -> verify:repo -> verify:closure -> verify:final prerequisite",
+    "knownCycleRisk": "unbounded browser producer plus fixture cleanup could leave an orphan marker and force a repeated verification attempt; bounded timeout and post-delete authorized absence readback now break this lifecycle loop"
+  },
+  "calibration": {
+    "productSecurityPreserved": ["tenant/RBAC", "KVKK minimization", "authorized ROOM create/delete", "6-digit PIN policy", "loopback-only isolated API", "runtime/build identity", "idempotent absence readback", "secret omission", "PASS-/UX-FIX not promoted"],
+    "artificialStrictnessFixed": [
+      "producer process is bounded by M18_DRIVER_FIXTURE_TIMEOUT_MS (30s..600s; default 180s)",
+      "producer is not started unless the temporary DRIVER passes a read-only assigned-shift preflight",
+      "cleanup no longer trusts DELETE HTTP success alone; it performs an authorized ROOM GET and requires fixture id and marker absence",
+      "fixture creation failure also attempts supported cleanup instead of leaving a created temporary driver outside finally"
+    ],
+    "notFixedByDesign": [
+      "no assigned-shift fixture was created; existing business shifts were not mutated",
+      "all-panels checker still blocks one PASS- check-in row",
+      "public build mismatch remains not proven",
+      "D-FIN-01 local read-only acceptance is evidenced; authenticated same-build public acceptance remains NOT_PROVEN",
+      "verify:final was not promoted to PASS"
+    ],
+    "loopReduction": "No numeric 205-step reduction is claimed. The common defect is prevented from hanging indefinitely or leaving an unproven fixture marker; one bounded probe was used and its marker was confirmed absent."
+  },
+  "fixtureLifecycle": {
+    "runner": "backend/scripts/m18_isolated_driver_fixture_runner_01.mjs",
+    "sourceSha256": "871356CF43D2E0728910233D939C671F9B4E91DB18EBF75329EE21572E4F942F",
+    "checker": "backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs",
+    "checkerSha256": "76B6AC6F22D177CE2596CF27A932CCBF049911D53D192BF4529EF92F929D1084",
+    "lifecycleContract": ["isolated mode only", "loopback API only", "explicit confirmation", "supported ROOM POST /api/drivers", "temporary credential memory-only", "read-only DRIVER assigned-shift preflight", "producer finally cleanup", "supported ROOM DELETE", "authorized absence readback", "no direct SQL/Prisma write", "secrets omitted"],
+    "regression": "PASS: source contract, non-loopback fail-closed negative, and assigned-shift preflight contract",
+    "latestProbe": "ASSIGNED_SHIFT_FIXTURE_BLOCKED; assignmentState=NONE; producer not started; cleanup=PASS; authorized ROOM readback markerCount=0",
+    "assignedShiftPreflight": {
+      "status": 200,
+      "state": "NONE",
+      "assignedShiftId": null,
+      "hasValidShift": false,
+      "cleanup": "PASS",
+      "markerCountAfter": 0
+    },
+    "assignedShiftFixture": "NOT_PROVEN / BLOCKED: no reversible supported isolated shift fixture with required assignment was available without mutating existing business shifts"
+  },
+  "hcal02": {
+    "domainPath": {
+      "company": "POST /api/shifts -> REQUESTED/DRAFT",
+      "room": "ROOM offer claim/accept -> persisted room scope -> POST or PUT /api/shifts/:id/approve",
+      "driver": "GET /api/driver/shifts/today -> POST /api/shifts/:id/start (APPROVED -> ACTIVE)",
+      "checkin": "POST /api/checkin/scan requires ACTIVE shift, matching driverId, active personel credential and shift membership",
+      "audit": ["SHIFT_CREATE", "SHIFT_APPROVE/SHIFT_ASSIGN", "CHECKIN_SCAN"]
+    },
+    "isolatedAssignmentProbe": {
+      "temporaryDriverCreated": true,
+      "authorizedDriverAssignmentRead": {"status": 200, "assignmentState": "NONE", "assignedShiftId": null, "hasValidShift": false},
+      "producerStarted": false,
+      "cleanup": "PASS; supported ROOM absence readback markerCount=0",
+      "decision": "BLOCKED: existing APPROVED/ACTIVE rows are bound to protected drivers; supported product lifecycle has no reversible delete after offer claim/approval, so no business shift was created"
+    },
+    "localChromiumDfin01": {
+      "runtime": "candidate web http://127.0.0.1:5274 + API http://127.0.0.1:3000",
+      "selectedOffers": [
+        {"offerId": 24, "shiftId": 51, "company": "DemoOkul", "status": "OPEN", "vehicle": "not assigned; UI explains missing context"},
+        {"offerId": 18, "shiftId": 26, "company": "DemoCompany", "status": "OPEN", "vehicle": "34ABC126 / Driver One"}
+      ],
+      "selectionChange": "PASS: #24 -> #18 updates URL, customer, period, shift and vehicle; returning to quote tab restores #18 context",
+      "seferAbi": "PASS: selected #18 response states missing validated profitability inputs and does not invent profit; context shows DemoCompany, offer #18, shift #26 and vehicle 34ABC126",
+      "readback": "PASS: authorized ROOM API readback shows offer #24 -> shift #51 REQUESTED/no vehicle and offer #18 -> shift #26 APPROVED/vehicle 2/driver 1; operation events for shift #26 include SHIFT_APPROVE",
+      "businessWrites": false,
+      "screenshots": [
+        "output/playwright/m18-hcal-dfin-room-quote-1440.png",
+        "output/playwright/m18-hcal-dfin-room-quote-390.png",
+        "output/playwright/m18-hcal-dfin-room-quote-320.png"
+      ],
+      "public": "NOT_PROVEN: public asset mismatch"
+    }
+  },
+  "hcal04": {
+    "ownerId": "m18-hcal04-20261121122625",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "apiImage": "seferpakt-m18-hcal04-api:569fea90",
+      "apiImageId": "sha256:ba6eaf97aecaf67bb13f092921ef6877d37db377aabee33e1fcf4e22bffc60e7",
+      "apiHost": "http://127.0.0.1:65300",
+      "webLocal": "http://127.0.0.1:5275",
+      "databaseMode": "isolated",
+      "databaseHost": "127.0.0.1:53562",
+      "redisHost": "127.0.0.1:50969",
+      "migrationCount": 68
+    },
+    "resources": {
+      "dbContainer": "m18-hcal04-20261121122625-db",
+      "redisContainer": "m18-hcal04-20261121122625-redis",
+      "apiContainer": "m18-hcal04-20261121122625-api",
+      "network": "m18-hcal04-20261121122625-net",
+      "volume": "m18-hcal04-20261121122625-pgdata",
+      "loopbackOnly": true,
+      "canonicalTouched": false
+    },
+    "fixture": {
+      "status": "PASS_ISOLATED_DEMO",
+      "shiftId": 12,
+      "vehicleId": 4,
+      "driverId": 2,
+      "personelId": 27,
+      "state": "ACTIVE",
+      "assignmentReadback": "PASS: /api/driver/shifts/today returned ACTIVE shift 12 with matching driver and vehicle",
+      "flow": "COMPANY create -> ROOM approve/assign -> ROOM start -> DRIVER UI check-in",
+      "canonicalBusinessWrites": false,
+      "fixtureCleanup": "PASS: owned containers, network, volume and image removed after evidence persistence; canonical containers/volumes preserved"
+    },
+    "chromium": {
+      "local": {
+        "positive": "PASS: real Chromium login, KVKK state, first PIN change, active shift selection, QR BOARD scan and visible Tamamlandı",
+        "idempotency": "PASS: second identical QR scan visibly returned Yinelenen kayıt and DB kept one BOARD event",
+        "responsive": "PASS: 1440, 390 and 320; selected shift, counters, result and table remained visible",
+        "negative": "PASS: COMPANY token attempting DRIVER scan returned 403 without write",
+        "dbAuditReadback": "PASS: shift 12 has one BOARD/QR CheckinEvent and one CHECKIN_SCAN AuditLog; credential remains ACTIVE and used"
+      },
+      "public": {
+        "url": "https://amsterdam-gave-marking-hull.trycloudflare.com",
+        "sameBuild": "PASS: local/public asset index-C1OO--Wt.js SHA-256 8d4076f4cc44d41e7cc142949a2a3cb6bbcc7f8b1149fdb05f5024e786e89540",
+        "apiRuntime": "PASS: /health 200, dbOk true, same isolated API startedAt/runtime",
+        "room": "PASS: authenticated ROOM Chromium opened /room/shifts at 1440",
+        "driver": "PASS: authenticated DRIVER Chromium opened /driver/checkin at 390; active shift 12 and prior BOARD readback visible",
+        "businessWrites": false
+      },
+      "screenshots": [
+        "output/playwright/m18-hcal04-driver-checkin-first-1440.png",
+        "output/playwright/m18-hcal04-driver-checkin-390.png",
+        "output/playwright/m18-hcal04-driver-checkin-320.png",
+        "output/playwright/m18-hcal04-public-room-shifts-1440.png",
+        "output/playwright/m18-hcal04-public-driver-checkin-390.png"
+      ]
+    },
+    "producers": {
+      "mobile": "PASS 82/82; first run 81/82 due temporary-PIN page, rerun after real UI PIN change PASS 82/82",
+      "premium": "NOT_PASS: 78 PASS, 2 UX-FIX, 2 BLOCKER; Room/Vardiyalar seeded selection has disabled apply without visible prerequisite explanation",
+      "allPanels": "PASS 82/82; same isolated source/API/DB fixture contract"
+    },
+    "publicPreview": {
+      "previousQuickTunnel": "preserved; candidate mismatch remains historical",
+      "newQuickTunnel": "https://amsterdam-gave-marking-hull.trycloudflare.com",
+      "target": "loopback Vite production preview 127.0.0.1:5277 -> isolated API 127.0.0.1:65300",
+      "asset": "index-C1OO--Wt.js",
+      "assetSha256": "8d4076f4cc44d41e7cc142949a2a3cb6bbcc7f8b1149fdb05f5024e786e89540",
+      "canonicalTunnelChanged": false,
+      "previewTeardown": "PASS: preview process and HCAL-04 Quick Tunnel stopped after public Chromium evidence"
+    },
+    "interpretation": "Driver assignment/check-in is now proven only in a fully disposable isolated runtime. Local and separate public preview are same-build; existing canonical public tunnel remains mismatched and is not combined with this evidence. Premium producer blockers remain separate and are not promoted to PASS."
+  },
+  "reports": {
+    "mobile": "CURRENT HCAL-04 RUN PASS 82/82 after isolated real UI PIN change; prior assignmentState=NONE probe remains historical",
+    "premium": "CURRENT HCAL-04 RUN NOT_PASS: PASS 78 / UX-FIX 2 / BLOCKER 2; Room/Vardiyalar prerequisite explanation gap",
+    "allPanels": "CURRENT HCAL-04 RUN PASS 82/82; AUTH-BLOCKED 0; same isolated target contract",
+    "localDfinChromium": "PASS: ROOM offers #24/#18 selection, vehicle/customer/period context, Sefer Abi read-only answer, tab return and 1440/390/320 screenshots",
+    "publicBuildParity": "HCAL-04 SEPARATE PREVIEW PASS: index-C1OO--Wt.js local/public SHA-256 equal; existing canonical tunnel mismatch remains historical",
+    "interpretation": "No PASS- or UX-FIX was converted to PASS"
+  },
+  "checks": {
+    "fixtureRunnerSyntax": "PASS",
+    "fixtureRunnerLifecycleContract": "PASS",
+    "governanceIdentity": "PASS",
+    "packageOwnershipDelta": "PASS; 1580/1580 owned, accepted, identity-registered; unowned 0; unexplained 0; negative 10/10; positive 7/7",
+    "gitDiffCheck": "PASS",
+    "verifyRepo": "PASS 36/36 after runner preflight and manifest identity update",
+    "verifyClosure": "PASS 14/14 after runner preflight and manifest identity update",
+    "verifyFinal": "NOT_RUN / NOT_ELIGIBLE"
+  },
+  "cont05": {
+    "ownerId": "m18-cont05-20261121102430",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "databaseMode": "isolated disposable only",
+      "migrationCount": 68,
+      "apiImage": "seferpakt-m18-cont05-api:569fea90",
+      "apiHost": "http://127.0.0.1:65301",
+      "webLocal": "http://127.0.0.1:5279",
+      "publicPreview": "https://advisory-jay-reflect-underground.trycloudflare.com",
+      "localPublicRootSha256": "C2026690DF03ABEB2FC449E0C08FD9D3A45D2256D3C4DB14343B3433D2B599FD",
+      "publicHealth": "HTTP 200; isolated API health proxied by preview",
+      "canonicalTouched": false
+    },
+    "resources": {
+      "dbContainer": "m18-cont05-20261121102430-db",
+      "redisContainer": "m18-cont05-20261121102430-redis",
+      "apiContainer": "m18-cont05-20261121102430-api",
+      "network": "m18-cont05-20261121102430-net",
+      "volume": "m18-cont05-20261121102430-pgdata",
+      "loopbackOnly": true,
+      "cleanupScope": "only ownerId-prefixed resources; canonical containers, volumes and runtime preserved"
+    },
+    "premium": {
+      "before": "PASS 78 / UX-FIX 2 / BLOCKER 2",
+      "after": "PASS 82 / UX-FIX 0 / BLOCKER 0 in the authorized-driver rerun already completed before teardown; later source-identity refresh without an authorized DRIVER PIN is recorded separately as PASS 74 / AUTH-BLOCKED 8 and is not promoted.",
+      "authorizedRerunAuthBlocked": 0,
+      "sourceRefreshAuthBlocked": 8,
+      "notFound": 0,
+      "runtime": "isolated candidate production preview",
+      "productFix": "Mobile Room/Vardiyalar disabled dispatch explanation is no longer hidden; backend dispatch prerequisites were not relaxed.",
+      "producerCalibration": "Existing visible agreement/operations bridge is accepted as the supported detail surface; no product button was invented.",
+      "positiveDispatch": "NOT_PROVEN in this package: no eligible multi-vehicle pending dispatch fixture was created; disabled state remains fail-closed.",
+      "sourceRefresh": "PASS 74 / AUTH-BLOCKED 8: current disposable seed did not provide an authorized DRIVER PIN; fail-closed behavior preserved and no PIN was guessed."
+    },
+    "localDfin01": {
+      "representative": "PASS: selected isolated offer #2 retained offer/shift/customer context; Sefer Abi returned the selected offer status; four finance tabs rendered a truthful open-work selection state; no business write.",
+      "responsive": "PASS: public same-build representative ROOM offers flow at 390px had one visible offer, no horizontal overflow and visible assistant entry.",
+      "security": "PASS: COMPANY session received the protected-workspace state on ROOM finance route and exposed no ROOM offer selector.",
+      "fullDfin01": "NOT_PROVEN: this isolated seed has one visible offer and no finance-eligible open offer options; prior canonical #24/#18 local evidence is preserved and no second canonical offer was created."
+    },
+    "publicSameBuild": {
+      "assetRoot": "PASS: local/public root HTML SHA-256 matched C2026690DF03ABEB2FC449E0C08FD9D3A45D2256D3C4DB14343B3433D2B599FD",
+      "roomDesktop": "PASS: authenticated ROOM selected one visible offer and Sefer Abi answered the selected offer status in public Chromium.",
+      "finance": "PASS representative: four finance tabs visible; no eligible open offer was shown and the UI truthfully required an open work selection.",
+      "tenantNegative": "PASS: COMPANY public session did not expose ROOM finance records or selectors.",
+      "publicDfin01": "NOT_PROVEN for full two-offer/four-tab acceptance; no unsupported business write was performed.",
+      "runtime": "same isolated API/DB behind local and public preview; canonical Quick Tunnel was not used or changed"
+    },
+    "cleanup": "PASS: exact owner-prefixed API, Redis, PostgreSQL container, network, volume and API image removed; canonical runtime health remained HTTP 200 dbOk=true",
+    "verification": {
+      "packageOwnershipDelta": "PASS: 1580/1580 owned, accepted, identity and lifecycle; unowned 0; unexplained 0; negative 10/10; positive 7/7; regression 5/5",
+      "verifyRepo": "PASS: 36/36",
+      "verifyClosure": "PASS: 14/14",
+      "gitDiffCheck": "PASS",
+      "jsonIntegrity": "PASS: checkpoint and updated ownership manifests parse",
+      "candidateHead": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "canonicalTouched": false
+    }
+  },
+  "cont06": {
+    "ownerId": "m18-cont06-20261121130000",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "databaseMode": "isolated disposable only",
+      "migrationCount": 68,
+      "apiImage": "seferpakt-m18-cont06-api:569fea90",
+      "apiHost": "http://127.0.0.1:65302",
+      "webLocal": "http://127.0.0.1:5281",
+      "publicPreview": "https://entity-lightbox-transition-producer.trycloudflare.com",
+      "localPublicAsset": "index-CgzPKJ8W.js",
+      "localPublicAssetSha256": "8A3B86EF25DA165D1DCD719A5EDF1C26D97B9BD8E3BDC4ACE219578CF6BA6B2C",
+      "canonicalTouched": false
+    },
+    "resources": {
+      "dbContainer": "m18-cont06-20261121130000-db",
+      "redisContainer": "m18-cont06-20261121130000-redis",
+      "apiContainer": "m18-cont06-20261121130000-api",
+      "network": "m18-cont06-20261121130000-net",
+      "volume": "m18-cont06-20261121130000-pgdata",
+      "postgresHostPort": 53564,
+      "apiHostPort": 65302,
+      "loopbackOnly": true,
+      "cleanupScope": "only ownerId-prefixed resources; canonical runtime, DB and volumes preserved",
+      "cleanup": {
+        "status": "PASS",
+        "containersRemoved": [
+          "m18-cont06-20261121130000-db",
+          "m18-cont06-20261121130000-redis",
+          "m18-cont06-20261121130000-api",
+          "thirsty_feistel"
+        ],
+        "networkRemoved": "m18-cont06-20261121130000-net",
+        "volumeRemoved": "m18-cont06-20261121130000-pgdata",
+        "imageRemoved": "seferpakt-m18-cont06-api:569fea90",
+        "publicPreviewTunnelStopped": true,
+        "canonicalRuntimePreserved": true,
+        "verification": "No owner-scoped CONT06 container, network, volume, image or preview tunnel remains; unrelated runtimes were not pruned"
+      }
+    },
+    "fixture": {
+      "marker": "M18-CONT06-D-FIN-1795260356742",
+      "offers": [
+        {"offerId": 10, "shiftId": 13, "company": "DemoCompany", "status": "COUNTERED", "roomCounterMinor": 36000, "vehicleId": 5, "vehicle": "C06B-356961", "period": "2026-12-12"},
+        {"offerId": 9, "shiftId": 12, "company": "DemoCompany", "status": "COUNTERED", "roomCounterMinor": 29000, "vehicleId": 4, "vehicle": "C06A-356947", "period": "2026-12-05"}
+      ],
+      "auditReadback": ["SHIFT_CREATE #12", "SHIFT_OFFER_SENT #9", "ROOM_OFFER_COUNTERED #9", "SHIFT_CREATE #13", "SHIFT_OFFER_SENT #10", "ROOM_OFFER_COUNTERED #10"],
+      "canonicalFinanceDataWritten": false
+    },
+    "currentRoomFinanceSurface": {
+      "tabs": ["Genel Durum", "Giderlerim", "Servis Maliyeti", "Teklif Değerlendir"],
+      "historicalMapping": {
+        "Araç Karşılaştır": "Servis Maliyeti vehicle scenarios + Bu aracı seç",
+        "Teklif ve Kârlılık": "Teklif Değerlendir"
+      },
+      "historicalTabsRestored": false,
+      "staleContextCleared": true,
+      "selectionContextRetained": true,
+      "selectionContextFields": ["focusOfferId", "focusShiftId", "focusVehicleId", "focusPeriodStart", "focusPeriodEnd"]
+    },
+    "readOnlyPreview": {
+      "endpoint": "POST /api/room/financial-operations/cost-scenarios/preview",
+      "sourceContract": "backend/src/routes/costScenario.js uses read-only find/findMany aggregation; no create/update/delete path",
+      "responseSafety": {"readOnly": true, "previewOnly": true, "writeAction": false, "notPersisted": true, "notInvoiced": true, "notPaid": true, "notPostedToAccounting": true, "noLiveMutation": true, "noQuoteFloorChange": true, "noBudgetChange": true, "noShiftChange": true, "noVehicleAssignmentChange": true},
+      "dbCountsBeforeAfterUnchanged": ["ExternalCostReference 1/1", "RoomCostAllocationLine 14/14", "RoomCostEntry 15/15", "RoomCostSettlement 0/0", "Shift 13/13", "ShiftOffer 10/10", "Vehicle 5/5", "AuditLog preview window unchanged 53/53"]
+    },
+    "browser": {
+      "local": "PASS: two offers, #10→#9 selection replacement, vehicle C06B-356961→C06A-356947, all four tab hashes retain offer/shift/vehicle/period, Sefer Abi selected-card context, no console/page errors, no horizontal overflow at 1440/390/320",
+      "public": "PASS: same-build preview asset index-CgzPKJ8W.js SHA-256 8A3B86EF25DA165D1DCD719A5EDF1C26D97B9BD8E3BDC4ACE219578CF6BA6B2C; ROOM #10/#9 selection and C06A-356947 context visible; COMPANY cross-tenant denial; no public business write",
+      "evidence": ["output/playwright/m18-cont06-dfin/m18-cont06-dfin-vehicle-browser.json", "output/playwright/m18-cont06-dfin/m18-cont06-dfin-public-browser.json", "output/playwright/m18-cont06-dfin/room-offer-a-390.png", "output/playwright/m18-cont06-dfin/room-offer-a-320.png", "output/playwright/m18-cont06-dfin/room-offer-b-after-vehicle-1440.png", "output/playwright/m18-cont06-dfin/room-offer-b-public-1440.png"]
+    },
+    "acceptance": {
+      "D_FIN_01": "PASS_WITH_SCOPE: isolated DEMO software criterion proven across the current four tabs, two authorized offers, vehicle/context replacement, read-only cost preview, audit/readback, responsive local Chromium, same-build public preview and tenant negative",
+      "scope": "Canonical finance data was not changed; aggregate final UX/same-build and human usability rows remain independent gates",
+      "premium": "CONT-05 PASS 82/82 preserved; no DRIVER fixture re-opened"
+    },
+    "verification": {
+      "targetedWebTests": "PASS 47/47",
+      "costModelCheck": "PASS 199/199",
+      "seferAbiCostCheck": "PASS",
+      "globalWriteFreeze": "PASS 5/5",
+      "packageOwnershipDelta": "PASS 1580/1580; unowned 0; unexplained 0; negative 10/10; positive 7/7; evidence matrix 30/30",
+      "verifyClosure": "PASS 14/14",
+      "verifyRepo": "PASS 36/36 after exact source and SSOT identity reconciliation",
+      "gitDiffCheck": "PASS",
+      "canonicalTouched": false
+    }
+  },
+  "cont07": {
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "canonicalTouched": false,
+      "mainWipTouched": false
+    },
+    "scope": "CONT-07 targeted final-gate reconciliation; no general finance, DRIVER or harness rediscovery",
+    "aliasReconciliation": {
+      "alias": "root:check:roomfinancialoperationstabs01",
+      "before": "package.json pointed to backend/scripts/room_financial_operations_tabs_regression_01_check.js; the target was absent and no real caller existed",
+      "provenance": "The alias was present in four canonical-source-recovery commits (6aa15114, 0f347aa6, 67c2586b, 5745a5d1) while the target path has no Git history; the remaining pre18LifecycleClassification reference is historical classification only",
+      "decision": "REMOVE_STALE_ALIAS_AND_ARCHIVE",
+      "after": "package.json no longer exposes the missing alias; the harness registry records the row as ARCHIVED with no current owner",
+      "activeCounterparts": [
+        "check:financialoperationssurfaceandrbac01",
+        "check:roomprofitabilityandquotefloor01",
+        "CONT-06 D-FIN-01 evidence in this checkpoint"
+      ],
+      "duplicateCheckerCreated": false,
+      "historicalReferencesRewritten": false
+    },
+    "gateMatrix": {
+      "canonicalGateId": "M18_FRONTEND_BRAND_UX_FINAL_GATE",
+      "note": "SSOT defines one canonical final-gate ID and seven named area rows; it does not define seven separate IDs. D-FIN-01 is the underlying role-specific criterion.",
+      "brandSourceAndVisibility": {
+        "status": "PASS_WITH_SCOPE",
+        "openEvidence": "current public parity is governed by Same-build safety; no new brand claim promoted"
+      },
+      "eightRoleUx": {
+        "status": "PASS_WITH_SCOPE",
+        "openEvidence": "global human-observed usability and public eight-role coverage remain separate"
+      },
+      "sharedSurfaces": {
+        "status": "PASS_WITH_SCOPE",
+        "openEvidence": "current local/shared-surface proof is preserved; global public parity remains separate"
+      },
+      "roleSpecificFlows": {
+        "status": "NOT_PROVEN",
+        "dFin01": "PASS_WITH_SCOPE under CONT-06 current four-tab mapping",
+        "openEvidence": [
+          "complete public tenant/RBAC-negative and audit-readback slice for the aggregate role-flow gate",
+          "CONT-05 independent positive multi-vehicle dispatch acceptance remains NOT_PROVEN; no invalid seed or backend prerequisite was bypassed"
+        ]
+      },
+      "seferAbi": {
+        "status": "PASS_WITH_SCOPE",
+        "openEvidence": "accepted targeted/local/public representative evidence remains scoped; no new Sefer Abi regression was introduced"
+      },
+      "measuredUsability": {
+        "status": "NOT_PROVEN",
+        "openEvidence": "no independent human participant dataset for five-second comprehension, task duration, steps, errors and recovery"
+      },
+      "sameBuildSafety": {
+        "status": "NOT_PROVEN",
+        "openEvidence": "CONT-06 same-build public finance preview is scoped; a complete current public eight-role security-negative matrix is not proven"
+      }
+    },
+    "humanUsabilityProtocol": {
+      "status": "NOT_PROVEN",
+      "requiredObservation": [
+        "one representative task per critical role/surface",
+        "first-five-second comprehension",
+        "completion duration and click/step count",
+        "manual-entry count",
+        "error and recovery path",
+        "participant hesitation/help points"
+      ],
+      "automationSubstitutionAllowed": false
+    },
+    "verification": {
+      "checkFinancialOperationsSurfaceAndRbac": "PASS 789/789 guard cases",
+      "checkRoomProfitabilityAndQuoteFloor": "PASS 826/826 guard cases",
+      "packageOwnershipDelta": "PASS 1580/1580; unowned 0; unexplained 0; negative 10/10; positive 7/7; evidence matrix 30/30",
+      "globalLockedInvariantSuite": "PASS",
+      "verifyRepo": "PASS 36/36",
+      "verifyClosure": "PASS 14/14",
+      "gitDiffCheck": "PASS",
+      "verifyFinal": "NOT_RUN: aggregate human/public final-gate prerequisites remain NOT_PROVEN"
+    },
+    "sourceChanges": [
+      "package.json: removed stale missing-checker alias",
+      "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md: archived stale alias and removed its route dependency reference",
+      "backend/scripts/lib/m18CopilotUiElementAnchorOwnershipManifest.json: current hashes reconciled for the two changed owned files"
+    ],
+    "flags": {
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "M19": "NOT_STARTED"
+    },
+    "nextFrontier": "Obtain the missing real human-usability observation and the bounded public role/security evidence required by the SSOT; keep CONT-06 D-FIN-01 PASS_WITH_SCOPE and CONT-05 multi-vehicle dispatch NOT_PROVEN boundaries unchanged. Do not run final tag/push or start #19."
+  },
+  "cont08": {
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "mainWipTouched": false,
+      "canonicalDataTouched": false
+    },
+    "scope": "Bounded same-build public role/security evidence and isolated positive multi-vehicle dispatch; no finance, DRIVER re-discovery or broad harness scan",
+    "runtime": {
+      "publicOrigin": "https://curriculum-adjacent-chef-led.trycloudflare.com",
+      "frontend": "candidate Vite source runtime on 5277",
+      "apiImage": "seferpakt-m18-cont08-api:569fea90",
+      "apiPort": 5301,
+      "apiHealth": "PASS: dbOk true, edgeSecurity enabled",
+      "buildParity": "SAME_SOURCE_CANDIDATE_PREVIEW: API image is built from HEAD; Vite preview uses the same candidate working source. Production asset SHA parity was not asserted.",
+      "canonicalPublicDecision": "NOT_PROVEN: canonical Quick Tunnel was not replaced and aggregate public acceptance requires the missing DRIVER authenticated path"
+    },
+    "publicRoleSecurity": {
+      "positiveUiLoginAndRoute": "PASS 7/7",
+      "roles": ["SUPER_ADMIN", "ROOM", "COMPANY", "SCHOOL", "ORGANIZATION", "PERSONEL", "PARENT"],
+      "negativeIsolation": "PASS 7/7: role-inappropriate API read returned 403",
+      "pageErrors": "PASS 7/7: none",
+      "consoleErrors": "EXPECTED 7/7: one deliberate negative-request 403 per role; no unexplained UI/runtime error",
+      "driver": "AUTH_FIXTURE_BLOCKED / NOT_PROVEN: same-build public isolated runtime was reached; ROOM login was 200 and supported device reset was 200 with one session revoked, but the existing DRIVER #8 row exposed no usable PIN-generation control in this fixture, so no authorized PIN was issued. Deliberate invalid PIN returned 401; attempted credential login returned 400; no PIN guessing or security bypass.",
+      "driverAttempt": {
+        "public": "https://depend-rabbit-controlled-transmission.trycloudflare.com",
+        "apiImage": "seferpakt-m18-cont08-api:569fea90",
+        "dbScope": "m18-a10 isolated runtime",
+        "roomLogin": 200,
+        "pinGenerationControl": "NOT_AVAILABLE_ON_EXISTING_DRIVER_8_ROW",
+        "deviceReset": { "status": 200, "revokedSessions": 1, "sessionVersionBumped": true },
+        "wrongPin": 401,
+        "authorizedDriverLogin": 400,
+        "audit": "not read back in this attempt because no authorized admin session was established after the fixture remained without issued credentials",
+        "evidence": "output/playwright/m18-cont08-public/driver-samebuild-390.png"
+      },
+      "evidence": [
+        "output/playwright/m18-cont08-public/samebuild-public-role-security.json",
+        "output/playwright/m18-cont08-public/samebuild-super_admin-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-room-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-company-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-school-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-organization-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-personel-1440.png",
+        "output/playwright/m18-cont08-public/samebuild-parent-1440.png"
+      ]
+    },
+    "dispatch": {
+      "runtime": "seferpakt-m18-cont08-dispatch-* disposable clone; API image seferpakt-m18-cont08-api:569fea90",
+      "fixture": "COMPANY-created Shift #71 with 60 passengers, two stops and two preview suggestions",
+      "ui": "PASS: ROOM mobile Chromium at 390px displayed Shift #71 and enabled the supported 'Önizlemeyi Uygula: Böl & Onayla' action after the details disclosure; upper 'Kabul Et' stayed disabled until vehicle selection, as required",
+      "positive": "PASS: supported ROOM dispatch produced root Shift #71 SPLIT and child Shifts #72/#73 APPROVED",
+      "assignments": "PASS: #72 vehicle 3 / driver 1 / 50 pax; #73 vehicle 2 / driver 12 / 10 pax",
+      "crossRoleReadback": "PASS: authorized COMPANY read returned the same root/child state",
+      "audit": "PASS: exactly one SHIFT_AUTO_SPLIT_APPROVE for Shift #71, actorRole ROOM",
+      "tenantNegative": "PASS: COMPANY dispatch-preview read returned 403",
+      "idempotency": "PASS: authorized subsequent dispatch-preview returned 409 Shift already split",
+      "canonicalDecision": "NOT_PROVEN: this is valid isolated disposable DEMO evidence; canonical business data was not changed",
+      "evidence": ["output/playwright/m18-cont08-dispatch/dispatch-readback.json", "output/playwright/m18-cont08-public/cont08-dispatch-room-390.png"]
+    },
+    "gateImpact": {
+      "roleSpecificFlows": "NOT_PROVEN remains: CONT-05 multi-vehicle positive is now proven only in isolated DEMO; canonical/public aggregate role-flow proof and DRIVER current public path remain open",
+      "sameBuildSafety": "NOT_PROVEN remains: 7/8 current public role/security paths proven; DRIVER is AUTH_BLOCKED and production asset SHA parity was not asserted",
+      "measuredUsability": "NOT_PROVEN remains: no human participant observation",
+      "brand": "PASS_WITH_SCOPE preserved",
+      "eightRoleUx": "PASS_WITH_SCOPE preserved",
+      "sharedSurfaces": "PASS_WITH_SCOPE preserved",
+      "seferAbi": "PASS_WITH_SCOPE preserved",
+      "dFin01": "PASS_WITH_SCOPE preserved"
+    },
+    "verification": {
+      "packageOwnershipDelta": "PASS 1580/1580 preserved",
+      "verifyRepo": "PASS 36/36 preserved",
+      "verifyClosure": "PASS 14/14 preserved",
+      "verifyFinal": "NOT_RUN: measured usability and complete public eight-role/security prerequisites remain NOT_PROVEN",
+      "gitDiffCheck": "PASS after exact CONT-08 temporary script/runtime cleanup"
+    },
+    "cleanup": {
+      "ownedContainers": ["seferpakt-m18-cont08-dispatch-api", "seferpakt-m18-cont08-dispatch-db", "seferpakt-m18-cont08-dispatch-redis"],
+      "ownedVolume": "m18-cont08-dispatch-dbdata-20261121",
+      "publicPreviewApi": "seferpakt-m18-cont08-public-api",
+      "status": "PASS: owned containers, database volume, dump and temporary preview scripts stopped/removed; second public DRIVER preview API also stopped/removed; canonical and m18-a10 runtimes preserved"
+    },
+    "humanUsabilityProtocol": {
+      "status": "NOT_PROVEN",
+      "tasks": ["one critical task per role", "first-five-second comprehension", "duration and steps", "manual entry", "error/recovery", "hesitation/help points"],
+      "automationIsNotHumanObservation": true
+    },
+    "nextFrontier": "Retain the isolated dispatch evidence, remove only CONT-08-owned disposable resources and temporary files, then keep the smallest open blockers: current authorized DRIVER public path, production asset/runtime parity if required by SSOT, and real human usability observation. Do not run final tag/push or start #19."
+  },
+  "cont09": {
+    "recordedAt": "2026-11-21T19:28:27.5365691+03:00",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "mainWipTouched": false,
+      "canonicalDataTouched": false,
+      "workingTree": "Protected/pre-existing WIP remains dirty; CONT-09 temporary sources and preview configuration were removed."
+    },
+    "scope": "Supported isolated DRIVER assignment/check-in, production asset parity, and public eight-role representative tasks.",
+    "disposableRuntime": {
+      "status": "PASS_CLEANED",
+      "network": "seferpakt-m18-cont09-net",
+      "volume": "seferpakt-m18-cont09-dbdata",
+      "containers": [
+        "seferpakt-m18-cont09-db",
+        "seferpakt-m18-cont09-redis",
+        "seferpakt-m18-cont09-api"
+      ],
+      "apiImage": "seferpakt-m18-cont09-api:569fea90-wt",
+      "apiImageDigest": "sha256:f7ddff416a56329c8446bc00119118e37f304322c67f6418aeaa4dacffaf399c",
+      "cleanup": "PASS: exact CONT-09 containers, network, volume, image, temporary scope, preview and tunnel were removed; canonical and m18-a10 runtimes were preserved."
+    },
+    "driver": {
+      "supportedFlow": "ROOM POST /api/drivers -> supported vehicle creation/bind -> COMPANY POST /api/shifts -> ROOM PUT /api/shifts/:id/approve -> DRIVER UI first-login KVKK/PIN change -> DRIVER UI Göreve Başla.",
+      "local": "PASS: authorized login 200, supported UI PIN change 200, wrong PIN 401, different device 403, active shift readback, 1440/390 Chromium, and no console/page/5xx errors.",
+      "public": "PASS: the same production-preview flow completed for a separate disposable DRIVER fixture; public login, UI PIN change, wrong PIN 401, different device 403, active shift readback, 1440/390 Chromium, and no console/page/5xx errors.",
+      "artifacts": [
+        "output/playwright/m18-cont09-local-final/driver-local-result.json",
+        "output/playwright/m18-cont09-public-driver/driver-public-result.json"
+      ],
+      "secrets": "PINs, tokens and session secrets were omitted from artifacts and reports."
+    },
+    "productionParity": {
+      "preview": "https://catalogue-restructuring-round-prepared.trycloudflare.com",
+      "frontend": {
+        "mainAsset": "index-CgzPKJ8W.js",
+        "mainAssetSha256": "8A3B86EF25DA165D1DCD719A5EDF1C26D97B9BD8E3BDC4ACE219578CF6BA6B2C",
+        "cssAsset": "index-DvBdggje.css",
+        "cssAssetSha256": "E21009227E5DF0800F6A34C5A4E0F449E4C1D78AEC483BF66A8AF7609543E83D",
+        "localPublicShaEqual": true
+      },
+      "api": {
+        "buildId": "cont09-wt-569fea90",
+        "imageDigest": "sha256:f7ddff416a56329c8446bc00119118e37f304322c67f6418aeaa4dacffaf399c",
+        "health": "local/public HTTP 200 with dbOk=true",
+        "sameApiStartedAt": "2026-11-21T16:04:35.187Z",
+        "traffic": "Public preview forwarded /health and authenticated /api traffic to the isolated API."
+      },
+      "canonicalQuickTunnel": "Untouched; this is isolated same-build preview evidence and is not canonical public-runtime parity."
+    },
+    "publicRoles": {
+      "positive": "PASS 8/8 when the public DRIVER result is combined with the 7-role public result: real UI login, role route/task readiness, and Sefer Abi drawer visibility.",
+      "security": "PASS for 7/7 role-inappropriate public API reads returning 403, plus DRIVER wrong-PIN 401 and different-device 403.",
+      "errors": "PASS: no page errors or unexplained console/runtime errors in the recorded public runs; deliberate security 403 and expected PERSONEL ETA 404 were classified separately.",
+      "artifacts": [
+        "output/playwright/m18-cont09-public-roles-final-03/roles-result.json",
+        "output/playwright/m18-cont09-public-driver/driver-public-result.json"
+      ]
+    },
+    "dispatch": {
+      "cont08": "PRESERVED_VALID_ISOLATED_EVIDENCE: Shift #71 SPLIT -> #72/#73 APPROVED, vehicle3/driver1 and vehicle2/driver12 assignments, COMPANY readback, one SHIFT_AUTO_SPLIT_APPROVE audit, tenant 403, and duplicate 409.",
+      "canonical": "NOT_PROVEN: the dispatch proof is disposable isolated DEMO evidence; canonical business data was not changed."
+    },
+    "verification": {
+      "gitDiffCheck": "PASS",
+      "packageOwnershipDelta": "PASS 1580/1580; unowned 0; unexplained 0; negative 10/10; positive 7/7.",
+      "verifyRepo": "PASS 36/36",
+      "verifyClosure": "PASS 14/14",
+      "verifyFinal": "NOT_RUN: human usability remains NOT_PROVEN and canonical public aggregate requirements remain distinct from isolated preview evidence."
+    },
+    "humanUsability": {
+      "status": "NOT_PROVEN",
+      "reason": "No real participant observation was performed; automated Chromium is not human observation."
+    },
+    "flags": {
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "nextFrontier": "Real human usability observation and any SSOT-required canonical public aggregate evidence; keep isolated dispatch and DRIVER evidence scoped, and do not final tag/push or start #19."
+  },
+  "cont10": {
+    "recordedAt": "2026-11-21T19:33:33.6457897+03:00",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "mainWipTouched": false,
+      "canonicalDataTouched": false,
+      "workingTree": "Existing protected WIP remains dirty; CONT-10 adds only this reconciliation checkpoint."
+    },
+    "canonicalPublicAcceptance": {
+      "decision": "CANONICAL_RUNTIME_REQUIRED_NOT_SATISFIED",
+      "isolatedPreviewDecision": "SUFFICIENT_FOR_ISOLATED_PUBLIC_EVIDENCE_ONLY",
+      "sourceBasis": [
+        "docs/MILESTONE_REGISTRY_V1.md:67-71 requires PUBLIC_REQUIRED, same-build public/tunnel identity, real browser/device proof and role/tenant negatives.",
+        "docs/MILESTONE_REGISTRY_V1.md:435-442 requires current same-build source/runtime visibility, all eight roles, responsive Chromium and measured task evidence.",
+        "docs/CHECKLIST_SSOT.md:102-109 explicitly keeps Same-build safety NOT_PROVEN when the current public eight-role security-negative matrix is incomplete.",
+        "docs/AGENTS.md canonical DEMO policy requires normal public same-build paths to resolve through the verified seferpakt-clean-demo runtime; isolated proof environments cannot upgrade canonical/public acceptance."
+      ],
+      "cont09Covered": "Same-build isolated preview asset/API parity, 8/8 representative public positive tasks and scoped security negatives.",
+      "notCovered": "The preview used an isolated disposable DB/API, not the canonical seferpakt_clean_demo public presentation; therefore it cannot close the canonical aggregate gate.",
+      "blockerId": "M18_CANONICAL_PUBLIC_RUNTIME_AGGREGATE_NOT_PROVEN"
+    },
+    "dispatchReconciliation": {
+      "decision": "ISOLATED_DOMAIN_FLOW_PASS_CANONICAL_GATE_NOT_PROVEN",
+      "evidence": "CONT-08 Shift #71 SPLIT -> #72/#73 APPROVED with distinct vehicles/drivers, ROOM Chromium, COMPANY readback, one audit, tenant 403 and duplicate 409.",
+      "canonicalRequirement": "The source contract does not authorize a canonical business write merely to copy isolated evidence. The remaining gap is canonical-runtime/public aggregate proof required by the gate, not an unproven dispatch rule.",
+      "safeDisposition": "Keep the isolated result scoped; do not write or mutate canonical business data without a separately authorized, minimum, idempotent fixture plan.",
+      "blockerId": "M18_ROLE_FLOW_CANONICAL_DISPATCH_SCOPE_NOT_PROVEN"
+    },
+    "humanUsabilityObservationPack": {
+      "packId": "M18-HUMAN-UX-OBSERVATION-PACK-01",
+      "status": "READY_FOR_REAL_PARTICIPANT_OBSERVATION_NOT_PROVEN",
+      "purpose": "Measure real user comprehension and task recovery; automated Chromium evidence is supporting evidence and is not substituted for observation.",
+      "sharedRules": [
+        "Use only verified DEMO/test accounts and sanitized DEMO records through the normal UI.",
+        "Do not record passwords, PINs, tokens, raw addresses, private identifiers or real customer data.",
+        "Participant observations and facilitator notes are stored separately; participant identity is pseudonymized.",
+        "No business write, approval, dispatch, payment or accounting mutation is performed unless the existing acceptance contract explicitly permits a safe DEMO action; read-only tasks are preferred.",
+        "The facilitator may explain safety or access boundaries but must not lead the task or silently correct the participant's path."
+      ],
+      "tasks": [
+        {"role":"SUPER_ADMIN","route":"/superadmin/operations","task":"Yetkili operasyon kaydını bul, durumunu söyle ve ilgili yönetim ekranına geç."},
+        {"role":"ROOM","route":"/room/offers","task":"Yetkili teklifi seç, bağlı vardiya/araç bağlamını bul ve bir sonraki güvenli adımı söyle."},
+        {"role":"COMPANY","route":"/company/operations","task":"Kendi vardiyasını bul, durumunu açıkla ve eksik bir önkoşul varsa nereden tamamlanacağını göster."},
+        {"role":"SCHOOL","route":"/school/parents","task":"Yetkili öğrenci/veli servis kaydını bul ve görünen hizmet durumunu açıkla."},
+        {"role":"ORGANIZATION","route":"/organization/plans","task":"Kendi planını bul, bağlı operasyon durumunu ve sonraki güvenli adımı söyle."},
+        {"role":"DRIVER","route":"/driver/today","task":"Atanmış bugünkü görevi bul ve desteklenen görev başlatma adımını göster."},
+        {"role":"PERSONEL","route":"/personel/my","task":"Kendine ait bugünkü servis bilgisini bul ve durumunu açıkla."},
+        {"role":"PARENT","route":"/parent/live","task":"Yetkili çocuğun servis kaydını bul ve görünen servis durumunu açıkla."}
+      ],
+      "observationForm": {
+        "participantRecord": ["pseudonymousId","role","priorProductFamiliarity","consentRecorded","taskStart","taskEnd"],
+        "observerRecord": ["firstFiveSecondUnderstanding","successOrFailure","duration","clickAndStepCount","manualEntryNeeded","errors","recoveryPath","helpRequested","verbatimParticipantObservation","facilitatorIntervention"],
+        "perTaskOutcome": "Record PASS, FAIL or NOT_PROVEN only after the visible task result is checked against the authorized DEMO record and role boundary; do not derive human acceptance from automation."
+      },
+      "acceptanceBoundary": "No participant data or product usability result exists yet; the gate remains NOT_PROVEN until the observation records are completed and independently reviewed."
+    },
+    "sevenGateReconciliation": {
+      "brandAndVisualIntegrity": "PASS_WITH_SCOPE preserved; CONT-09 public preview supports source/runtime visibility but does not alter the canonical public requirement.",
+      "eightRoleUx": "PASS_WITH_SCOPE preserved; CONT-09 adds 8/8 isolated public representative positive tasks and scoped negatives, not human usability.",
+      "sharedSurfaces": "PASS_WITH_SCOPE preserved; no new evidence needed in this reconciliation.",
+      "roleSpecificFlows": "NOT_PROVEN remains only for the canonical/public aggregate scope and CONT-08 dispatch canonical binding; isolated product-flow evidence is preserved.",
+      "seferAbi": "PASS_WITH_SCOPE preserved; CONT-09 public drawer/task visibility is supporting evidence, not a new full semantic run.",
+      "measuredUsability": "NOT_PROVEN; M18-HUMAN-UX-OBSERVATION-PACK-01 is prepared, no participant observations exist.",
+      "sameBuildPublicSafety": "NOT_PROVEN for canonical aggregate; isolated preview parity and public representative evidence are PASS in their stated scope."
+    },
+    "verificationPrerequisites": {
+      "verifyFinal": "Blocked/not run until canonical public aggregate evidence and human observation are available; do not use verify:final to close either product gate.",
+      "repositoryExit": "Existing package ownership, verify:repo and verify:closure PASS are preserved; final Git delivery remains downstream of product/SSOT closure and is not performed here.",
+      "requiredOrder": ["canonical public runtime/source/API/DB identity proof", "targeted canonical public role/security/dispatch evidence", "real participant usability observation and review", "affected regressions and closure gates", "final repository/Git delivery"],
+      "sourceChanges": "None beyond this checkpoint; no broad regression rerun was required."
+    },
+    "flags": {
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "blockers": [
+      "M18_CANONICAL_PUBLIC_RUNTIME_AGGREGATE_NOT_PROVEN",
+      "M18_ROLE_FLOW_CANONICAL_DISPATCH_SCOPE_NOT_PROVEN",
+      "M18_HUMAN_USABILITY_OBSERVATION_NOT_PROVEN"
+    ],
+    "nextFrontier": "Obtain the smallest authorized canonical public same-build proof and conduct the prepared eight-role human observation; preserve isolated evidence and do not deploy, mutate canonical data, final-tag/push or start #19."
+  },
+  "cont11": {
+    "recordedAt": "2026-11-21T19:45:00+03:00",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "workingTree": "Dirty with protected/pre-existing WIP; candidate production images were not present after CONT-09 cleanup.",
+      "mainWipTouched": false,
+      "canonicalRuntimeTouched": false
+    },
+    "decision": "NO-GO",
+    "decisionReason": "A safe cutover cannot be executed or accepted until an immutable candidate API/frontend image pair and a resolvable canonical public tunnel target are established. No deploy, tunnel change, migration or business write was performed.",
+    "canonicalPreflight": {
+      "api": {
+        "container": "seferpakt-api",
+        "image": "seferpakt-clean-demo-api:cont365-recovery-20261119",
+        "imageId": "sha256:b6ff1c6bb1bfbf145784e5a567f062230488687cd9d954c2c180e3f6f5b22439",
+        "health": "HTTP 200, dbOk=true, edgeSecurity enabled",
+        "databaseMode": "canonical_demo"
+      },
+      "frontend": {
+        "container": "seferpakt-frontend",
+        "image": "seferpakt-clean-demo-frontend:cont365-recovery-20261119-r5",
+        "imageId": "sha256:04bbf113376347eda836bb8ab957b3bd9eb5df6a9cae5ee5c8087d1a75964116",
+        "health": "HTTP 200",
+        "servedMainAsset": "index-BsmvJHcB.js",
+        "servedAdditionalAssets": ["vendor-map-D_0PFJY1.js","vendor-ws-Ba-X_5Ya.js"]
+      },
+      "candidateEvidence": {
+        "sourceHead": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+        "previousCont09ApiBuild": "cont09-wt-569fea90",
+        "previousCont09ApiImageDigest": "sha256:f7ddff416a56329c8446bc00119118e37f304322c67f6418aeaa4dacffaf399c",
+        "previousCont09FrontendMainAsset": "index-CgzPKJ8W.js",
+        "candidateImageAvailabilityNow": "NOT_AVAILABLE_AFTER_DISPOSABLE_CLEANUP",
+        "canonicalCandidateAssetParity": "FAIL_NOT_EQUAL_BY_FINGERPRINT"
+      },
+      "database": {
+        "identity": "seferpakt_clean_demo.public",
+        "databaseRole": "seferpakt_clean_app_20261107",
+        "migrationCount": 68,
+        "latestMigration": "20261115110000_guided_batch_idempotency_v1",
+        "volume": "seferpakt_clean_demo_pgdata",
+        "schemaCompatibility": "PASS for current canonical image/schema; no candidate migration or schema diff was found or applied",
+        "dataWrite": "NONE"
+      },
+      "previousImages": "Current canonical API/frontend images are locally present and can serve as rollback references; deployment script records previous images before replacement.",
+      "backupRestore": "Existing M18 closure backup/restore/rollback evidence remains PASS; no new backup or restore was performed in this read-only preflight."
+    },
+    "publicTunnel": {
+      "processes": [
+        {"pid":65056,"target":"http://127.0.0.1:5273","hostname":"NOT_RECOVERED"},
+        {"pid":55004,"target":"http://127.0.0.1:5278","hostname":"NOT_RECOVERED"},
+        {"pid":11112,"target":"http://127.0.0.1:5276","hostname":"NOT_RECOVERED"}
+      ],
+      "knownHistoricalHostnames": "Previously recorded hostnames were DNS-unresolvable during this preflight; no current public hostname was asserted.",
+      "decision": "NOT_PROVEN",
+      "reason": "A running cloudflared process with a local target is not sufficient to prove which public hostname serves the canonical candidate."
+    },
+    "deploymentMechanism": {
+      "script": "tools/deploy_clean_demo.ps1",
+      "compose": "infra/docker-compose.clean-demo.yml",
+      "stableServices": ["seferpakt-api","seferpakt-frontend"],
+      "lifecycle": "canonical-compose-v1",
+      "rollback": "The script captures previous stable API/frontend image references, requires image existence, health checks local/public endpoints and refuses unsafe stable-container takeover.",
+      "applied": false
+    },
+    "canonicalDispatchSafety": {
+      "isolatedEvidence": "CONT-08 multi-vehicle dispatch PASS remains valid in its disposable scope.",
+      "canonicalFixture": "NOT_READY_FOR_WRITE: no current canonical record with a separately proven supported cleanup/rollback path was selected.",
+      "requiredBeforeExecution": ["verified canonical DEMO target", "minimum idempotent supported UI/API fixture path", "audit expectation", "readback and duplicate protection", "safe rollback/retention decision", "explicit authorization for canonical DEMO business write"],
+      "actionTaken": "NONE; no SQL state creation, direct status mutation or delete was attempted."
+    },
+    "humanUsability": {
+      "packId": "M18-HUMAN-UX-OBSERVATION-PACK-01",
+      "status": "READY_NOT_EXECUTED",
+      "accessRequirements": ["pseudonymous participant IDs", "role-scoped DEMO accounts", "sanitized logical fixtures", "consent and observation records kept separate", "no secrets or raw personal data in evidence"],
+      "participantEvidence": "NOT_PROVEN; no simulated participant result is accepted."
+    },
+    "cutoverPlan": {
+      "status": "PLANNED_NOT_APPLIED",
+      "steps": ["freeze exact candidate source tree and build manifest", "build/tag candidate API and frontend images with source identity", "verify canonical DB identity and existing rollback images", "run existing canonical compose deployment mechanism", "prove local/public asset and API identity", "run targeted canonical public role/security/dispatch checks", "verify health/audit/idempotency and rollback readiness", "record result before any final acceptance decision"],
+      "requiredUserAuthorization": "Explicit approval is required before replacing the canonical API/frontend or creating a canonical DEMO dispatch fixture."
+    },
+    "verification": {
+      "preflight": "PASS for read-only identity and schema checks; NO-GO for cutover",
+      "checkpointJson": "Pending post-write validation",
+      "gitDiffCheck": "Pending post-write validation",
+      "packageOwnership": "No product source change; prior 1580/1580 PASS preserved",
+      "verifyRepo": "Prior 36/36 PASS preserved",
+      "verifyClosure": "Prior 14/14 PASS preserved",
+      "verifyFinal": "NOT_RUN"
+    },
+    "blockers": [
+      "M18_CANDIDATE_IMMUTABLE_API_FRONTEND_PAIR_NOT_CURRENTLY_AVAILABLE",
+      "M18_CANONICAL_PUBLIC_TUNNEL_HOST_NOT_VERIFIED",
+      "M18_ROLE_FLOW_CANONICAL_DISPATCH_FIXTURE_ROLLBACK_NOT_PROVEN",
+      "M18_HUMAN_USABILITY_OBSERVATION_NOT_PROVEN"
+    ],
+    "nextFrontier": "Obtain explicit cutover authorization, then build an immutable candidate image pair and identify the canonical public tunnel target; do not deploy or write canonical data in this checkpoint."
+  },
+  "cont12": {
+    "recordedAt": "2026-11-21T20:10:00+03:00",
+    "candidate": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "immutableBaseline": "460e5688",
+      "workingTree": "Dirty with protected/pre-existing WIP and evidence files; no source reset, clean, unstage or main-WIP mutation was performed.",
+      "mainWipTouched": false,
+      "canonicalRuntimeTouched": false,
+      "sourceTreeSha256": "F5170ACD62224E1C29091C0B281B5DFDC528AFA14AEF0BE6FEA57414EF13E5B4",
+      "sourceFileCount": 2161,
+      "trackedChangedCount": 32,
+      "untrackedRepoOwnedCount": 5,
+      "sourceScope": "backend/web build inputs plus fixed package, compose, deployment, Dockerfile and ignore inputs; runtime data, secrets, build output, coverage, node_modules, .git and transient logs excluded"
+    },
+    "candidateBuild": {
+      "status": "PASS_BOUNDED_ISOLATED_BUILD",
+      "api": {
+        "tag": "seferpakt-m18-cont12-api:569fea90-candidate",
+        "imageId": "sha256:50f2c98bdb3e3e31b6450c879e85711c8de795dccb672fda5e994731f2b0b0bc",
+        "digest": "sha256:50f2c98bdb3e3e31b6450c879e85711c8de795dccb672fda5e994731f2b0b0bc",
+        "revisionLabel": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+        "sourceLabel": "F5170ACD62224E1C29091C0B281B5DFDC528AFA14AEF0BE6FEA57414EF13E5B4",
+        "buildResult": "PASS"
+      },
+      "frontend": {
+        "tag": "seferpakt-m18-cont12-frontend:569fea90-candidate",
+        "imageId": "sha256:df15354e674fa6cea2bbcd7b249932f5b2fc55077d5820c151838200d751f15d",
+        "digest": "sha256:df15354e674fa6cea2bbcd7b249932f5b2fc55077d5820c151838200d751f15d",
+        "revisionLabel": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+        "sourceLabel": "F5170ACD62224E1C29091C0B281B5DFDC528AFA14AEF0BE6FEA57414EF13E5B4",
+        "mainAsset": {
+          "name": "index-CU_-n6Rt.js",
+          "sha256": "becc6e63bb80c17cfb2eba5647a0167115f1f587a59a44731c522d68fc48b43c"
+        },
+        "cssAsset": {
+          "name": "index-DvBdggje.css",
+          "sha256": "e21009227e5df0800f6a34c5a4e0f449e4c1d78aec483bf66a8af7609543e83d"
+        },
+        "buildResult": "PASS; Vite production build completed, 536 modules transformed, size warning only"
+      },
+      "inputHashes": {
+        "backendLock": "35C7837242E6D9BCA96E7883EE1ECB5B898082B899538DF37D5AE29A9F083327",
+        "webLock": "A6F917D1BE24C079DA872E652851C052FF7284A6522F8F8DEFBB351119E8CD11",
+        "rootPackage": "9FC699BD4096785927EEF73A9F70A08D579AB17C74BABF77AB0D0E13F2167B9E",
+        "compose": "1420BE078713943FE23BB624F8BEF835CECB91AF738A6E929A9E41F34A6977EC",
+        "backendDockerfile": "385FC713BE6BB7F198185B7E83B7F43201FDAF55101E3BB12A775A88EB3AAD6E",
+        "webDockerfile": "FD8D1B4D202128A29B25293015918798FEDD7C49C69E5985EF7325CB80832314"
+      }
+    },
+    "canonicalRollbackReferences": {
+      "api": {
+        "container": "seferpakt-api",
+        "image": "seferpakt-clean-demo-api:cont365-recovery-20261119",
+        "imageId": "sha256:b6ff1c6bb1bfbf145784e5a567f062230488687cd9d954c2c180e3f6f5b22439"
+      },
+      "frontend": {
+        "container": "seferpakt-frontend",
+        "image": "seferpakt-clean-demo-frontend:cont365-recovery-20261119-r5",
+        "imageId": "sha256:04bbf113376347eda836bb8ab957b3bd9eb5df6a9cae5ee5c8087d1a75964116"
+      },
+      "deploymentMechanism": "tools/deploy_clean_demo.ps1 with infra/docker-compose.clean-demo.yml; previous stable image references are captured before any replacement; not applied in CONT-12"
+    },
+    "canonicalDatabase": {
+      "identity": "seferpakt_clean_demo.public",
+      "role": "seferpakt_clean_app_20261107",
+      "volume": "seferpakt_clean_demo_pgdata",
+      "migrationCount": 68,
+      "latestMigration": "20261115110000_guided_batch_idempotency_v1",
+      "schemaAndRuntime": "PASS for current canonical runtime",
+      "candidateMigration": "NONE",
+      "writeOrMigration": "NONE; read-only verification only"
+    },
+    "publicTunnel": {
+      "status": "NOT_PROVEN",
+      "currentHostname": "NOT_RECOVERED",
+      "observedOrigins": ["http://127.0.0.1:5273", "http://127.0.0.1:5278", "http://127.0.0.1:5276"],
+      "requiredMethod": "Start or inspect a controlled cloudflared process with captured stdout/stderr, then verify /health, frontend asset SHA and API runtime identity through that exact hostname.",
+      "actionTaken": "NONE; no tunnel was changed and no public result was asserted."
+    },
+    "dispatchAndHumanAcceptance": {
+      "dispatch": "CONT-08 isolated multi-vehicle dispatch PASS remains isolated-only; no canonical fixture or business write was performed. Canonical fixture rollback is still NOT_PROVEN.",
+      "humanUsability": "M18-HUMAN-UX-OBSERVATION-PACK-01 remains READY_NOT_EXECUTED; no participant evidence exists and automated Chromium is not substituted for human observation."
+    },
+    "decision": {
+      "releasePreparation": "PASS_BOUNDED",
+      "actualCanonicalCutover": "NO-GO",
+      "reason": "The candidate image pair is now reproducibly built and digest-addressed, with canonical rollback references and schema identity verified. Actual cutover remains unsafe and unaccepted because the current canonical public tunnel hostname is not verified, canonical dispatch rollback is not proven, human usability is NOT_PROVEN, the candidate source tree is not committed/frozen, and no explicit cutover authorization was given.",
+      "appliedChanges": ["isolated candidate API image build", "isolated candidate frontend image build", "checkpoint evidence update only"],
+      "notApplied": ["canonical deployment", "public tunnel change", "canonical DB write or migration", "dispatch fixture creation", "commit", "tag", "push"]
+    },
+    "verification": {
+      "jsonParse": "PASS",
+      "gitDiffCheck": "PASS",
+      "packageOwnership": "PASS 1580/1580; UNOWNED_DELTA=0, UNEXPLAINED_DELTA=0, wildcard debt exemption=0",
+      "verifyRepo": "Prior 36/36 PASS preserved; no product source change in CONT-12",
+      "verifyClosure": "Prior 14/14 PASS preserved; no product source change in CONT-12",
+      "verifyFinal": "NOT_RUN"
+    },
+    "blockers": [
+      "M18_CANONICAL_PUBLIC_TUNNEL_HOST_NOT_VERIFIED",
+      "M18_ROLE_FLOW_CANONICAL_DISPATCH_FIXTURE_ROLLBACK_NOT_PROVEN",
+      "M18_HUMAN_USABILITY_OBSERVATION_NOT_PROVEN",
+      "M18_CANDIDATE_SOURCE_NOT_COMMITTED_OR_EXPLICITLY_FROZEN_FOR_CUTOVER"
+    ],
+    "nextFrontier": "After explicit authorization, capture the current canonical public tunnel hostname, freeze the exact source/image manifest, and execute only the existing deployment mechanism's controlled preflight. Do not write canonical dispatch data or close FULL_D_LEVEL until the canonical public, dispatch rollback and human-observation gates are independently proven."
+  },
+  "cont13": {
+    "recordedAt": "2026-11-21T22:41:44+03:00",
+    "method": {
+      "id": "M18_AI_ASSISTED_UX_ACCEPTANCE",
+      "ownerDecision": "PRODUCT_OWNER_DECISION_RECORDED",
+      "scope": "Internal M18 usability acceptance method only; real Chromium evidence is reviewed with ChatGPT assistance.",
+      "historicalHumanObservation": {
+        "packId": "M18-HUMAN-UX-OBSERVATION-PACK-01",
+        "previousState": "READY_FOR_REAL_PARTICIPANT_OBSERVATION_NOT_PROVEN",
+        "newClassification": "FUTURE_REAL_USER_RESEARCH",
+        "participantResult": "NONE",
+        "historicalRecord": "PRESERVED; not silently converted to PASS"
+      },
+      "boundary": "No external LLM/API was added. docs/AGENTS.md remains unchanged. Current source/runtime identity, real Chromium, visible semantic result, tenant/RBAC/KVKK, applicable public same-build, no-write and durable regression requirements remain mandatory. D-FIN-01, canonical dispatch, public security and repository exit are unaffected."
+    },
+    "executionEvidence": {
+      "source": "CONT-09 isolated public role-task evidence and separate DRIVER evidence; valid prior evidence was not rerun.",
+      "roleTaskResult": "7 role results report routeReady/taskReady/mascotVisible/copilotVisible and 7/7 scoped 403 negatives; DRIVER reports authorized login, active shift, task start, wrong-PIN 401, wrong-device 403, readback and 390/320 mobile evidence.",
+      "publicProvenance": "Prior isolated preview evidence only; it is not current CONT-12 candidate or canonical public evidence.",
+      "roles": [
+        {
+          "role": "SUPER_ADMIN",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/super_admin-1440.png"
+        },
+        {
+          "role": "ROOM",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/room-1440.png"
+        },
+        {
+          "role": "COMPANY",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/company-1440.png"
+        },
+        {
+          "role": "SCHOOL",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/school-1440.png"
+        },
+        {
+          "role": "ORGANIZATION",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/organization-1440.png"
+        },
+        {
+          "role": "DRIVER",
+          "automation": "PASS_CHECKIN_AND_ROUTE",
+          "negative": "PASS_WRONG_PIN_401_AND_WRONG_DEVICE_403",
+          "visual": "PASS_SCOPED",
+          "evidence": [
+            "output/playwright/m18-cont09-public-driver/driver-public-1440-after.png",
+            "output/playwright/m18-cont09-public-driver/driver-public-390.png"
+          ]
+        },
+        {
+          "role": "PERSONEL",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-03/personel-1440.png"
+        },
+        {
+          "role": "PARENT",
+          "automation": "PASS_SCOPED_ROUTE_TASK_READY",
+          "negative": "PASS_403",
+          "visual": "PASS_SCOPED",
+          "evidence": "output/playwright/m18-cont09-public-roles-final-02/parent-1440.png"
+        }
+      ],
+      "screenshotReview": {
+        "reviewer": "Current ChatGPT/Codex agent",
+        "status": "COMPLETED_FOR_THIS_EVIDENCE_SET",
+        "independentReview": false,
+        "observed": [
+          "Role identity, route purpose and Sefer Abi/avatar presence are visible in the eight reviewed screenshots.",
+          "Sparse/empty states are presented as empty or pending rather than as fabricated business results.",
+          "DRIVER mobile screenshot shows a usable single-column task surface at 390px; prior DRIVER 320px evidence is retained.",
+          "No product defect was identified by this limited visual review, but this is not a replacement for current same-build public acceptance."
+        ],
+        "notClaimed": "No independent ChatGPT approval is claimed; this is the executing agent's review of the listed artifacts."
+      }
+    },
+    "portablePackage": {
+      "status": "CREATED",
+      "directory": "output/playwright/m18-ai-assisted-ux-acceptance-cont13",
+      "zip": "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT13.zip",
+      "absoluteZip": "C:\\Users\\halil\\AppData\\Local\\Temp\\seferpakt-m18-ux-gate-460e5688\\output\\M18_AI_ASSISTED_UX_ACCEPTANCE_CONT13.zip",
+      "sha256": "6A0C9884117B36A964D4680D2F16DC9852F8D9AF283448481EC1E2D38DCE6721",
+      "files": 14,
+      "screenshots": 9,
+      "reviewTemplate": "included",
+      "sensitiveData": "OMITTED",
+      "source": "CONT-09 isolated public evidence; current CONT-12 candidate browser proof remains NOT_PROVEN",
+      "chatgptReview": "The current executing ChatGPT/Codex agent reviewed the listed screenshots; independent review is NOT_PROVEN and no ChatGPT approval is claimed."
+    },
+    "measurementCompletion": {
+      "newChromiumMeasurements": "NONE: no source-identity-verified isolated candidate fixture/runtime was available; canonical runtime and data were not touched.",
+      "reusedEvidence": [
+        "CONT-09 seven-role public role-task result",
+        "CONT-09 DRIVER result",
+        "CONT-09 role and DRIVER screenshots"
+      ],
+      "completed": "Portable evidence package creation and scoped visual review of the reused screenshots.",
+      "notProven": [
+        "Per-role duration",
+        "Clicks/steps",
+        "Manual entry count",
+        "Per-role error/recovery metrics",
+        "Five-second comprehension",
+        "Complete eight-role mobile task coverage",
+        "Current candidate browser parity"
+      ]
+    },
+    "measurements": {
+      "taskOutcome": "PASS_SCOPED_FOR_ROUTE_AND_VISIBLE_TASK_READINESS; not full human task acceptance",
+      "duration": "NOT_CAPTURED",
+      "clicksAndSteps": "NOT_CAPTURED",
+      "manualEntry": "NOT_CAPTURED",
+      "errorAndRecovery": "PARTIAL: security negatives and DRIVER auth failures are captured; per-role recovery metrics are not",
+      "fiveSecondComprehension": "NOT_CAPTURED",
+      "mobileCoverage": "PARTIAL: DRIVER 390/320 and ROOM finance responsive evidence exist; complete eight-role mobile task coverage is not present",
+      "navigationAndContext": "SCOPED_PASS for prior route/task and selected-context evidence; current candidate public parity remains NOT_PROVEN"
+    },
+    "decision": {
+      "aiAssistedUxAcceptance": "NOT_PROVEN",
+      "reason": "The method change is recorded, and the current agent reviewed the eight listed screenshots, but the evidence package lacks trustworthy per-role duration/click-step/manual-entry/recovery/five-second measurements, complete eight-role mobile coverage and independent review. Existing automation and visual evidence therefore remains scoped support, not a final PASS.",
+      "productDefectFound": false,
+      "sourceCodeChanged": false,
+      "newRegression": "NONE; no product code changed in CONT-13"
+    },
+    "remainingBlockers": [
+      "M18_AI_ASSISTED_UX_ACCEPTANCE_METRICS_NOT_CAPTURED",
+      "M18_AI_ASSISTED_UX_COMPLETE_EIGHT_ROLE_MOBILE_TASK_COVERAGE_NOT_PROVEN",
+      "M18_AI_ASSISTED_UX_INDEPENDENT_REVIEW_NOT_PROVEN",
+      "M18_CANONICAL_PUBLIC_TUNNEL_HOST_NOT_VERIFIED",
+      "M18_ROLE_FLOW_CANONICAL_DISPATCH_FIXTURE_ROLLBACK_NOT_PROVEN"
+    ],
+    "flags": {
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "nextFrontier": "Keep the historical human pack as future research, then collect only the missing AI-assisted evidence on the current same-build Chromium candidate: per-role task timing/click-step/manual-entry/recovery fields, eight-role mobile views and a separately attributable ChatGPT review. Do not reopen closed functional evidence or relax public/security/repository gates."
+  },
+  "cont14": {
+    "recordedAt": "2026-11-21T23:45:00+03:00",
+    "method": "M18_AI_ASSISTED_UX_ACCEPTANCE",
+    "source": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "sourceTreeSha256": "F5170ACD62224E1C29091C0B281B5DFDC528AFA14AEF0BE6FEA57414EF13E5B4",
+      "apiImageDigest": "sha256:50f2c98bdb3e3e31b6450c879e85711c8de795dccb672fda5e994731f2b0b0bc",
+      "frontendImageDigest": "sha256:df15354e674fa6cea2bbcd7b249932f5b2fc55077d5820c151838200d751f15d",
+      "frontendAsset": "index-CU_-n6Rt.js",
+      "frontendAssetSha256": "becc6e63bb80c17cfb2eba5647a0167115f1f587a59a44731c522d68fc48b43c"
+    },
+    "runtime": {
+      "kind": "disposable-isolated-local",
+      "apiPort": 3314,
+      "frontendPort": 5279,
+      "database": "read-only clone of canonical DEMO",
+      "canonicalTouched": false,
+      "mainWipTouched": false,
+      "disposableCleanup": "PASS: CONT14 API/frontend/Redis/DB containers, DB volume and network removed by exact owned names",
+      "canonicalHealthAfterCleanup": "PASS: canonical API 3300 and frontend 5273 returned HTTP 200; canonical DB container healthy",
+      "humanParticipant": false,
+      "independentChatGPTReview": "NOT_PROVEN"
+    },
+    "measurements": {
+      "rolesMeasured": 7,
+      "desktopRuns": 7,
+      "mobile390Runs": 7,
+      "driver": "NOT_PROVEN_AUTH_FIXTURE",
+      "taskAndVisibleAnswerRuns": "11/14",
+      "companyVisibleAnswer": "NOT_PROVEN_TARGETED_REPLAY_REQUIRED",
+      "personelMobileVisibleAnswer": "NOT_PROVEN_TARGETED_REPLAY_REQUIRED",
+      "personel404": "EXPECTED_NO_GPS_DATA_OBSERVED; user-facing recovery remains NOT_PROVEN",
+      "humanObservation": "NOT_PROVEN"
+    },
+    "classifications": {
+      "locator": "HARNESS_DEFECT_CORRECTED",
+      "disposableRuntimeEnvironment": "CONFIGURATION_CORRECTED_WITHOUT_PRODUCT_SOURCE_CHANGE",
+      "productSourceChange": "NONE",
+      "confirmedProductDefect": "NONE_CONFIRMED",
+      "openEvidence": [
+        "M18_AI_ASSISTED_UX_COMPANY_VISIBLE_ANSWER_REPLAY_NOT_PROVEN",
+        "M18_AI_ASSISTED_UX_PERSONEL_MOBILE_VISIBLE_ANSWER_REPLAY_NOT_PROVEN",
+        "M18_AI_ASSISTED_UX_DRIVER_CURRENT_AUTH_FIXTURE_NOT_PROVEN",
+        "M18_AI_ASSISTED_UX_INDEPENDENT_REVIEW_NOT_PROVEN",
+        "M18_AI_ASSISTED_UX_HUMAN_OBSERVATION_NOT_PROVEN"
+      ]
+    },
+    "portablePackage": {
+      "status": "CREATED",
+      "directory": "output/playwright/m18-ai-assisted-ux-acceptance-cont14",
+      "zip": "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT14.zip",
+      "absoluteZip": "C:\\Users\\halil\\AppData\\Local\\Temp\\seferpakt-m18-ux-gate-460e5688\\output\\M18_AI_ASSISTED_UX_ACCEPTANCE_CONT14.zip",
+      "sha256": "70C0CA9D95A4CC4F897C2A3E6562F9BA966361120D9A605A6FC7A862869AB540",
+      "entries": 49,
+      "previousPackagePreserved": "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT13.zip",
+      "sensitiveData": "OMITTED"
+    },
+    "acceptance": {
+      "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "nextFrontier": "Only target replay for COMPANY/PERSONEL visible answer behavior, an authorized current-candidate DRIVER fixture if supported, and independent ChatGPT review remain. Do not reopen 636/636, 95/95 or prior accepted evidence."
+  },
+  "cont15": {
+    "recordedAt": "2026-11-22T01:33:35+03:00",
+    "method": "M18_AI_ASSISTED_UX_ACCEPTANCE",
+    "source": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "workingTree": "dirty with protected/pre-existing WIP plus CONT-15 source/test changes; main WIP and immutable baseline untouched",
+      "sourceTreeSha256": "6EB8E67A58BED947EE9B0C0344D3A5FE95DDEC81B0DDE04431AAB4975ECFE6ED",
+      "sourceTreeHashMethod": "sorted relative path plus LF plus uppercase per-file SHA-256, UTF-8 payload; backend/web/infra/deployment/tools and fixed root build inputs; runtime and transient paths excluded",
+      "sourceFileCount": 2500,
+      "apiImage": "seferpakt-m18-cont15-api:cont15-personel-fix3",
+      "apiImageDigest": "sha256:50693fd5919610d7c9441f7405816da2ae5edfea80f475e1dd88b3aff318f9bd",
+      "frontendImage": "seferpakt-m18-cont12-frontend:569fea90-candidate",
+      "frontendImageDigest": "sha256:df15354e674fa6cea2bbcd7b249932f5b2fc55077d5820c151838200d751f15d",
+      "frontendAsset": "index-CU_-n6Rt.js",
+      "frontendAssetSha256": "becc6e63bb80c17cfb2eba5647a0167115f1f587a59a44731c522d68fc48b43c"
+    },
+    "runtime": {
+      "kind": "disposable-isolated-local",
+      "frontendPort": 5280,
+      "apiPort": 3315,
+      "viewport": "390x844",
+      "canonicalTouched": false,
+      "mainWipTouched": false,
+      "canonicalHealthAfterCleanup": "PASS: canonical API 3300 returned HTTP 200 with dbOk=true; canonical containers remained running",
+      "disposableCleanup": "PASS: CONT15 API/frontend/Redis/DB containers, owned DB volume and owned network removed by exact names",
+      "humanParticipant": false,
+      "independentChatGPTReview": "NOT_PROVEN"
+    },
+    "measurements": {
+      "company": {
+        "status": "PASS",
+        "task": "Bana adım adım yardım et.",
+        "durationMsFromSubmitToAssistant": 1579,
+        "durationMsIncludingFill": 1641,
+        "clicks": 1,
+        "manualInputs": 1,
+        "navigationSteps": 0,
+        "visibleAnswer": true,
+        "copilotApiStatus": 200,
+        "drawer": "visible; clientHeight=468, scrollHeight=471, overflowY=visible"
+      },
+      "personel": {
+        "status": "PASS",
+        "task": "Bugün servisimi görebilir miyim?",
+        "durationMsFromSubmitToAssistant": 2059,
+        "durationMsIncludingFill": 2100,
+        "clicks": 1,
+        "manualInputs": 1,
+        "navigationSteps": 0,
+        "visibleAnswer": true,
+        "copilotApiStatus": 200,
+        "myShiftApiStatus": 200,
+        "etaApiStatus": 404,
+        "etaInterpretation": "expected missing GPS data; visible UI says ETA is not current"
+      },
+      "driver": {
+        "status": "NOT_PROVEN",
+        "fixtureRunner": "official m18_isolated_driver_fixture_runner_01.mjs",
+        "assignmentState": "NONE",
+        "producerOutcome": "ASSIGNED_SHIFT_FIXTURE_BLOCKED",
+        "cleanup": "PASS",
+        "sourceContractCheck": "PASS"
+      },
+      "targetedRegression": "20/20 PASS"
+    },
+    "classifications": {
+      "personelColloquialRequest": "PRODUCT_DEFECT_FIXED",
+      "companyVisibility": "HARNESS_TIMING_CORRECTED; product answer visible",
+      "personelEta404": "EXPECTED_MISSING_GPS_DATA",
+      "driver": "EVIDENCE_MISSING_ASSIGNED_SHIFT_FIXTURE"
+    },
+    "portablePackage": {
+      "directory": "output/playwright/m18-ai-assisted-ux-acceptance-cont15",
+      "zip": "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT15_ADDON.zip",
+      "absoluteZip": "C:\\Users\\halil\\AppData\\Local\\Temp\\seferpakt-m18-ux-gate-460e5688\\output\\M18_AI_ASSISTED_UX_ACCEPTANCE_CONT15_ADDON.zip",
+      "sha256": "CC848004950040DC5E44A539FFB8530C8053F22FC0CBC712D23EB3C26A2E9569",
+      "sensitiveData": "OMITTED"
+    },
+    "acceptance": {
+      "COMPANY": "PASS",
+      "PERSONEL": "PASS",
+      "DRIVER": "NOT_PROVEN",
+      "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "remainingBlockers": [
+      "M18_AI_ASSISTED_UX_DRIVER_ASSIGNED_SHIFT_FIXTURE_NOT_PROVEN",
+      "M18_AI_ASSISTED_UX_INDEPENDENT_CHATGPT_REVIEW_NOT_PROVEN",
+      "M18_AI_ASSISTED_UX_HUMAN_OBSERVATION_NOT_PROVEN"
+    ],
+    "nextFrontier": "Obtain a supported isolated assigned-shift DRIVER fixture if the domain/test contract provides one, then preserve the independent ChatGPT review boundary. Do not reopen COMPANY/PERSONEL or prior accepted scope."
+  },
+  "cont16": {
+    "recordedAt": "2026-11-22T02:53:24+03:00",
+    "method": "M18_DRIVER_UX_FINAL_FIXTURE",
+    "source": {
+      "branch": "m18-final-ux-brand-gate-20261120",
+      "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+      "workingTree": "dirty with protected/pre-existing WIP plus CONT-15 and CONT-16 source/test changes; main WIP and immutable baseline untouched",
+      "sourceTreeSha256": "40ECE334CACD14D09DDD176C3E6B16FE68740AABB60CB9CA872FC94DB6170868",
+      "sourceFileCount": 2499,
+      "sourceHashMethod": "candidate frontend image manifest fingerprint for the explicit backend/web/infra/deployment/tools plus fixed root build-input scope; generated/runtime/output/transient paths excluded",
+      "apiImage": "seferpakt-m18-cont16-api:cont16-candidate",
+      "apiImageDigest": "sha256:734d4bcd978660fe83a0e16b824a760ce90a3b2ed5ff572e8bce2d7145451aac",
+      "frontendImage": "seferpakt-m18-cont16-web:cont16-candidate-v3",
+      "frontendImageDigest": "sha256:d4be00ef40bf30ef467f68d76bcaaa0db33912e75e3286ec0ec36747f814aa6a",
+      "frontendAssets": {
+        "js": { "name": "index-CgUl8PCE.js", "sha256": "c07a28f5d62475e199300778b51ef1a8daea62f828ffd064d2d69e99cdf46891" },
+        "css": { "name": "index-C8qFif76.css", "sha256": "f9eed27c5e4a8f3025fd8f6867a87187912b43baf3e17e9389f336e3cf19e30f" }
+      }
+    },
+    "fixture": {
+      "runtime": "disposable isolated DEMO only",
+      "officialFlow": ["COMPANY plan", "ROOM offer", "ROOM approval and vehicle/DRIVER assignment", "official DRIVER first login and PIN change", "DRIVER assigned-shift UI/API readback"],
+      "assignedShiftId": 69,
+      "assignmentState": "ASSIGNED",
+      "status": "APPROVED",
+      "apiStatus": 200,
+      "todayCount": 1,
+      "credentials": "omitted"
+    },
+    "runtime": {
+      "network": "seferpakt-m18-cont16-net",
+      "databaseContainer": "seferpakt-m18-cont16-db",
+      "databaseVolume": "seferpakt-m18-cont16-db-volume",
+      "redisContainer": "seferpakt-m18-cont16-redis",
+      "apiContainer": "seferpakt-m18-cont16-api",
+      "frontendContainer": "seferpakt-m18-cont16-web",
+      "osrmContainer": "seferpakt-m18-cont16-osrm",
+      "apiPort": 3316,
+      "frontendPort": 5282,
+      "canonicalTouched": false,
+      "mainWipTouched": false,
+      "immutableBaselineTouched": false,
+      "cleanup": "PASS: only the seven CONT-16 owned resources were removed; no CONT-16 container, volume or network remains",
+      "canonicalHealthAfterCleanup": "PASS: API 3300 HTTP 200 with dbOk=true"
+    },
+    "measurements": {
+      "desktop": {
+        "viewport": "1440x900",
+        "durationMs": 29090,
+        "clicks": 1,
+        "manualInputs": 0,
+        "navigations": 0,
+        "assignedShiftVisible": true,
+        "nextActionVisible": true,
+        "horizontalOverflow": false,
+        "result": "PASS"
+      },
+      "mobile": {
+        "viewport": "390x844",
+        "durationMs": 18833,
+        "clicks": 1,
+        "manualInputs": 0,
+        "navigations": 0,
+        "assignedShiftVisible": true,
+        "nextActionVisible": true,
+        "nextActionWidth": 207,
+        "horizontalOverflow": false,
+        "result": "PASS"
+      },
+      "measurementType": "automated real Chromium observation; not human participant observation"
+    },
+    "productFix": {
+      "status": "APPLIED_AND_VERIFIED",
+      "rootCause": "DRIVER shift table had no mobile card presentation, so columns collapsed at 390px and the primary action became unusable",
+      "files": ["web/src/panels/driver/TodayPanel.jsx", "web/src/index.css", "web/src/panels/driver/driverTodayMobilePresentation.test.js"],
+      "regression": "1/1 PASS",
+      "webLint": "PASS with nine pre-existing warnings and no errors",
+      "webBuild": "PASS"
+    },
+    "portablePackage": {
+      "directory": "output/playwright/m18-ai-assisted-ux-acceptance-cont16-driver",
+      "zip": "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT16_DRIVER.zip",
+      "absoluteZip": "C:\\Users\\halil\\AppData\\Local\\Temp\\seferpakt-m18-ux-gate-460e5688\\output\\M18_AI_ASSISTED_UX_ACCEPTANCE_CONT16_DRIVER.zip",
+      "sha256": "CBEF1A0C70A5FA4BB7BB8F7E4E6064C2B0D25F5C43FF61473D9B562C6DFD1A3D",
+      "sensitiveData": "OMITTED",
+      "previousPackagesPreserved": ["output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT14.zip", "output/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT15_ADDON.zip"]
+    },
+    "acceptance": {
+      "DRIVER_DESKTOP_ISOLATED": "PASS",
+      "DRIVER_MOBILE_ISOLATED": "PASS",
+      "ASSIGNED_SHIFT_FIXTURE_BLOCKED": "CLOSED_FOR_ISOLATED_CONT16_SCOPE",
+      "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+      "FUNCTIONAL_D_LEVEL_CLOSED": true,
+      "FINANCE_ACCEPTED_WITH_SCOPE": true,
+      "REPOSITORY_EXIT_CLOSED": false,
+      "FULL_D_LEVEL_CLOSED": false,
+      "M19": "NOT_STARTED"
+    },
+    "remainingBlockers": [
+      "M18_AI_ASSISTED_UX_INDEPENDENT_CHATGPT_REVIEW_NOT_PROVEN",
+      "M18_AI_ASSISTED_UX_HUMAN_OBSERVATION_NOT_PROVEN"
+    ],
+    "nextFrontier": "Independent ChatGPT review and the separately governed human-observation decision remain open; do not reopen DRIVER fixture, COMPANY/PERSONEL, 636/636 or 95/95 evidence."
+  },
+  "flags": {
+    "FUNCTIONAL_D_LEVEL_CLOSED": true,
+    "REPOSITORY_EXIT_CLOSED": false,
+    "FULL_D_LEVEL_CLOSED": false,
+    "FINANCE_ACCEPTED_WITH_SCOPE": true,
+    "M19": "NOT_STARTED"
+  },
+  "nextFrontier": "CONT-06 reconciled the current four-tab ROOM Finance surface with historical D-FIN-01 labels, proved the isolated two-offer/four-tab read-only journey, same-build public preview and tenant negative, and recorded D-FIN-01 as PASS_WITH_SCOPE without touching canonical finance data. Owner-scoped disposable runtime and preview resources were removed after evidence capture. Keep aggregate final UX/same-build and human usability gates separate; do not run final Git delivery or #19."
+}

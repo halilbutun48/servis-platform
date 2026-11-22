@@ -1,0 +1,157 @@
+{
+  "schema": "M18_CONT17_TARGETED_UX_CHECKPOINT",
+  "recordedAt": "2026-11-22",
+  "scope": "CONT-17 targeted COMPANY/SCHOOL UX and Sefer Abi evidence; DRIVER CONT-16 evidence preserved",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "workingTree": "DIRTY_PROTECTED_WIP_PRESERVED",
+    "sourceScopeSha256": "9f2e77cf7fa41a5f8a471f15ee3a161554fc774c7d50c2850d66f0864527ec85",
+    "sourceScopeFileCount": 2099,
+    "sourceScope": [
+      "backend/src",
+      "backend/scripts",
+      "backend/prisma",
+      "web/src",
+      "package.json",
+      "package-lock.json",
+      "generated, runtime-data, output and artifact directories excluded from this scoped fingerprint"
+    ],
+    "apiImage": {
+      "tag": "seferpakt-m18-cont17-api:current-source-20261122-v2",
+      "imageId": "sha256:3561f24c8c34b3f410964bfa358ccf874758ba99a9346c3fcb3e19ca93435b41",
+      "imageConfigDigest": "sha256:10982b0d2acec5945916318b48039c5419ccd37938659a596cc46b4c479d4fe7",
+      "buildId": "cont17-current-source-20261122-v2"
+    },
+    "runtime": {
+      "api": "http://127.0.0.1:3317",
+      "frontend": "http://127.0.0.1:5275",
+      "mode": "isolated disposable candidate runtime",
+      "health": "PASS",
+      "db": "isolated disposable database; canonical DEMO DB untouched"
+    }
+  },
+  "preservedEvidence": {
+    "cont16Driver": "PASS_WITH_SCOPE; assigned-shift desktop/mobile and independent ChatGPT visual review PASS_WITH_SCOPE; not rerun",
+    "functionalScope": "636/636 functions PASS and 95/95 routes CLOSED preserved",
+    "previousAcceptance": "Existing Sefer Abi, security, finance and repository evidence not reopened"
+  },
+  "changes": [
+    {
+      "id": "CONT17-UX-COMPANY-02",
+      "classification": "PRODUCT_DEFECT_FIXED",
+      "cause": "Proactive actionable guidance was rendered through the attention state label, exposing the failure copy 'Bir sorun var' even when the request had not failed.",
+      "fix": "Changed the user-facing state label to 'Dikkat' while preserving the state and drawer behavior.",
+      "source": "web/src/components/copilot/SeferAbiWidgetState.js",
+      "verification": "Current-source COMPANY routes at 1440x900 and 390x844 showed no attention state and no false error copy; chip/freeform visible-reply assertions passed."
+    },
+    {
+      "id": "CONT17-UX-COMPANY-02-FOLLOWUP",
+      "classification": "PRODUCT_DEFECT_FIXED",
+      "cause": "A follow-up such as 'Az önce gösterdiğin kaydı nereden açabilirim?' could be classified as generic role help instead of navigation to the current authorized product context.",
+      "fix": "Added a shared previous-answer navigation cue to canonical semantic planning and mapped it to the existing authorized-surface navigation operation.",
+      "source": "backend/src/ai/chat/canonicalSemanticRequest.js",
+      "regression": "backend/src/ai/chat/canonicalSemanticRequest.continuation103.test.js",
+      "verification": "Targeted canonical semantic, conversation-routing and selected-record recovery suite: 20/20 PASS; current-source COMPANY freeform visible-reply suite: 8/8 PASS across 1440x900 and 390x844."
+    },
+    {
+      "id": "CONT17-UX-COPY-05",
+      "classification": "PRODUCT_COPY_DEFECT_FIXED_SCOPED",
+      "cause": "Internal English 'read-only' wording was exposed in user-facing financial guidance.",
+      "fix": "Replaced the exposed label with Turkish 'salt okunur' in the canonical role screen catalogs.",
+      "source": "backend/src/ai/jobGuide/screenCatalog.js; backend/src/ai/jobGuide/screenCatalog.roomCompany.js",
+      "verification": "Role-context catalog tests 2/2 PASS and direct no-'read-only' assertion PASS."
+    },
+    {
+      "id": "CONT17-FINANCE-CONTEXT",
+      "classification": "PRODUCT_DEFECT_FIXED_SCOPED",
+      "cause": "Financial completion text could say 'Seçili kayıt' without a real selected entity.",
+      "fix": "Completion evidence now distinguishes a real selected record from a verified plan summary.",
+      "source": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.js",
+      "verification": "Targeted semantic and selected-record regression suite included this path; current-source COMPANY financial context remained honest for empty and selected states."
+    }
+  ],
+  "chromium": {
+    "origin": "http://127.0.0.1:5275",
+    "source": "current candidate source served through disposable Vite/API runtime",
+    "roles": {
+      "COMPANY": {
+        "login": "PASS",
+        "routes": 6,
+        "chips": "18/18 PASS",
+        "freeform": "8/8 PASS",
+        "responsive": "1440x900 and 390x844; horizontal=false and drawerRight=false",
+        "context": "Planlama Merkezi, Operasyon Paneli and Bütçe ve Servis Maliyeti; empty and selected budget contexts remained explicit",
+        "visibleReply": "PASS; response status 200, visible assistant reply and no technical leak assertions"
+      },
+      "SCHOOL": {
+        "login": "PASS",
+        "routes": 6,
+        "chips": "18/18 PASS",
+        "freeform": "8/8 PASS",
+        "responsive": "1440x900 and 390x844; horizontal=false and drawerRight=false",
+        "context": "Planlama Merkezi, Vardiyalar and Bütçe ve Servis Maliyeti",
+        "visibleReply": "PASS for tested read-only guidance and shift-context questions; response status 200, visible assistant reply and no technical leak assertions"
+      }
+    },
+    "aggregate": {
+      "routeContexts": 12,
+      "chips": "36/36 PASS",
+      "freeform": "16/16 PASS",
+      "technicalLeak": "none observed"
+    },
+    "driver": "CONT-16 PASS_WITH_SCOPE preserved; no rerun"
+  },
+  "independentReviewReconciliation": {
+    "cont16ChatGptReview": "PASS_WITH_SCOPE preserved for DRIVER desktop/mobile; no new ChatGPT review was performed for CONT-17 evidence",
+    "cont17ChatGptStatus": "NOT_PROVEN",
+    "humanObservation": "NOT_PROVEN; no human participant data was created or implied",
+    "attachedFindings": {
+      "COMPANY": "addressed: false error label and prior-answer navigation were fixed and targeted-tested",
+      "SCHOOL": "scope boundary retained: the required student/parent service-record task was not claimed from a shift/finance read-only task",
+      "mobile": "current-source 390px route/chip/freeform and overflow checks PASS; human usability remains unproven",
+      "driver": "CONT-16 evidence preserved"
+    }
+  },
+  "acceptanceMatrix": {
+    "SUPER_ADMIN": "PRESERVED_PRIOR_EVIDENCE_NOT_TARGETED",
+    "ROOM": "PRESERVED_PRIOR_EVIDENCE_NOT_TARGETED",
+    "COMPANY": "PASS_SCOPED_CURRENT_SOURCE_LOCAL",
+    "SCHOOL": "PASS_SCOPED_CURRENT_SOURCE_LOCAL; student/parent service-record task NOT_PROVEN",
+    "ORGANIZATION": "PRESERVED_PRIOR_EVIDENCE_NOT_TARGETED",
+    "DRIVER": "PASS_SCOPED_CONT16_PRESERVED",
+    "PERSONEL": "PRESERVED_PRIOR_EVIDENCE_NOT_TARGETED",
+    "PARENT": "PRESERVED_PRIOR_EVIDENCE_NOT_TARGETED"
+  },
+  "openConditions": [
+    "M18_AI_ASSISTED_UX_ACCEPTANCE remains NOT_PROVEN until an independent ChatGPT review of the current CONT-17 evidence is actually performed.",
+    "SCHOOL student/parent service-record task remains NOT_PROVEN because the bounded isolated fixture did not contain an authorized record and no canonical/business write was authorized.",
+    "Current-source public same-build and human participant evidence were not created in CONT-17; prior valid public evidence remains scoped to its recorded source/runtime.",
+    "No FULL_D_LEVEL_CLOSED change is justified by this targeted package."
+  ],
+  "checks": {
+    "canonicalSemanticRequestContinuation103": "20/20 PASS",
+    "nodeSyntax": "PASS",
+    "gitDiffCheck": "PASS",
+    "webBuild": "PASS previously on candidate source; warning only for large chunk",
+    "screenCatalogRoleContext": "2/2 PASS",
+    "proactiveBubble": "3/3 PASS",
+    "verifyFinal": "NOT_RUN by scope",
+    "repositoryExit": "unchanged; no repository delivery performed"
+  },
+  "flags": {
+    "FUNCTIONAL_D_LEVEL_CLOSED": true,
+    "FINANCE_ACCEPTED_WITH_SCOPE": true,
+    "REPOSITORY_EXIT_CLOSED": false,
+    "FULL_D_LEVEL_CLOSED": false,
+    "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+    "M19": "NOT_STARTED"
+  },
+  "safety": {
+    "mainWip": "untouched",
+    "canonicalDb": "untouched",
+    "canonicalTunnel": "untouched",
+    "driverFixture": "not rerun",
+    "credentials": "not stored in evidence"
+  }
+}

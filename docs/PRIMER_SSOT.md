@@ -76,6 +76,31 @@ and five-second comprehension must be recorded from real user flows where
 claimed. Visual tests not yet executed remain `NOT_PROVEN`; prior 72/72 or other
 closed evidence is preserved and is not silently relabeled as this final gate.
 
+### M18_AI_ASSISTED_UX_ACCEPTANCE — product-owner method reconciliation (2026-11-21)
+
+The product owner changed the internal M18 usability method from mandatory live
+participant observation to ChatGPT-assisted review of real Chromium evidence.
+This is a dated scope decision within M18, not a new milestone, parallel
+acceptance system, semantic engine or external LLM/API integration.
+
+`M18-HUMAN-UX-OBSERVATION-PACK-01` remains preserved as future real-user
+research. Its historical `NOT_PROVEN` result remains visible and is not silently
+promoted. The AI-assisted acceptance must distinguish browser/Codex execution
+from ChatGPT review and cover eight roles, visible task outcome, timing,
+click/step count, manual entry, error recovery, responsive/mobile behavior,
+navigation and selected-record/Sefer Abi context.
+
+The permanent `docs/AGENTS.md` product-truth boundary remains unchanged:
+current source/runtime identity, real Chromium, visible semantic result,
+tenant/RBAC/KVKK negatives, applicable public same-build proof, no-write limits
+and durable regressions are still required. D-FIN-01, canonical dispatch,
+public security, repository exit and #19 are not relaxed.
+
+Current disposition: `M18_AI_ASSISTED_UX_ACCEPTANCE = NOT_PROVEN`. Existing
+CONT-09 eight-role representative Chromium evidence is preserved, but the
+current package lacks complete per-role UX metrics, full eight-role mobile
+evidence and independent review separate from the executing Codex session.
+
 Within the ROOM Finans row, `D-FIN-01` is a required real-user criterion: both
 `Araç Karşılaştır` and `Teklif ve Kârlılık` must select from authorized real
 ROOM/tenant request/offer records, show the customer and request/offer/
@@ -89,6 +114,19 @@ change, missing-data completion, tenant/RBAC negatives, responsive behavior,
 audit and durable regression require real Chromium proof. This extends #18
 ROOM Finans acceptance only; it does not move ledger ownership, create a new
 finance engine/tab, or turn a technical test PASS into final user acceptance.
+
+CONT-06 surface reconciliation: the historical labels `Araç Karşılaştır` and
+`Teklif ve Kârlılık` are provenance labels only. The current ROOM Finans UI has
+four real tabs: `Genel Durum`, `Giderlerim`, `Servis Maliyeti` and `Teklif
+Değerlendir`. Historical comparison/vehicle carry-over is implemented by
+`Servis Maliyeti` vehicle scenarios and `Bu aracı seç`; historical profitability
+explanation is implemented by `Teklif Değerlendir`. `Genel Durum` and
+`Giderlerim` retain the authorized offer/shift/vehicle context without silently
+turning the independent ledger into a quote filter. CONT-06 records a scoped
+isolated-DEMO D-FIN-01 result with two authorized offers, four-tab context
+continuity, Sefer Abi context, tenant/RBAC negative, audit/readback, responsive
+and same-build public-preview evidence; canonical finance data remains
+unchanged. This does not close the separate aggregate final-gate rows.
 
 The final gate must also prove the same source/build/runtime epoch, tenant/RBAC/
 KVKK boundaries, no unexpected business writes, and no functional regression.

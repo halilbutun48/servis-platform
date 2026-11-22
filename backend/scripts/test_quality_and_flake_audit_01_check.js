@@ -136,6 +136,10 @@ function gitStatusEntries(paths) {
     });
 }
 
+function isTrackedByGit(relPath) {
+  return gitLines(["ls-files", "--", relPath]).includes(normalizePath(relPath));
+}
+
 function mustExactGitPaths(paths, expectedPaths, label) {
   const actual = sortedUniquePaths(gitStatusEntries(paths).map((entry) => entry.path));
   const expected = sortedUniquePaths(expectedPaths);
@@ -655,13 +659,16 @@ async function main() {
     mustNotContains(routePreviewChecks, "web/src/panels/room/AgreementsPanel.jsx", "route preview checks no longer point at the monolith");
   });
 
-  addGuard("commit-external", "runtime-data stays in the working tree and out of commit", () => {
+  addGuard("commit-external", "runtime-data lifecycle is independent of Git dirtiness", () => {
+    for (const runtimePath of runtimeDataPaths) {
+      const tracked = isTrackedByGit(runtimePath);
+      const present = fs.existsSync(path.join(root, runtimePath));
+      must(tracked ? present : !present, `${cleanCloneRuntimeData ? "clean-clone" : "normal"} runtime-data lifecycle policy: ${runtimePath}`);
+    }
     if (cleanCloneRuntimeData) {
       for (const runtimePath of runtimeDataPaths) {
         mustNotContains(gitStatusShort, runtimePath, `clean-clone runtime data remains external: ${runtimePath}`);
       }
-    } else {
-      mustAll(gitStatusShort, runtimeDataPaths.map((runtimePath) => [runtimePath, runtimePath]), "runtime data status");
     }
   });
 

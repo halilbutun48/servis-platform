@@ -121,14 +121,67 @@ No visual test is promoted to PASS by this documentation entry. This gate is a
 final closure dependency, not a reason to pause B-04, reopen closed acceptance,
 or start #19.
 
-`D-FIN-01` remains `NOT_PROVEN` until real Chromium demonstrates at least two
-authorized ROOM/tenant offers across both finance tabs, selection persistence,
-vehicle carry-over, complete replacement of the prior price/cost/period/vehicle
-context, clear separation of offer price/planning estimate/realized expense/
-proven profit, one-click missing-data correction, Sefer Abi awareness, tenant
-and RBAC negatives, audit behavior, responsive coverage, and a durable
-regression. A technical test PASS by itself does not close this user-acceptance
-criterion. The existing Finans 11 engine and canonical ledger remain unchanged.
+### M18_AI_ASSISTED_UX_ACCEPTANCE — product-owner scope decision (2026-11-21)
+
+The product owner has changed the **internal M18 usability acceptance method**:
+mandatory live participant observation is replaced by ChatGPT-assisted review of
+real Chromium evidence. This is a dated scope reconciliation, not a new
+milestone, acceptance owner, semantic engine or external LLM/API integration.
+
+The historical `M18-HUMAN-UX-OBSERVATION-PACK-01` record is retained unchanged
+as future real-user research. Its former `NOT_PROVEN` result is not silently
+converted to PASS. The new method must separately record, for all eight roles,
+visible task result, duration, clicks/steps, manual entry, errors/recovery,
+responsive/mobile behavior, navigation, selected-record context and Sefer Abi
+context. Codex/browser execution results and ChatGPT visual/semantic review are
+separate evidence fields; evidence not actually reviewed by ChatGPT must not be
+labelled as ChatGPT-approved.
+
+This decision does not relax `docs/AGENTS.md`'s permanent product-truth
+boundary. Real Chromium, current source/runtime provenance, visible semantic
+result, role/tenant/KVKK negatives, public same-build requirements where
+applicable, no-write boundaries and durable regressions remain mandatory. It
+also does not change D-FIN-01, canonical dispatch, public security, repository
+exit, or #19 scope.
+
+Current disposition: `M18_AI_ASSISTED_UX_ACCEPTANCE = NOT_PROVEN`. CONT-09
+provides prior real-Chromium representative evidence for 8/8 role surfaces and
+7/7 scoped security negatives, with separate DRIVER evidence and visual
+artifacts. The current package does not contain trustworthy per-role
+duration/click-step/manual-entry/recovery/five-second measurements, complete
+mobile evidence for all eight roles, or an independent reviewer separate from
+the executing Codex session. The seven-gate aggregate and
+`FULL_D_LEVEL_CLOSED` therefore remain open.
+
+### CONT-06 D-FIN-01 current-surface reconciliation (2026-11-21)
+
+The historical labels `Araç Karşılaştır` and `Teklif ve Kârlılık` are retained
+as provenance only. They are not current independent product tabs and must not
+be restored. The current ROOM Finans surface has exactly these four tabs:
+
+| Historical acceptance meaning | Current product surface | Verified boundary |
+|---|---|---|
+| Offer/vehicle comparison and vehicle carry-over | `Servis Maliyeti` | Authorized offer vehicle scenarios and `Bu aracı seç`; selection is retained in the URL and Sefer Abi context. |
+| Offer and profitability explanation | `Teklif Değerlendir` | Offer price, planning estimate, realized expense and proven profit remain separate; incomplete evidence remains uncertain. |
+| Finance overview and selected-record continuity | `Genel Durum` | The selected offer/shift/vehicle context survives the tab path without silently converting the independent ledger into a quote filter. |
+| Expense correction and missing-cost route | `Giderlerim` | Missing-cost guidance targets the authorized expense record while preserving the offer/shift/vehicle correction context. |
+
+CONT-06 evidence provides `PASS_WITH_SCOPE` for the D-FIN-01 software
+criterion in the disposable isolated DEMO runtime: two authorized ROOM offers
+(`#10` / `#9`), two vehicles (`C06B-356961` / `C06A-356947`), all four current
+tabs, selection replacement, stale-context isolation, Sefer Abi selected-offer
+context, responsive 1440/390/320 checks, COMPANY tenant denial, audit readback,
+and a public preview with the same frontend asset SHA. The POST
+`cost-scenarios/preview` route was verified as read-only by its source contract,
+response safety flags, and unchanged pre/post row counts. No canonical finance
+data was written. Evidence: `docs/evidence/m18-hcal-01-harness-architecture-checkpoint.json`
+(`cont06`), `output/playwright/m18-cont06-dfin/m18-cont06-dfin-vehicle-browser.json`,
+`output/playwright/m18-cont06-dfin/m18-cont06-dfin-public-browser.json`.
+
+This scoped D-FIN-01 result does not close the aggregate Role-specific flows,
+Measured usability, or Same-build safety rows above; those remain governed by
+their own evidence and human/public acceptance requirements. The existing
+Finans 11 engine and canonical ledger remain unchanged.
 
 ## Kanonik komut hiyerarşisi (Tur 1)
 - Resmi günlük giriş: `npm run verify:repo`

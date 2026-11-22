@@ -6,15 +6,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listScreensForUser } from "../src/ai/jobGuide/screenCatalog.js";
 import { prisma } from "../src/prisma.js";
-import { buildSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
+import { buildSmokeEvidenceIdentity, captureSmokeRuntimeTarget } from "./lib/guardSmokeEvidence.js";
 import { captureScreenshot, withLaunchedBrowser, withSeededBrowserContext } from "./lib/pre_18_shared_browser_lifecycle.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "../..");
 
-const WEB_BASE_URL = (process.env.WEB_BASE_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
-const API_BASE_URL = (process.env.API_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+const WEB_BASE_URL = String(process.env.WEB_BASE_URL || "").trim().replace(/\/$/, "");
+const API_BASE_URL = String(process.env.API_BASE_URL || "").trim().replace(/\/$/, "");
 const HEADLESS = String(process.env.HEADLESS ?? "true").toLowerCase() !== "false";
 const SLOW_MO = Number(process.env.SLOW_MO || 0) || 0;
 
@@ -52,7 +52,10 @@ const DEMO_USERS = {
   company: { identifier: "company@demo.com", password: "demo123" },
   school: { identifier: "school@demo.com", password: "demo123" },
   organization: { identifier: "organization@demo.com", password: "demo123" },
-  driver: { identifier: "driver@demo.com", password: process.env.DRIVER_DEMO_PIN || "demo123" },
+  driver: {
+    identifier: String(process.env.DRIVER_DEMO_IDENTIFIER || "driver@demo.com").trim(),
+    password: String(process.env.DRIVER_DEMO_PIN || "").trim(),
+  },
   personel: { identifier: "personel@demo.com", password: "demo123" },
   parent: { identifier: "parent@demo.com", password: "demo123" },
 };
@@ -270,13 +273,20 @@ async function relocateRepoDebugLogIfPresent() {
   return true;
 }
 
-async function resolveDriverDeviceId(email = "driver@demo.com") {
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { role: true, deviceId: true },
-  });
+async function resolveDriverDeviceId(identifier = "driver@demo.com") {
+  const user = identifier.includes("@")
+    ? await prisma.user.findUnique({
+        where: { email: identifier.toLowerCase() },
+        select: { role: true, deviceId: true },
+      })
+    : (
+        await prisma.driver.findUnique({
+          where: { driverCode: identifier.toUpperCase() },
+          select: { user: { select: { role: true, deviceId: true } } },
+        })
+      )?.user;
   if (!user || user.role !== "DRIVER") {
-    throw new Error(`Driver user not found for ${email}`);
+    throw new Error(`Driver user not found for ${identifier}`);
   }
   const deviceId = String(user.deviceId || "").trim();
   if (deviceId) {
@@ -292,6 +302,14 @@ async function loginRole(role) {
   if (!DEMO_USERS[role]) return { role, token: null, loginInfo: null, error: null };
 
   const credentials = DEMO_USERS[role];
+  if (role === "driver" && !credentials.password) {
+    return {
+      role,
+      token: null,
+      loginInfo: null,
+      error: "AUTH_FIXTURE_BLOCKED DRIVER_DEMO_PIN is not supplied by an authorized DEMO fixture",
+    };
+  }
   const deviceId =
     role === "driver"
       ? await resolveDriverDeviceId(credentials.identifier)
@@ -1042,10 +1060,12 @@ async function main() {
 
   let browserVersion = "";
   const evidenceIdentity = buildSmokeEvidenceIdentity({ repoRoot, sourceFiles: SMOKE_EVIDENCE_SOURCE_FILES, schemaPath: SMOKE_SCHEMA_PATH });
+  const runtimeTarget = await captureSmokeRuntimeTarget({ producer: "UX_MOBILE_ALL_ROLES_PANEL_AUDIT_01" });
 
   const report = {
     generatedAt: new Date().toISOString(),
     ...evidenceIdentity,
+    runtimeTarget,
     repoRoot,
     artifactRoot: path.relative(repoRoot, artifactRoot).replace(/\\/g, "/"),
     webBaseUrl: WEB_BASE_URL,

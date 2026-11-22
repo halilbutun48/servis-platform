@@ -41,7 +41,12 @@ function accessStateMeta(code) {
 }
 
 export default function AcceptParentInvitePanel({ path }) {
-  const accessToken = useAccessToken(path);
+  // The router passes the clean route path to App. Preserve the hash query
+  // here because the invite token is carried only by the public URL.
+  const routeWithQuery = typeof window !== "undefined"
+    ? String(window.location.hash || "").replace(/^#/, "")
+    : path;
+  const accessToken = useAccessToken(routeWithQuery || path);
   const { setToken } = useSession();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);

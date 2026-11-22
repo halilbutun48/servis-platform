@@ -18,7 +18,7 @@ export const SEFER_ABI_WIDGET_STATE_LABELS = Object.freeze({
   thinking: "İnceliyorum...",
   responding: "Yanıtı hazırlıyorum...",
   "result-ready": "Hazır",
-  attention: "Bir sorun var",
+  attention: "Dikkat",
   "approval-required": "Onayınız gerekli",
 });
 

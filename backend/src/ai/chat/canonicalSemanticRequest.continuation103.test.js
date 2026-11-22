@@ -126,6 +126,32 @@ test("COMPANY selected-shift screen follow-up stays on the existing shift surfac
   assert.equal(result.canonicalShape.workflowIntent, "OPEN_SHIFT_SURFACE");
 });
 
+test("COMPANY previous product answer navigation stays in the same authorized product context", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Az önce gösterdiğin kaydı nereden açabilirim?",
+    user: { id: 24, role: "COMPANY", companyId: 1 },
+    screenContext: {
+      path: "/company",
+      label: "Planlama Merkezi",
+      role: "COMPANY",
+      surfaceRole: "COMPANY",
+    },
+    conversationState: {
+      lastSettledResult: {
+        semanticPlan: {
+          family: "ENTITY_LOOKUP",
+          dialogueTopic: "PRODUCT",
+          requestedDomains: ["FINANCE"],
+        },
+      },
+    },
+  });
+
+  assert.equal(result.canonicalShape.taskType, "RETURN_TO_PRODUCT");
+  assert.equal(result.request.operation, "NAVIGATE_AUTHORIZED_SURFACE");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
 test("DRIVER Bugün route command opens the authorized Rota surface", () => {
   const result = resolveCanonicalConversationRequest({
     message: "Rota ekranını aç",

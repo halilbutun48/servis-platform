@@ -559,7 +559,7 @@ export default function BoardingChangeRequestEntryCard({
             {intro || "Bu form yalnızca boarding-change request kaydı oluşturur. Rota uygulanmaz, sürücü rotası yenilenmez."}
           </div>
         </div>
-        <span className="pill" data-status={statusTone}>{normalizedMode === "PARENT" ? "Veli" : "Personel"} • Salt okunur akış</span>
+        <span className="pill" data-status={statusTone}>{normalizedMode === "PARENT" ? "Veli" : "Personel"} • Talep girişi</span>
       </div>
 
       <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
@@ -588,13 +588,13 @@ export default function BoardingChangeRequestEntryCard({
               </button>
               <div className="muted">Talep yoksa burada sadece son durum ve özet görünür.</div>
             </div>
-            {disabledReason ? <div className="card err" style={{ padding: 12, marginTop: 10 }}>{disabledReason}</div> : null}
+            {disabledReason && disabledReason !== contextError && disabledReason !== serviceContextReason ? <div className="card err" style={{ padding: 12, marginTop: 10 }}>{disabledReason}</div> : null}
           </div>
           {success ? <div className="card" style={{ padding: 12, border: "1px solid rgba(16,185,129,.35)", background: "rgba(16,185,129,.08)" }}>{success}</div> : null}
           {error ? <div className="card err" style={{ padding: 12 }}>{error}</div> : null}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} style={{ marginTop: 12, display: "grid", gap: 12 }}>
+        <form className="boardingChangeRequestForm" onSubmit={handleSubmit} style={{ marginTop: 12, display: "grid", gap: 12 }}>
           <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
             <label className="muted" style={{ flex: "1 1 240px", minWidth: 220 }}>
               Talep tipi
@@ -695,9 +695,9 @@ export default function BoardingChangeRequestEntryCard({
 
           <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <button type="submit" disabled={loading || Boolean(disabledReason)}>{loading ? "Gönderiliyor..." : "Talep oluştur"}</button>
-            <div className="muted">Salt okunur önizleme - talep oluşturulur, rota uygulanmaz.</div>
+            <div className="muted">Talep oluşturulur; rota doğrudan değişmez.</div>
           </div>
-          {disabledReason ? <div className="card err" style={{ padding: 12 }}>{disabledReason}</div> : null}
+          {disabledReason && disabledReason !== contextError && disabledReason !== serviceContextReason ? <div className="card err" style={{ padding: 12 }}>{disabledReason}</div> : null}
           {success ? <div className="card" style={{ padding: 12, border: "1px solid rgba(16,185,129,.35)", background: "rgba(16,185,129,.08)" }}>{success}</div> : null}
           {error ? <div className="card err" style={{ padding: 12 }}>{error}</div> : null}
         </form>

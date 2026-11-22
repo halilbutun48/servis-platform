@@ -286,6 +286,7 @@ async function main() {
     sourceAuditName: SOURCE_AUDIT_NAME,
     generatedAt: new Date().toISOString(),
     ...targetEvidenceIdentity,
+    runtimeTarget: sourceReport.runtimeTarget,
     artifactRoot: relativeFromRepo(targetReportRoot),
     sourceArtifactRoot: relativeFromRepo(sourceReportRoot),
     coverageSources,

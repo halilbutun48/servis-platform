@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_JSX_ROLE_TENANT_SCOPE_PATHS, isAppJsxRoleTenantScopePath } from "./lib/guardGitScope.js";
-import { mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
+import { assertSmokeRuntimeTarget, mustSmokeEvidenceIdentity } from "./lib/guardSmokeEvidence.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -71,6 +71,7 @@ function main() {
   mustContains(runner, "mobileDrawerIssueCount", "runner tracks mobile drawer issues");
   mustContains(runner, "stickyHeaderTabIssueCount", "runner tracks sticky header / tab issues");
   mustContains(runner, "emptyLoadingErrorUnreadableCount", "runner tracks empty/loading/error readability");
+  mustContains(runner, "runtimeTarget", "all panels report binds to the source runtime target");
 
   mustContains(doc, "UX-ALL-PANELS-REALITY-AUDIT-01", "doc title present");
   mustContains(doc, "P0 Check", "doc keeps P0 check section");
@@ -106,6 +107,7 @@ function main() {
       },
       "all panels smoke report identity"
     );
+    assertSmokeRuntimeTarget(report, { label: "all panels smoke report" });
     must(
       Array.isArray(report.coverageSources) &&
         expectedCoverageSources.every((source) => report.coverageSources.includes(source)) &&

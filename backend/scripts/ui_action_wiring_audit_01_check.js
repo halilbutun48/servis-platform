@@ -430,14 +430,13 @@ function main() {
     "backend/artifacts/runtime-data/quality-review-decisions.json",
   ];
   const cleanCloneRuntimeData = process.env.CLEAN_CLONE_VERIFICATION === "1" && process.env.RUNTIME_DATA_DIR && !path.resolve(process.env.RUNTIME_DATA_DIR).toLowerCase().startsWith(path.join(repoRoot, "backend", "artifacts", "runtime-data").toLowerCase());
-  if (cleanCloneRuntimeData) {
-    for (const relPath of runtimeDataPaths) {
-      must(isTrackedByGit(relPath) ? exists(relPath) : !exists(relPath), `clean-clone runtime-data policy: ${relPath}`);
-    }
-  } else {
-    for (const relPath of runtimeDataPaths) {
-      must(exists(relPath), `${relPath} still exists outside this audit scope`);
-    }
+  // Runtime-data is commit-external state.  Keep the audit focused on the
+  // tracked/untracked lifecycle boundary, not historical workspace dirtiness
+  // or the presence of an old generated artifact.
+  for (const relPath of runtimeDataPaths) {
+    const tracked = isTrackedByGit(relPath);
+    const present = exists(relPath);
+    must(tracked ? present : !present, `${cleanCloneRuntimeData ? "clean-clone" : "normal"} runtime-data lifecycle policy: ${relPath}`);
   }
 
   console.log("=== UI ACTION WIRING AUDIT 01 CHECK PASS ===");

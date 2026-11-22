@@ -75,6 +75,7 @@ import {
   operationalFilterValuesFromUrl,
   roomExpenseLedgerFocusForView,
   retainRoomFinanceOfferParam,
+  retainRoomFinanceSelectionContext,
   shouldClearRoomServiceContextForOperationalFilterChange,
   vehicleFitLabel,
 } from "./financeFocusContext";
@@ -2528,7 +2529,8 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
     const hasServiceContext = !isExpenseEntryContext(currentParams)
       && ["focusVehicleId", "focusDriverId", "focusShiftId", "focusAgreementId", "focusCostCategory", "focusField", "contextSource"]
         .some((key) => currentParams.has(key));
-    if (!hasServiceContext) return undefined;
+    const hasSelectedOffer = Number(currentParams.get("focusOfferId") || 0) > 0;
+    if (!hasServiceContext || hasSelectedOffer) return undefined;
     const cleaned = clearRoomFinanceServiceContextParams(currentParams);
     navigate(roomFinanceViewPath("expenses", Object.fromEntries(cleaned.entries())));
     return undefined;
@@ -2858,6 +2860,15 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
     const requestedView = String(nextView || "").trim().toLowerCase();
     const nextFinanceView = requestedView === "vehicle-comparison" ? "quote-profitability" : requestedView;
     const retainedOfferId = Number(params.get("focusOfferId") || roomCostFocus.focusOfferId || 0) || null;
+    const retainedSelection = {
+      focusOfferId: retainedOfferId,
+      focusShiftId: params.get("focusShiftId") || roomCostFocus.shiftId,
+      focusVehicleId: params.get("focusVehicleId") || roomCostFocus.vehicleId,
+      focusDriverId: params.get("focusDriverId") || roomCostFocus.driverId,
+      focusAgreementId: params.get("focusAgreementId") || roomCostFocus.agreementId,
+      focusPeriodStart: params.get("focusPeriodStart") || roomCostFocus.periodStart,
+      focusPeriodEnd: params.get("focusPeriodEnd") || roomCostFocus.periodEnd,
+    };
     const hasExplicitServiceSelection = Boolean(roomCostFocus.shiftId || roomCostFocus.agreementId);
     if (nextFinanceView === "expenses") rememberServiceCostContext(roomCostFocus);
     if (nextFinanceView === "service-cost" && !hasExplicitServiceSelection) {
@@ -2892,9 +2903,8 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
       if (context.periodEnd) nextParams.set("focusPeriodEnd", context.periodEnd);
       if (!hasExplicitServiceSelection) nextParams.set("serviceCostContextRequired", "true");
     }
-    if (["service-cost", "quote-profitability"].includes(nextFinanceView) && retainedOfferId) {
-      nextParams = retainRoomFinanceOfferParam(nextParams, retainedOfferId);
-    }
+    if (retainedOfferId) nextParams = retainRoomFinanceOfferParam(nextParams, retainedOfferId);
+    nextParams = retainRoomFinanceSelectionContext(nextParams, retainedSelection);
     navigate(roomFinanceViewPath(nextView, Object.fromEntries(nextParams.entries())));
   }
 

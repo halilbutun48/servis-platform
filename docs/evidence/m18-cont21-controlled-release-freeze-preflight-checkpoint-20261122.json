@@ -1,0 +1,160 @@
+{
+  "checkpointId": "CONT21-CONTROLLED-RELEASE-FREEZE-PREFLIGHT-20261122",
+  "createdAt": "2026-11-22T10:20:00+03:00",
+  "scope": "M18 isolated release-freeze preflight; no canonical cutover, DB write, tag, push, verify:final or M19",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "workingTree": {
+      "status": "DIRTY_NOT_HEAD_EQUIVALENT",
+      "totalEntries": 98,
+      "trackedEntries": 60,
+      "untrackedEntries": 38,
+      "stagedEntries": 57,
+      "unstagedEntries": 5,
+      "note": "No reset, clean, stash, overwrite or unrelated deletion was performed."
+    },
+    "productSourceManifest": {
+      "scope": [
+        "backend/src",
+        "backend/scripts",
+        "backend/prisma/schema",
+        "web/src",
+        "package.json",
+        "package-lock.json"
+      ],
+      "fileCount": 2044,
+      "algorithm": "SHA-256 of JSON.stringify(sorted [{path,sha256}]) using lowercase per-file SHA-256 values",
+      "currentWorkingTreeFingerprint": "b7748132ee1a1baadb941bc4369390adba5c276f84ae95890648ad363a6fa1a7",
+      "cont20HistoricalFingerprint": "f00231af2ddb3f2a453bef1604712fe41a8eabf77362b73d84eb1ef5df9155a6",
+      "preGovernanceImageFingerprint": "c4f65e2164e593af0377948fe7f237e9c9d6fc4e931e4d4a3837a36f43462a5b",
+      "historicalFingerprintsRemainHistorical": true,
+      "immutableReleaseFingerprint": "NOT_ESTABLISHED; working tree is dirty"
+    }
+  },
+  "workingTreeClassification": {
+    "releaseEligibleStaged": {
+      "count": 56,
+      "classes": [
+        "validated product source and targeted regression",
+        "SSOT/governance and acceptance evidence",
+        "verified fixture contract and ownership authority"
+      ],
+      "secretsOrPiiFound": false
+    },
+    "excludedTracked": {
+      "count": 5,
+      "classes": [
+        "3 backend/artifacts/runtime-data files: runtime data, not release source",
+        "2 locked-invariant ledger outputs: generated verification output, not release source"
+      ],
+      "action": "preserved and not staged for freeze"
+    },
+    "excludedUntracked": {
+      "count": 38,
+      "classes": [
+        "1 backend/artifacts/repo-audit generated evidence matrix",
+        "37 output logs, screenshots and UX evidence artifacts under exact lifecycle-deferred paths"
+      ],
+      "action": "preserved; not staged as product source"
+    },
+    "cont20SnapshotReconciliation": {
+      "historicalTracked": 46,
+      "historicalUntracked": 49,
+      "currentDifference": "The CONT20 snapshot was not immutable. Validated source/evidence entries were staged and later governance/lifecycle changes altered the working-tree snapshot; no destructive cleanup was used."
+    }
+  },
+  "controls": {
+    "packageOwnershipDelta": {
+      "status": "PASS",
+      "touched": 1583,
+      "owned": 1583,
+      "accepted": 1583,
+      "identityRegistered": 1583,
+      "lifecycleClassified": 1583,
+      "unownedDelta": 0,
+      "unexplainedDelta": 0,
+      "wildcardDebtExemption": 0,
+      "negativeCases": "10/10",
+      "positiveCases": "7/7"
+    },
+    "scriptHarnessConsolidation": {
+      "status": "PASS",
+      "packageScripts": 510,
+      "executableFiles": 2237,
+      "combinedRows": 2747,
+      "needsUpdate": 0,
+      "removeCandidate": 0
+    },
+    "lockedInvariantSuite": "PASS",
+    "driverFixtureContract": "PASS",
+    "roleNavigationTargetedCheck": "PASS",
+    "gitDiffCachedCheck": "PASS",
+    "browserSmokeIdentity": {
+      "status": "NOT_PROVEN",
+      "premium": "FAIL: report sourceIdentityFiles mismatch; historical CONT05 runtime is unavailable",
+      "mobileAllRoles": "FAIL: report sourceIdentityFiles mismatch; report binds to old m18-a10 runtime",
+      "allPanels": "FAIL: report sourceIdentityFiles mismatch; historical HCAL04 runtime is unavailable",
+      "action": "No report JSON was edited to force PASS."
+    },
+    "verifyRepo": "NOT_RUN_AS_INTEGRATED_GATE; package-ownership component PASS",
+    "verifyClosure": "PREVIOUS 14/14 PASS PRESERVED; not rerun because freeze prerequisites are not met",
+    "verifyFinal": "NOT_RUN; release freeze prerequisites are not met"
+  },
+  "candidateImages": {
+    "sourceLabel": "b7748132ee1a1baadb941bc4369390adba5c276f84ae95890648ad363a6fa1a7",
+    "revisionLabel": "569fea90b57d89336394eaabb4b8a87d88dacb80-dirty",
+    "api": {
+      "tag": "seferpakt-m18-cont21-api-freeze:b7748132ee1a",
+      "manifestDigest": "sha256:f25d24305462ae1d3436a5f5f25520eb66d860dd8995190195ef51996054d45e",
+      "configDigest": "sha256:45d3c23dd4b314e38859f5d2b63d2675de88058d19b7df404335157e52a25682",
+      "prismaGenerate": "PASS"
+    },
+    "frontend": {
+      "tag": "seferpakt-m18-cont21-frontend-freeze:b7748132ee1a",
+      "manifestDigest": "sha256:eeaf9588f4d1f681350a8b9fd759557a187714822ffc143e307ee10de00205ba",
+      "configDigest": "sha256:0dd3ca3745eb947b4a17210184c813d2a2d59349e711302a996406c2c10b0997",
+      "assets": {
+        "js": "index-TqZPFNvp.js",
+        "jsSha256": "2c7b6b4df5489bf45884f7a1fd3561bf60c6069a962733b6c715664a4be4761d",
+        "css": "index-D8mahDTX.css",
+        "cssSha256": "1ed33dc647cc09bcb1c0c4d32eebe0a5f8749d3b37fd3aa4ddd9492299abb2fb"
+      },
+      "productionBuild": "PASS"
+    },
+    "reproducibility": "Source label and asset identity match the current dirty working-tree manifest. Immutable commit reproducibility and bit-for-bit image-config equality remain unproven."
+  },
+  "publicCandidate": {
+    "status": "NOT_CREATED",
+    "canonicalTunnel": "https://bedroom-theology-studied-rfc.trycloudflare.com",
+    "canonicalTunnelAction": "untouched",
+    "canonicalPublicAssets": ["index-BsmvJHcB.js", "index-QWfvxM6k.css"],
+    "candidateAssets": ["index-TqZPFNvp.js", "index-D8mahDTX.css"],
+    "reason": "A separate disposable public preview was not created because the candidate is not yet an immutable release source and integrated smoke evidence is stale."
+  },
+  "preserved": {
+    "functions636": true,
+    "routes95": true,
+    "functionalDLevelClosed": true,
+    "financeAcceptedWithScope": true,
+    "repositoryExitClosed": false,
+    "fullDLevelClosed": false,
+    "aiAssistedUxAcceptance": "NOT_PROVEN",
+    "m19": "NOT_STARTED",
+    "mainWip": "untouched",
+    "canonicalRuntime": "untouched",
+    "immutableBaseline": "460e56882266ba09ada3c93d507d5057488237ce preserved"
+  },
+  "releaseReadiness": {
+    "localFreezeCommit": "NOT_CREATED",
+    "decision": "NO-GO",
+    "blockers": [
+      "The working tree is dirty; no immutable release commit exists.",
+      "The current source fingerprint differs from both CONT20 and the existing candidate image labels.",
+      "Three browser-smoke reports are bound to stale source/runtime identities and cannot be promoted without a real same-source rerun.",
+      "The canonical public tunnel serves canonical assets, not the current candidate assets.",
+      "verify:final and integrated repository closure were not rerun or claimed."
+    ],
+    "nextSmallestWork": "Freeze only after the current source is finalized, affected smoke producers regenerate evidence on the same candidate runtime, and the integrated repository gates pass; then create one local release-freeze commit."
+  }
+}

@@ -255,7 +255,7 @@ export const ROOM = [
     simpleTerms: pickTerms(["checkin"]),
   }),
   screen(1110, "/room/financial-operations", "Finansal Operasyonlar", {
-    menuPurpose: "Oda tarafındaki karlılık, teklif tabanı ve bütçe önizlemelerini read-only görmek için kullanılır.",
+    menuPurpose: "Oda tarafındaki karlılık, teklif tabanı ve bütçe önizlemelerini salt okunur görmek için kullanılır.",
     forWhom: "Oda operasyonunu ve maliyet önizlemelerini takip eden kullanıcı içindir.",
     firstStep: "Önce karlılık, teklif tabanı veya bütçe önizlemesini seç.",
     nextStep: "Gerekirse şirket finansal operasyon ekranına geç.",
@@ -484,7 +484,7 @@ export const COMPANY = [
     chatQuestions: ['Bu kayıt ne durumda?', 'Önce neyi kontrol edeyim?', 'Hangi ekrana geçeyim?'],
   }),
   screen(2119, "/company/financial-operations", "Bütçe ve Servis Maliyeti", {
-    menuPurpose: "Şirket bütçe, servis maliyeti ve karlılık önizlemelerini read-only görmek için kullanılır.",
+    menuPurpose: "Şirket bütçe, servis maliyeti ve karlılık önizlemelerini salt okunur görmek için kullanılır.",
     forWhom: "Şirket finansal operasyonlarını takip eden kullanıcı içindir.",
     firstStep: "Önce bütçe, servis maliyeti veya karlılık önizlemesini seç.",
     nextStep: "Gerekirse aynı şirketin ilgili vardiya, sözleşme veya operasyon ekranına geç.",

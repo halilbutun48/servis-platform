@@ -41,7 +41,7 @@ const SCHOOL = COMPANY.map((x) => {
   };
   if (x.path === '/company/financial-operations') return {
     ...base,
-    menuPurpose: 'Okul bütçe, servis maliyeti ve kârlılık önizlemelerini read-only görmek için kullanılır.',
+    menuPurpose: 'Okul bütçe, servis maliyeti ve kârlılık önizlemelerini salt okunur görmek için kullanılır.',
     forWhom: 'Okul finansal operasyonlarını takip eden kullanıcı içindir.',
     firstStep: 'Önce okul bütçesi, servis maliyeti veya kârlılık önizlemesini seç.',
     nextStep: 'Gerekirse aynı okulun ilgili vardiya, sözleşme veya operasyon ekranına geç.',
@@ -148,7 +148,7 @@ const ORGANIZATION = COMPANY.map((x) => {
   if (x.path === '/company/financial-operations') {
     return {
       ...mapped,
-      menuPurpose: 'Organizasyon bütçe, servis maliyeti ve kârlılık önizlemelerini read-only görmek için kullanılır.',
+    menuPurpose: 'Organizasyon bütçe, servis maliyeti ve kârlılık önizlemelerini salt okunur görmek için kullanılır.',
       forWhom: 'Organizasyon finansal operasyonlarını takip eden kullanıcı içindir.',
       firstStep: 'Önce organizasyon bütçesi, servis maliyeti veya kârlılık önizlemesini seç.',
       nextStep: 'Gerekirse aynı organizasyonun ilgili vardiya, sözleşme veya operasyon ekranına geç.',

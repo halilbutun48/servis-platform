@@ -159,8 +159,8 @@ const PARENT_LIVE_TABS = [
 ];
 
 const PARENT_MISSING_SERVICE_COPY = "Bugün için aktif servis görünmüyor.";
-const PARENT_MISSING_SERVICE_DETAIL_COPY = "Servis saati, araç ataması veya konum izni kontrol edilmeli.";
 const PARENT_LIVE_NO_VEHICLE_HINT = "Bu çocuk için şu an canlı araç görünmüyor. Talep oluşturma, planlı servis bilgisine göre yapılır.";
+const PARENT_LIVE_RISK_COPY = "Servis saati, araç ataması veya konum izni kontrol edilmeli.";
 
 export default function ParentLivePanel() {
   const { token, me } = useSession();
@@ -490,7 +490,7 @@ export default function ParentLivePanel() {
         <div className="title">Veli • Canlı Takip</div>
         <div className="muted">KVKK kuralı: Canlı konum sadece <b>vardiya saat aralığında</b> gösterilir. Çocuğun durağı, tüm vardiya durakları ve size göre en yakın durak birlikte gösterilir.</div>
       </div>
-      <div className="card parentLiveStatusBand" style={{ marginTop: 12, padding: 12, border: "1px solid rgba(59,130,246,.18)", background: "rgba(59,130,246,.06)" }}>
+      <div className="card parentLiveStatusBand" title={!vehicles.length ? `${PARENT_LIVE_NO_VEHICLE_HINT} ${parentNoVehicleDetail} ${PARENT_LIVE_RISK_COPY}` : undefined} style={{ marginTop: 12, padding: 12, border: "1px solid rgba(59,130,246,.18)", background: "rgba(59,130,246,.06)" }}>
         <div className="parentLiveStatusBandTitle" style={{ fontWeight: 700 }}>Canlı takip bandı</div>
         <div className="parentLiveStatusGrid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 8, marginTop: 10 }}>
           {liveStatusBandRows.map((item) => (
@@ -566,9 +566,7 @@ export default function ParentLivePanel() {
         />
         {!vehicles.length ? (
           <div className="muted" style={{ marginTop: 12, lineHeight: 1.5 }}>
-            <div style={{ fontWeight: 700 }}>{PARENT_LIVE_NO_VEHICLE_HINT}</div>
-            <div style={{ marginTop: 4 }}>{PARENT_MISSING_SERVICE_COPY} {PARENT_MISSING_SERVICE_DETAIL_COPY}</div>
-            <div style={{ marginTop: 4, fontSize: 12 }}>{parentNoVehicleDetail}</div>
+            <div style={{ fontWeight: 700 }}>{PARENT_MISSING_SERVICE_COPY}</div>
           </div>
         ) : null}
 

@@ -166,6 +166,28 @@ test("ROOM offer selection replaces stale customer context before preview refres
   assert.match(selection.label, /Araç seçilmedi/u);
 });
 
+test("ROOM copilot carries the authorized offer vehicle before operational assignment", () => {
+  const selection = buildFinancialCopilotSelection({
+    financeView: "quote-profitability",
+    roomCostFocus: { focusOfferId: 24, shiftId: 51, vehicleId: 19 },
+    preview: {
+      snapshot: { companyName: "DemoOkul", shiftId: 51, vehicleId: null },
+      serviceCostScope: { allocationStatus: "MISSING" },
+    },
+    selectedOfferContext: {
+      kind: "OFFER",
+      offerId: 24,
+      shiftId: 51,
+      companyName: "DemoOkul",
+      shift: { id: 51, vehicleId: null, roomOfferVehicleId: 19 },
+    },
+  });
+
+  assert.equal(selection.facts.selectedVehicleId, 19);
+  assert.match(selection.label, /Araç #19/u);
+  assert.doesNotMatch(selection.label, /Araç seçilmedi/u);
+});
+
 test("COMPANY copilot selection carries separate financial evidence without ROOM details", () => {
   const selection = buildCompanyFinancialCopilotSelection({
     preview: {

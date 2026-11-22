@@ -76,6 +76,27 @@ export function retainRoomFinanceOfferParam(input, offerId = null) {
   return params;
 }
 
+export function retainRoomFinanceSelectionContext(input, context = {}) {
+  const params = input instanceof URLSearchParams
+    ? new URLSearchParams(input)
+    : new URLSearchParams(String(input || ""));
+  const values = {
+    focusOfferId: context.focusOfferId ?? context.offerId ?? params.get("focusOfferId"),
+    focusShiftId: context.focusShiftId ?? context.shiftId ?? params.get("focusShiftId"),
+    focusVehicleId: context.focusVehicleId ?? context.vehicleId ?? params.get("focusVehicleId"),
+    focusDriverId: context.focusDriverId ?? context.driverId ?? params.get("focusDriverId"),
+    focusAgreementId: context.focusAgreementId ?? context.agreementId ?? params.get("focusAgreementId"),
+    focusPeriodStart: context.focusPeriodStart ?? context.periodStart ?? params.get("focusPeriodStart"),
+    focusPeriodEnd: context.focusPeriodEnd ?? context.periodEnd ?? params.get("focusPeriodEnd"),
+  };
+  for (const [key, value] of Object.entries(values)) {
+    const text = String(value ?? "").trim();
+    if (text) params.set(key, text);
+    else params.delete(key);
+  }
+  return params;
+}
+
 export function operationalFilterValuesFromUrl(input, fallback = {}) {
   const params = input instanceof URLSearchParams
     ? input

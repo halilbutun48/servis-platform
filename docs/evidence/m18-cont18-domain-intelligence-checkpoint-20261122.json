@@ -1,0 +1,104 @@
+{
+  "schema": "M18_CONT18_SEFER_ABI_DOMAIN_INTELLIGENCE_CHECKPOINT",
+  "recordedAt": "2026-11-22",
+  "scope": "Targeted SCHOOL student/parent service-record task, current-source route-context regression, and eight-role evidence reconciliation",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "workingTree": "DIRTY_PROTECTED_WIP_PRESERVED",
+    "baseline": "460e56882266ba09ada3c93d507d5057488237ce",
+    "sourceScopeSha256": "c3172b47c7177bd28b3186f4e8dbe9f69b83871b1683d3df8466b7b401c9bcc1",
+    "sourceScopeFileCount": 2044,
+    "sourceScopeContract": "sorted relative path + raw SHA-256 records JSON over backend/src, backend/scripts, backend/prisma/schema, web/src, package.json, package-lock.json",
+    "changedProductSource": {
+      "path": "web/src/panels/public/AcceptParentInvitePanel.jsx",
+      "sha256": "78675efe050d7dec7065e29c214c4b3faffa0ef8ec1322b23c13e4d9502b77d9",
+      "classification": "PRODUCT_DEFECT_FIXED",
+      "cause": "Public invite token was lost because App passed a clean route path without the hash query.",
+      "fix": "AcceptParentInvitePanel reads the actual hash query while preserving the existing prop fallback."
+    }
+  },
+  "runtime": {
+    "api": "direct candidate source src/server.js on 127.0.0.1:3318; health 200; dbOk true",
+    "frontend": "current candidate source Vite on 127.0.0.1:5280; proxy to 3318",
+    "productionBuild": "web build PASS; generated index-5uKPQPO8.js and index-C8qFif76.css; no public parity claim",
+    "public": "NOT_USED_IN_CONT18",
+    "isolatedDb": "127.0.0.1:55439 disposable; removed",
+    "isolatedRedis": "127.0.0.1:6393 disposable; removed"
+  },
+  "schoolParentTask": {
+    "status": "PASS_SCOPED",
+    "flow": [
+      "SCHOOL creates parent access through /api/school/parent-invites via product UI",
+      "real Chromium opens accept-parent-invite link",
+      "automatic PARENT acceptance reaches /parent/live",
+      "KVKK consent is accepted through visible UI",
+      "only authorized Student One child is read back",
+      "live surface explains that no active service is available"
+    ],
+    "desktop": {"viewport":"1440x900","durationMs":10422,"clicks":2,"manualInputs":0,"selectedChild":true,"liveSurface":true,"noActiveServiceCopy":true,"consoleErrors":0,"pageErrors":0,"http5xx":0},
+    "mobile": {"viewport":"390x844","durationMs":10431,"clicks":2,"manualInputs":0,"selectedChild":true,"liveSurface":true,"noActiveServiceCopy":true,"horizontalOverflow":false,"consoleErrors":0,"pageErrors":0,"http5xx":0},
+    "readback": {"parentChildrenCount":1,"liveVehiclesCount":0,"wrongRoleParentChildrenStatus":403,"wrongRoleLiveVehiclesStatus":403},
+    "activeService": "NOT_PROVEN: isolated seed shift is outside 2026-11-22 active window; no fixture bypass or canonical write authorized",
+    "cleanup": {"parentInviteRecordsRemaining":0,"parentAccessUsersRemaining":0,"containersRemaining":0,"networkRemaining":0,"volumeRemaining":0}
+  },
+  "reconciledRoles": {
+    "SUPER_ADMIN": "PRESERVED_PRIOR_PASS_SCOPED",
+    "ROOM": "PRESERVED_PRIOR_PASS_SCOPED",
+    "COMPANY": "PASS_SCOPED_CONT17_CURRENT_SOURCE_LOCAL",
+    "SCHOOL": "PASS_SCOPED_CONT17_PLUS_CONT18_PARENT_ACCESS; ACTIVE_SERVICE_NOT_PROVEN",
+    "ORGANIZATION": "PRESERVED_PRIOR_PASS_SCOPED",
+    "DRIVER": "PASS_WITH_SCOPE_CONT16_PRESERVED",
+    "PERSONEL": "PASS_SCOPED_CONT15_PRESERVED",
+    "PARENT": "PASS_WITH_SCOPE_CONT18_AUTHORIZED_CHILD_SURFACE; ACTIVE_SERVICE_NOT_PROVEN"
+  },
+  "findings": {
+    "productDefectFixed": ["SCHOOL_PARENT_INVITE_HASH_QUERY_CONTEXT"],
+    "harnessDefect": ["API parent-children checker omitted required KVKK consent"],
+    "staleHarnessExpectation": ["ROOM checker expected removed Teklif ve Kârlılık label"],
+    "openEvidence": ["active current-window school service/vehicle result", "independent ChatGPT review", "BENCHMARK_NOT_PROVEN"]
+  },
+  "preservedEvidence": {
+    "functional": "636/636 functions PASS and 95/95 routes CLOSED",
+    "cont16Driver": "PASS_WITH_SCOPE preserved",
+    "cont15Personel": "preserved",
+    "cont17CompanySchool": "preserved",
+    "suggestedQuestions": "256/256 preserved",
+    "turkishScenarios": "128/128 preserved"
+  },
+  "checks": {
+    "parentConsentTest": "1/1 PASS",
+    "webLintChangedFile": "PASS",
+    "webBuild": "PASS",
+    "nodeSyntax": "PASS",
+    "gitDiffCheckChangedFile": "PASS",
+    "targetedChromiumSchoolParentDesktopMobile": "PASS_SCOPED",
+    "verifyFinal": "NOT_RUN_BY_SCOPE",
+    "commitTagPush": "NOT_RUN_BY_SCOPE"
+  },
+  "flags": {
+    "FUNCTIONAL_D_LEVEL_CLOSED": true,
+    "FINANCE_ACCEPTED_WITH_SCOPE": true,
+    "REPOSITORY_EXIT_CLOSED": false,
+    "FULL_D_LEVEL_CLOSED": false,
+    "M18_AI_ASSISTED_UX_ACCEPTANCE": "NOT_PROVEN",
+    "BENCHMARK": "BENCHMARK_NOT_PROVEN",
+    "M19": "NOT_STARTED"
+  },
+  "evidencePackage": {
+    "zip": "output/evidence/M18_AI_ASSISTED_UX_ACCEPTANCE_CONT18.zip",
+    "sha256": "149d106fdefe61d053c76b514c2f92cb84709a98517edd68bc2c5520208200d2",
+    "containsNoSecrets": true,
+    "independentChatGptReview": "NOT_PERFORMED"
+  },
+  "safety": {
+    "mainWip": "untouched",
+    "canonicalDb": "untouched",
+    "canonicalFrontendApi": "untouched",
+    "m18A10": "untouched",
+    "baseline": "unchanged",
+    "canonicalBusinessWrites": "none",
+    "temporaryCredentials": "not stored in evidence"
+  },
+  "nextSmallestWork": "Obtain an authorized disposable current-window school service fixture through the existing official fixture governance, or keep active-service acceptance NOT_PROVEN; then perform independent ChatGPT review of this package."
+}

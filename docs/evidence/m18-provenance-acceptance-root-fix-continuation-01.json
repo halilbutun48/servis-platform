@@ -1,0 +1,213 @@
+{
+  "schema": "m18.provenance-acceptance-root-fix.continuation-01.v1",
+  "recordedAt": "2026-11-21T09:29:38+03:00",
+  "scope": "Bounded runtime provenance and acceptance evidence correction; no canonical business write, reset, reseed, migration, cleanup, tag or push",
+  "candidate": {
+    "branch": "m18-final-ux-brand-gate-20261120",
+    "head": "569fea90b57d89336394eaabb4b8a87d88dacb80",
+    "worktreeDecision": "PRESERVE_EXISTING_DIRTY_WIP; no reset/clean/overwrite",
+    "immutableBaseline": "460e5688"
+  },
+  "mainWip": {
+    "root": "D:/servis-platform",
+    "branch": "m90d1_web_lint_inventory",
+    "head": "3af6c1ac007cacf884ccdbb0bb50858f8eed486f",
+    "status": "preserved; 3161 porcelain entries observed; no mutation"
+  },
+  "runtime": {
+    "mode": "isolated",
+    "web": "http://127.0.0.1:5274",
+    "api": "http://127.0.0.1:3000",
+    "database": "seferpakt_clean_demo.public",
+    "databasePort": "63158",
+    "apiHealth": "PASS dbOk=true",
+    "canonicalRuntime": "preserved; no service restart or mutation"
+  },
+  "phase1RuntimeProvenance": {
+    "status": "BOUNDED_CORRECTION_PASS",
+    "change": "Browser producers now require explicit target, fixture, API runtime, database mode, web/API endpoint and PostgreSQL target; health and body identities are captured; missing target fails closed.",
+    "regressions": [
+      "sefer_abi_terminal_humanize_01_check PASS",
+      "runtime target missing-environment negative PASS",
+      "node syntax checks PASS",
+      "git diff --check PASS"
+    ],
+    "oldReports": "not promoted; source identity mismatch is a deliberate fail-closed result"
+  },
+  "ledger": {
+    "status": "LEDGER_PROVENANCE_BLOCKED",
+    "mainWipPath": "D:/servis-platform/docs/evidence/m18-dlevel-acceptance-ledger-v1.json",
+    "sha256": "57E31A06DC7EDE3FF7E6A969F9429981C9E43AFF0773A929880A7E738190DFCD",
+    "historicalSnapshotPreservedAt": "C:/Users/halil/AppData/Local/Temp/m18-ledger-historical-snapshot-blocked.json",
+    "contradiction": "sourceFunctionReconciliation reports 636/636, while routeFunctionInventorySummary reports 636 accepted and 8 not proven and routeSurfaceRules reports 95/95 closed; the existing inventory checker therefore rejects the snapshot rather than canonicalizing it",
+    "candidatePolicy": "no ledger copy retained in candidate; main WIP unchanged",
+    "reconciliation": {
+      "historicalFunctionView": "644 total; 636 PASS; 8 NOT_PROVEN",
+      "effectiveFunctionView": "636 effective accepted functions is preserved by the current SSOT; the historical snapshot is not itself a valid current canonical source",
+      "excludedFromEffectiveInventory": {
+        "firstThreeOwnershipCorrections": [
+          {
+            "id": "ROLE/PERSONEL/my/FUNCTION/FORM_SUBMIT",
+            "classification": "MOVED_OWNER",
+            "canonicalOwner": "/personel/live",
+            "component": "web/src/panels/shared/BoardingChangeRequestEntryCard.jsx"
+          },
+          {
+            "id": "ROLE/PERSONEL/my/FUNCTION/DATA_ENTRY",
+            "classification": "MOVED_OWNER",
+            "canonicalOwner": "/personel/live",
+            "component": "web/src/panels/shared/BoardingChangeRequestEntryCard.jsx"
+          },
+          {
+            "id": "ROLE/ORGANIZATION/plans/FUNCTION/DATA_ENTRY",
+            "classification": "LEGACY_OWNER_MISMATCH",
+            "canonicalOwner": "/organization",
+            "component": "web/src/panels/company/GuidedPlanModal.jsx"
+          }
+        ],
+        "laterFiveReconciliations": [
+          {
+            "id": "ROLE/SCHOOL/shifts/FUNCTION/FORM_SUBMIT",
+            "classification": "LEGACY_OWNER_MISMATCH",
+            "canonicalOwner": "/school",
+            "component": "web/src/panels/company/GuidedPlanModal.jsx"
+          },
+          {
+            "id": "ROLE/SCHOOL/shifts/FUNCTION/DATA_ENTRY",
+            "classification": "LEGACY_OWNER_MISMATCH",
+            "canonicalOwner": "/school",
+            "component": "web/src/panels/company/GuidedPlanModal.jsx"
+          },
+          {
+            "id": "ROLE/DRIVER/change-pin/FUNCTION/DATA_READ_REFRESH",
+            "classification": "LEGACY_FUNCTION_TYPE_MISMATCH",
+            "canonicalOwner": "/driver/change-pin",
+            "component": "web/src/panels/driver/PinChangePanel.jsx"
+          },
+          {
+            "id": "ROLE/SCHOOL/agreements/FUNCTION/FORM_SUBMIT",
+            "classification": "LEGACY_FUNCTION_TYPE_MISMATCH",
+            "canonicalOwner": "/school/agreements",
+            "component": "web/src/panels/company/AgreementsPanel.jsx"
+          },
+          {
+            "id": "ROLE/SCHOOL/agreements/FUNCTION/DATA_ENTRY",
+            "classification": "LEGACY_FUNCTION_TYPE_MISMATCH",
+            "canonicalOwner": "/school/agreements",
+            "component": "web/src/panels/company/AgreementsPanel.jsx"
+          }
+        ],
+        "sourceRules": "backend/scripts/lib/m18AcceptanceOwnershipRules.mjs and backend/scripts/m18_acceptance_inventory_ownership_regression_01_check.mjs",
+        "decision": "These eight historical NOT_PROVEN rows are ownership/type reconciliation records, not silently deleted functions. Their historical status remains preserved; no effective denominator change was made in this package."
+      },
+      "routeView": {
+        "historicalDirectRows": "92 PASS + 3 CLOSED",
+        "closedRows": [
+          "ROLE/SCHOOL/home",
+          "ROLE/SCHOOL/shifts",
+          "ROLE/ORGANIZATION/shifts"
+        ],
+        "semanticResult": "95 accepted routes: PASS and CLOSED are both accepted route states in this snapshot; routeSurfaceRules.currentComputed records 95/95. The representation mismatch is historical status vocabulary, not three unaccepted routes.",
+        "currentSsot": "docs/CHECKLIST_SSOT.md and docs/PRIMER_SSOT.md retain the final route/product decision separately from this historical snapshot."
+      }
+    }
+  },
+  "publicBuild": {
+    "status": "PUBLIC_BUILD_MISMATCH",
+    "publicBase": "https://bedroom-theology-studied-rfc.trycloudflare.com",
+    "publicMainAsset": "index-BsmvJHcB.js",
+    "candidateMainAsset": "index-6Kyl351O.js",
+    "matchingAssets": ["vendor-map-D_0PFJY1.js", "vendor-ws-Ba-X_5Ya.js", "index-QWfvxM6k.css"],
+    "decision": "public observations are not current candidate PASS evidence"
+  },
+  "dFin01": {
+    "status": "NOT_PROVEN",
+    "evidence": "Local isolated real Chromium selected ROOM offers #24 and #18; selected context changed from Yeni iş #43 to Yeni iş #40 and from Teklif #24 to Teklif #18 without stale selection carry-over. Offer #24 had no vehicle/driver context; offer #18 showed vehicle/driver context.",
+    "missing": [
+      "two authorized offers with complete vehicle/finance synchronization",
+      "four-tab read-only consistency and audit readback",
+      "tenant/RBAC negative evidence on the same candidate",
+      "same-build public evidence"
+    ],
+    "businessWrites": "none"
+  },
+  "targetedChecks": {
+    "financeContextTests": "27/27 PASS",
+    "globalLockedInvariantSuite": "PASS; due-now failures/unproven/coverage gaps 0",
+    "freshProducerRuntimeTarget": {
+      "targetId": "m18-ux-candidate-isolated-569fea90",
+      "fixtureScope": "ISOLATED_DEMO_READONLY",
+      "databaseMode": "isolated",
+      "web": "http://127.0.0.1:5274",
+      "api": "http://127.0.0.1:3000",
+      "apiHealth": "PASS dbOk=true",
+      "driverFixture": "not authorized for reuse; no PIN disclosed or persisted"
+    },
+    "driverFixtureLifecycle": {
+      "runner": "backend/scripts/m18_isolated_driver_fixture_runner_01.mjs",
+      "sourceSha256": "D1CDE28C36703D7FC82949D36642695268E885DB45C5572F568453F6D72D14B0",
+      "scope": "ISOLATED_DEMO_READONLY",
+      "apiScope": "loopback-only http://127.0.0.1:3000",
+      "creation": "ROOM-authorized POST /api/drivers; temporary 6-digit PIN held only in process memory",
+      "login": "temporary fixture DRIVER login used by the three browser producers; no PIN in report, log, source or evidence",
+      "cleanup": "ROOM-authorized DELETE /api/drivers/:id; absence confirmed by authorized ROOM GET /api/drivers",
+      "cleanupEvidence": "three prior fixture markers removed with status 200; final authorized marker scan fixture-marker-count-after=0",
+      "businessWrites": "none against canonical business data; no direct DB mutation, reset, reseed or migration",
+      "cleanupTransportGuard": "runner confirms absence when the supported DELETE commits before the response is received; it does not retry an unknown mutation",
+      "latestProbe": "A bounded all-panels probe created marker id 18 but the browser producer did not finish within the bounded tool window; the marker was then removed with ROOM-authorized DELETE status 200 and the final authorized scan returned zero. This is lifecycle cleanup evidence, not an 82/82 product acceptance result."
+    },
+    "mobileRolesProducer": "fresh isolated fixture report: PASS 81; PASS- 1; AUTH-BLOCKED 0; only DRIVER /#/driver/checkin is PASS- because no assigned shift exists",
+    "mobileRolesChecker": "PASS; report structure and explicit target are valid; PASS- remains visible and is not promoted",
+    "premiumSmokeProducer": "fresh isolated fixture report: PASS 81; PASS- 0; UX-FIX 1; AUTH-BLOCKED 0; same DRIVER check-in surface is signal-limited",
+    "premiumSmokeChecker": "PASS; checker preserves UX-FIX as non-blocking report status and does not turn it into product PASS",
+    "allPanelsProducer": "fresh isolated fixture report: PASS 81; PASS- 1; AUTH-BLOCKED 0; only DRIVER /#/driver/checkin is PASS- because no assigned shift exists",
+    "allPanelsChecker": "FAIL/BLOCKED by report: checker correctly requires PASS 82; one DRIVER check-in row is PASS- and no assigned-shift fixture was created; checker was not weakened",
+    "acceptanceLedgerChecker": "BLOCKED because candidate intentionally has no ledger copy",
+    "verifyRepo": "PASS 35/35 after exact ownership/provenance correction and fixture runner registration; package-ownership-delta owned/accepted/identity 1579/1579/1579; unowned 0; unexplained 0; unresolved evidence 0; negative 10/10; positive 7/7",
+    "verifyClosure": "PASS 14/14 on candidate HEAD; no closure-source regression",
+    "verifyFinal": "not rerun; first known blockers remain and full 205-step repetition was out of scope",
+    "syntaxAndDiff": "PASS: changed producer/helper/checker/fixture-runner node syntax and git diff --check"
+  },
+  "ownershipRootCorrection": {
+    "rootCause": "Seven legitimate current-head producer/helper paths were absent from or stale in the active exact-identity ownership authority; this was not a product-source loss and was not resolved by a wildcard or bulk hash refresh.",
+    "before": {
+      "owned": 1577,
+      "accepted": 1577,
+      "identityRegistered": 1577,
+      "unowned": 7,
+      "unexplained": 1,
+      "identityFailure": 6,
+      "evidenceMatrixUnresolved": 1
+    },
+    "after": {
+      "owned": 1578,
+      "accepted": 1578,
+      "identityRegistered": 1578,
+      "unowned": 0,
+      "unexplained": 0,
+      "identityFailure": 0,
+      "evidenceMatrixUnresolved": 0,
+      "negativeCases": "10/10 PASS",
+      "positiveCases": "7/7 PASS"
+    },
+    "paths": [
+      "backend/scripts/lib/guardSmokeEvidence.js",
+      "backend/scripts/ux_all_panels_reality_audit_01.mjs",
+      "backend/scripts/ux_all_panels_reality_audit_01_check.js",
+      "backend/scripts/ux_mobile_all_roles_panel_audit_01.mjs",
+      "backend/scripts/ux_mobile_all_roles_panel_audit_01_check.js",
+      "backend/scripts/ux_live_panel_premium_smoke_01.mjs",
+      "backend/scripts/ux_live_panel_premium_smoke_01_check.js"
+    ],
+    "decision": "EXACT_PATH_LEVEL_PROVENANCE_CORRECTED; no source deletion, reset, clean, wildcard exemption, or checker bypass",
+    "verification": "node backend/scripts/m18_governance_identity_contract_01_check.mjs GREEN; node backend/scripts/package_ownership_delta_01_check.js PASS; npm run verify:repo PASS 35/35"
+  },
+  "flags": {
+    "FUNCTIONAL_D_LEVEL_CLOSED": true,
+    "REPOSITORY_EXIT_CLOSED": false,
+    "FULL_D_LEVEL_CLOSED": false,
+    "FINANCE_ACCEPTED_WITH_SCOPE": true,
+    "M19": "NOT_STARTED"
+  },
+  "nextFrontier": "The authorized temporary DRIVER login lifecycle is proven and cleanup is clean, but the browser reports still have one signal-limited DRIVER check-in row because no safe assigned-shift fixture was created. Do not weaken the 82/82 checker or mutate an existing business shift. The next smallest blocker is an independently cleanable, supported isolated assigned-shift fixture; if that cannot be prepared without non-reversible isolated business state, retain PASS-/UX-FIX. Keep public NOT_PROVEN because the public main asset differs from the candidate, keep D-FIN-01 NOT_PROVEN, and do not run verify:final until these prerequisites are genuinely met."
+}

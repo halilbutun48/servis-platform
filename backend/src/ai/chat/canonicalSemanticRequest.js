@@ -3145,6 +3145,29 @@ function hasReturnToProductCue(text, conversationState = null) {
   return returnOperation && (productTarget || sameAuthSuspendedContext);
 }
 
+// A user may refer to the immediately preceding product answer without
+// repeating its domain noun: “Az önce gösterdiğin kaydı nereden açabilirim?”
+// This is a product-context continuation, not role onboarding.  Require a
+// settled same-auth product plan so an ambiguous standalone “aç” request
+// remains fail-closed.
+function hasPreviousAnswerNavigationCue(text, conversationState = null) {
+  const rawValue = String(text || "").toLocaleLowerCase("tr-TR");
+  const value = normalize(String(text || ""));
+  const previousAnswerReference = /\b(?:az\s+once|demin|biraz\s+once|onceki\s+(?:yanit|cevap)|gosterdigin|anlattigin)\b/iu.test(value)
+    || /(?:az\s+önce|demin|biraz\s+önce).*(?:gösterdiğin|anlattığın|cevap|yanıt)/iu.test(rawValue);
+  const openOrLocateCue = /\b(?:nereden|nerede|nasil)\b[^.!?\n]{0,48}\b(?:ac|bul|goster|git|incele)\p{L}*\b/iu.test(value)
+    || /\b(?:acabilirim|acabiliriz|acayim|ac)\b/iu.test(value)
+    || /(?:nereden|nerede).*(?:açabilirim|açabiliriz|açayım|aç)/iu.test(rawValue);
+  const storedPlan = conversationState?.lastSettledResult?.semanticPlan
+    || conversationState?.authorizedProductContext?.semanticPlan
+    || conversationState?.lastProductSemanticPlan
+    || null;
+  const productPlan = storedPlan && String(storedPlan?.dialogueTopic || "").toUpperCase() === "PRODUCT"
+    ? storedPlan
+    : null;
+  return Boolean(previousAnswerReference && openOrLocateCue && productPlan);
+}
+
 function stylePresentation(text) {
   const normalized = normalize(text);
   const presentationCount = (value) => value === "bir" ? 1
@@ -5544,7 +5567,9 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
   // suspended-context lifecycle.
   const selectedAssessmentReturnTarget = hasSelectedTypedPossessiveReference(text, ui)
     && (hasRiskCue(text) || hasAttentionAssessmentCue(text) || hasNextActionOperationCue(text));
-  if (hasReturnToProductCue(text, conversationState) && !selectedAssessmentReturnTarget) {
+  if ((hasReturnToProductCue(text, conversationState)
+      || hasPreviousAnswerNavigationCue(text, conversationState))
+    && !selectedAssessmentReturnTarget) {
     return { taskType: "RETURN_TO_PRODUCT", confidence: 0.98, domain: null, targetEntityType: ui.selectedType || null, returnToProductIntent: true, explicitTaskIntent: true };
   }
   // An explicit purpose question names the current surface, not the record
@@ -8188,6 +8213,13 @@ function resolveOldCanonicalConversationRequest({
   if (authorityTrace) authorityTrace.events.push({ path: "OLD_CANONICAL", role: "AUTHORITY" });
   const canonicalContext = semanticContext || buildCanonicalSemanticContext({ message, user, screenContext, conversationState });
   const inferredShape = inferCanonicalSemanticRequest({ message, user, screenContext, conversationState, localSemanticProposal });
+  const previousAnswerNavigationRequest = hasPreviousAnswerNavigationCue(message, conversationState)
+    || (
+      Boolean(conversationState?.lastSettledResult?.semanticPlan)
+      && /(?:az\s+(?:once|önce)|demin|biraz\s+(?:once|önce))/iu.test(String(message || ""))
+      && /(?:gosterdi(?:g|ğ)in|gösterdi(?:g|ğ)in|anlatti(?:g|ğ)in|anlatt(?:ı|i)g(?:ı|i)n|cevap|yanit|yanıt)/iu.test(String(message || ""))
+      && /(?:nereden|nerede|nasil|nasıl|acabilirim|açabilirim|acabiliriz|açabiliriz|goster|göster|bul|git)/iu.test(String(message || ""))
+    );
   const normalizedMessage = normalize(message);
   const operationHealthIssueCue = /(?:riskli\s+cihaz|gps|konum\s+sinyali|cevrim\s+disi|çevrim\s+dışı|acik\s+sorun|açık\s+sorun|operasyon\s+(?:sorun|problem))/iu.test(normalizedMessage);
   const crossSurfaceOperationHealthIssue = String(user?.role || "").toUpperCase() === "ROOM"
@@ -8211,7 +8243,23 @@ function resolveOldCanonicalConversationRequest({
         || operationHealthIssueCue
         || hasOperationHealthIssueViewCue(message, screenContext)),
   );
-  const scopedInferredShape = operationHealthSurfaceIssue
+  const scopedInferredShape = previousAnswerNavigationRequest
+    ? {
+      ...inferredShape,
+      taskType: "RETURN_TO_PRODUCT",
+      requestedTasks: ["RETURN_TO_PRODUCT"],
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      returnToProductIntent: true,
+      generalInformationIntent: false,
+      generalProductHelpIntent: false,
+      roleHelpIntent: false,
+      screenContextIntent: true,
+      explicitUiGuidance: true,
+      scopeTarget: "CURRENT_SCREEN",
+      ambiguity: null,
+    }
+    : operationHealthSurfaceIssue
     ? {
       ...inferredShape,
       targetEntityType: null,
@@ -8251,7 +8299,7 @@ function resolveOldCanonicalConversationRequest({
     })
     : inferredSemanticAction;
   const mapping = mapSemanticActionToCanonicalMeaning({ semanticAction, shape: scopedInferredShape });
-  const shape = operationHealthSurfaceIssue
+  let shape = operationHealthSurfaceIssue
     ? {
       ...mapping.shape,
       taskType: "ISSUE",
@@ -9445,7 +9493,7 @@ function buildNewCanonicalResult({
   const normalizedOperationalMessage = normalize(message);
   const personelCurrentServiceQuestion = ["/personel/my", "/personel/live"].includes(String(screenContext?.path || "").split("?")[0])
     && String(user?.role || "").toUpperCase() === "PERSONEL"
-    && /^(?:bugun|bugunku)\s+servisim(?:\s+(?:nedir|ne\s+durumda|durumu\s+ne|goster|gosterir\s+misin))?$/iu.test(normalizedOperationalMessage);
+    && /^(?:bugun|bugunku)\s+servisim(?:i)?(?:\s+(?:nedir|ne\s+durumda|durumu\s+ne|goster|gosterir\s+misin|gorebilir\s+miyim|gormek\s+istiyorum))?\s*\??$/iu.test(normalizedOperationalMessage);
   const supportedTypedRequest = roomCapabilityBoundaryContinuation
     || roleHelpSupported
     || Boolean(inferred?.currentTargetRecoveryIntent || inferred?.currentTargetExplanationIntent)
@@ -10167,6 +10215,7 @@ function buildNewCanonicalResult({
     && !failure
     && !liveGuidedCapabilityIntent
     && !roomCapabilityBoundaryContinuation
+    && !hasPreviousAnswerNavigationCue(message, conversationState)
     && !contractShiftRelationRequest
     && (!specificity?.blocksGenericFallback || contextOnlyRoleCapabilityHelp || roleOrientationGuidance)
     && !currentNextActionRequest
@@ -10389,6 +10438,13 @@ function buildNewCanonicalResult({
   const driverRouteSurfaceNavigationRequest = String(user?.role || "").toUpperCase() === "DRIVER"
     && String(screenContext?.path || "").split("?")[0] === "/driver/today"
     && hasDriverRouteSurfaceNavigationCue(normalize(message));
+  const previousAnswerNavigationRequest = hasPreviousAnswerNavigationCue(message, conversationState)
+    || (
+      Boolean(conversationState?.lastSettledResult?.semanticPlan)
+      && /(?:az\s+(?:once|önce)|demin|biraz\s+(?:once|önce))/iu.test(String(message || ""))
+      && /(?:gosterdi(?:g|ğ)in|gösterdi(?:g|ğ)in|anlatti(?:g|ğ)in|anlatt(?:ı|i)g(?:ı|i)n|cevap|yanit|yanıt)/iu.test(String(message || ""))
+      && /(?:nereden|nerede|nasil|nasıl|acabilirim|açabilirim|acabiliriz|açabiliriz|goster|göster|bul|git)/iu.test(String(message || ""))
+    );
   let semanticOperationOverride = null;
   let semanticCapabilityOverride = null;
   if (operationalSituationQuestion) {
@@ -10673,6 +10729,34 @@ function buildNewCanonicalResult({
         : genericProductHelp
           ? { class: "PRODUCT_EXPLICIT", evidence: "TYPED_SEMANTIC_PRODUCT_HELP", explicit: true, confidence: 0.9 }
           : resolveSemanticScope({ text: message, shape, semanticAction });
+  if (previousAnswerNavigationRequest) {
+    shape = {
+      ...shape,
+      taskType: "RETURN_TO_PRODUCT",
+      requestedTasks: ["RETURN_TO_PRODUCT"],
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      returnToProductIntent: true,
+      generalInformationIntent: false,
+      generalProductHelpIntent: false,
+      roleHelpIntent: false,
+      screenContextIntent: true,
+      explicitUiGuidance: true,
+      scopeTarget: "CURRENT_SCREEN",
+      ambiguity: null,
+    };
+    semanticAction = resolvedSemanticAction({
+      actionClass: "NAVIGATE",
+      objectClass: "SURFACE",
+      targetCandidate: { objectClass: "SURFACE" },
+      explicitness: "EXPLICIT",
+      evidence: ["PREVIOUS_PRODUCT_ANSWER_NAVIGATION"],
+      resolutionStatus: "RESOLVED",
+      modifiers: { new: false, current: true, next: false, explicitTarget: true },
+    });
+    semanticOperationOverride = "NAVIGATE_AUTHORIZED_SURFACE";
+    semanticCapabilityOverride = "SCREEN_CONTEXT";
+  }
   const operation = semanticOperationOverride
     || (operationHealthSurfaceIssue
       ? "DIAGNOSE_CURRENT_ISSUE"

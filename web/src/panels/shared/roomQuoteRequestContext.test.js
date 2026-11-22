@@ -146,3 +146,21 @@ test("an unlinked historical service cannot inherit another agreement's period",
     periodEnd: "2026-09-04",
   });
 });
+
+test("market offer vehicle context survives before the shift is operationally assigned", () => {
+  assert.deepEqual(buildRoomQuoteContextFocus({
+    agreement: null,
+    shift: {
+      id: 412,
+      roomOfferVehicleId: 19,
+      startAt: "2026-12-05T08:00:00.000Z",
+      endAt: "2026-12-05T11:00:00.000Z",
+    },
+  }), {
+    agreementId: null,
+    shiftId: 412,
+    vehicleId: 19,
+    periodStart: "2026-12-05",
+    periodEnd: "2026-12-05",
+  });
+});

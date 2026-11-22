@@ -532,19 +532,13 @@ function main() {
     "backend/artifacts/runtime-data/quality-review-decisions.json",
   ];
   const cleanCloneRuntimeData = process.env.CLEAN_CLONE_VERIFICATION === "1" && process.env.RUNTIME_DATA_DIR && !path.resolve(process.env.RUNTIME_DATA_DIR).toLowerCase().startsWith(path.join(root, "backend", "artifacts", "runtime-data").toLowerCase());
-  if (cleanCloneRuntimeData) {
-    for (const file of forbiddenFiles) {
-      must(isTrackedByGit(file) ? exists(file) : !exists(file), `clean-clone runtime-data policy: ${file}`);
-    }
-  } else {
-    for (const file of forbiddenFiles) {
-      must(exists(file), `runtime-data file exists in smoke scope: ${file}`);
-      if (isUntouchedByGit(file)) {
-        ok(`runtime-data file untouched in smoke scope: ${file}`);
-      } else {
-        passDash(`runtime-data file already dirty in workspace scope: ${file}`);
-      }
-    }
+  // Runtime-data is commit-external state.  Validate only the tracked/untracked
+  // lifecycle boundary; workspace dirtiness and historical artifact presence
+  // are not product or acceptance requirements.
+  for (const file of forbiddenFiles) {
+    const tracked = isTrackedByGit(file);
+    const present = exists(file);
+    must(tracked ? present : !present, `${cleanCloneRuntimeData ? "clean-clone" : "normal"} runtime-data lifecycle policy: ${file}`);
   }
 
   const newFiles = [
