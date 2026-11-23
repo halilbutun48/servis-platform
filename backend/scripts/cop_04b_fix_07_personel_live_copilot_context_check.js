@@ -267,6 +267,33 @@ const { normalizeError } = await import(pathToFileURL(path.join(root, 'backend/s
 const { makeHttpError, getApiErrorInfo } = await import(pathToFileURL(path.join(root, 'web/src/utils/apiContract.js')).href);
 const { listScreensForUser, getScreenDefinitionForUser } = await import(pathToFileURL(path.join(root, 'backend/src/ai/jobGuide/screenCatalog.js')).href);
 const { buildMapFacts } = await import(pathToFileURL(path.join(root, 'web/src/utils/copilotFacts.js')).href);
+const { prisma, workerPrisma } = await import(pathToFileURL(path.join(root, 'backend/src/prisma.js')).href);
+const { getRedis } = await import(pathToFileURL(path.join(root, 'backend/src/redis/index.js')).href);
+
+let runtimeResourcesClosed = false;
+async function closeRuntimeResources() {
+  if (runtimeResourcesClosed) return;
+  runtimeResourcesClosed = true;
+  await Promise.allSettled([
+    prisma?.$disconnect?.(),
+    workerPrisma?.$disconnect?.(),
+  ]);
+  try {
+    getRedis()?.quit?.();
+  } catch {}
+}
+
+process.on('uncaughtException', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
+
+process.on('unhandledRejection', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
 
 const personelUser = { role: 'PERSONEL', roomId: 1, companyId: 1, companyKind: 'DEMO' };
 const personelScreen = listScreensForUser(personelUser).find((row) => String(row?.path || '') === '/personel/live');
@@ -493,3 +520,4 @@ mustNotRaw(JSON.stringify(normalizedBackendError.body), 'FORBIDDEN', 'normalizeE
 mustNotRaw(JSON.stringify(normalizedBackendError.body), 'Forbidden', 'normalizeError body avoids raw forbidden text');
 
 console.log('=== COP-04B-FIX-07 PERSONEL LIVE COPILOT CONTEXT CHECK PASS ===');
+await closeRuntimeResources();
