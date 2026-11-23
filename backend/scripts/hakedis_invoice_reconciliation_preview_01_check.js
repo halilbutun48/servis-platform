@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getRedis } from "../src/redis/index.js";
 import { buildReconciliationPreview, HAKEDIS_INVOICE_RECONCILIATION_VERSION } from "../src/finance/hakedisInvoiceReconciliation.js";
 import { buildUnsupportedFinancialSurfaceResponse } from "../src/ai/chat/seferAbiCostAnalysisAssistant.js";
 
@@ -187,6 +188,8 @@ must(seferAbiCostAnalysis.includes("buildAgreementReconciliationPreview"), "Sefe
 must(seferAbiCostAnalysis.includes("resolvedContext"), "Sefer Abi finans cevabı seçili yetkili kayıt context'ini taşır");
 must(seferAbiCostAnalysis.includes("OVER_INVOICED") && seferAbiCostAnalysis.includes("NO_HAKEDIS"), "Sefer Abi finans cevabı reconciliation durumlarını ayırt eder");
 must(roomCommercialFlow.includes("Hakediş hazırlık özeti") && !roomCommercialFlow.includes('label: "Ödeme & Komisyon"'), "ROOM legacy ödeme/komisyon etiketi hazırlık semantiğiyle netleştirilir");
+
+getRedis()?.quit?.();
 
 if (failed > 0) {
   console.error(`HAKEDIS_INVOICE_RECONCILIATION_PREVIEW_01 FAIL ${passed}/${passed + failed}`);
