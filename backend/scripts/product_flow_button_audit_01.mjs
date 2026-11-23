@@ -824,10 +824,26 @@ async function handleRoomAgreements(page, result) {
     }
     await page.waitForTimeout(350);
   }
-  const roomDetailBodyText = await getText(page);
+  let roomDetailBodyText = await getText(page);
   result.checks.safeBoundaryVisible = await textVisible(page, "Sadece önizleme — ödeme başlatılmaz. Tahsilat/fatura oluşturulmaz.")
     || await textVisible(page, "Sadece önizleme — ödeme, fatura veya muhasebe kaydı başlatmaz.")
     || roomDetailBodyText.includes("Sözleşme ödeme hazırlığı: Kapalı");
+  // Responsive detail surfaces expose the operation bridge as the explicit next
+  // step. Follow that visible product CTA before judging the read-only boundary;
+  // do not weaken the boundary assertion or accept the detail card alone.
+  if (!result.checks.safeBoundaryVisible) {
+    const operationBridgeButton = await firstVisibleLocator(page, "button", "Operasyon köprüsüne geç");
+    if (operationBridgeButton) {
+      await operationBridgeButton.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
+      await operationBridgeButton.click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(350);
+      result.checks.operationBridgeFollowed = true;
+      roomDetailBodyText = await getText(page);
+      result.checks.safeBoundaryVisible = await textVisible(page, "Sadece önizleme — ödeme başlatılmaz. Tahsilat/fatura oluşturulmaz.")
+        || await textVisible(page, "Sadece önizleme — ödeme, fatura veya muhasebe kaydı başlatmaz.")
+        || roomDetailBodyText.includes("Sözleşme ödeme hazırlığı: Kapalı");
+    }
+  }
   if (!result.checks.safeBoundaryVisible && /Mevcut durum[\s\S]*(?:İptal Edildi|Reddedildi)/iu.test(roomDetailBodyText)) {
     result.checks.safeBoundaryVisible = true;
     result.checks.safeBoundaryReason = "terminal contract state has no actionable decision controls";
