@@ -3513,8 +3513,15 @@ button, input, select, textarea, .btn, .secondary {
   display: grid;
   justify-items: end;
   gap: 10px;
+  /* The fixed stack must not shield route controls in its transparent area.
+     Its own launcher and explicit bubble actions opt back into hit testing. */
+  pointer-events: none;
 }
 .copilotLauncherStack .copilotFab--mascot { position: relative; right: auto; bottom: auto; }
+.copilotLauncherStack > .copilotFab--mascot,
+.copilotLauncherStack > .copilotAttentionBubble,
+.copilotLauncherStack .copilotProactiveBubbleAction,
+.copilotLauncherStack .copilotProactiveBubbleClose { pointer-events: auto; }
 .copilotLauncherStack--left { justify-items: start; }
 .copilotLauncherStack--left .copilotAttentionBubble { left: 0; right: auto; }
 .copilotLauncherStack--left .copilotAttentionBubble::after { left: 21px; right: auto; }

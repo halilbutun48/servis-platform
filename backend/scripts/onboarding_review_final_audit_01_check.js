@@ -291,6 +291,9 @@ const activeM18RuntimeSurfacePaths = activeMilestoneTouchedPaths()
     "web/src/panels/public",
     "web/src/panels/superadmin",
     "web/src/components/copilot",
+    // Copilot component tests are validation harness sources, not runtime
+    // surface. Keep them governed by their own ownership/identity checks.
+    ":(exclude)web/src/components/copilot/*.test.js",
     "web/src/api.js",
     ...APP_JSX_ROLE_TENANT_SCOPE_PATHS,
     "web/src/utils",

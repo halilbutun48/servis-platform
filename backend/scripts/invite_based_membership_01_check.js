@@ -188,7 +188,15 @@ function main() {
   must(inviteDoc, "audit log", "invite membership doc keeps audit log wording");
 
   mustNoDiffExceptWithIdentity(
-    ["backend/src/routes", "backend/src/services", "prisma", "web/src"],
+    [
+      "backend/src/routes",
+      "backend/src/services",
+      "prisma",
+      "web/src",
+      // Component tests are harness sources; they are governed by their own
+      // identity/lifecycle checks and are not runtime product code.
+      ":(exclude)web/src/components/copilot/*.test.js",
+    ],
     [
       "backend/src/routes/companyOverview.js",
       "backend/src/routes/commercialCore.js",

@@ -38,6 +38,13 @@ function assert(condition, label) {
   console.log(`OK ${label}`);
 }
 
+// The canonical response contract uses routeKey.  Keep path as a read-only
+// compatibility fallback for historical fixtures without changing product
+// navigation or authorization behavior.
+function actionPath(item) {
+  return item?.routeKey ?? item?.path;
+}
+
 const guidedDraftBase = {
   id: 198,
   companyId: 10,
@@ -1919,7 +1926,7 @@ async function runProductionParityRegression() {
   assert(workflowStart.guidedTarget?.status === GUIDED_TARGET_STATUSES.FOUND, 'production workflow start resolves an existing target');
   assert(!/yetkili kayıtta yok|kayıt bulunamadı/i.test(workflowStart.reply || ''), 'production workflow start is not collapsed into record lookup');
   assert((workflowStart.quickActions || []).every((item) => item?.criticalActionExecution !== true), 'production workflow start cannot execute a critical action');
-  assert(!(workflowStart.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && item?.path === screenContext.path), 'production workflow start does not claim navigation to the screen already open');
+  assert(!(workflowStart.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && actionPath(item) === screenContext.path), 'production workflow start does not claim navigation to the screen already open');
 
   const authorityRegressionSession = 'm18-current-request-authority-regression';
   await request('Ben vardiya oluşturmak istiyorum', authorityRegressionSession);
@@ -2489,7 +2496,7 @@ async function runProductionParityRegression() {
     const response = await shiftNavigationRequest(message, `m18-shift-navigation-${message}`);
     assert(response.semanticPlan?.family === 'UI_GUIDANCE', `shift surface navigation stays UI guidance: ${message}`);
     assert(response.semanticPlan?.workflowIntent === 'OPEN_SHIFT_SURFACE', `shift surface navigation keeps its task: ${message}`);
-    assert((response.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && item?.path === '/company/shifts'), `shift surface navigation resolves the authorized route: ${message}`);
+    assert((response.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && actionPath(item) === '/company/shifts'), `shift surface navigation resolves the authorized route: ${message}`);
     assert(!/başlangıç\/bitiş saati, durum veya başka alanı netleştirir misin/i.test(response.reply || ''), `shift surface navigation is not a field clarification: ${message}`);
   }
 
@@ -2501,7 +2508,7 @@ async function runProductionParityRegression() {
   // latter as fabricated guidance even though it is the current role's real
   // route.
   assert(
-    (shiftStatus.quickActions || []).every((item) => item?.actionKind !== 'OPEN_ROUTE' || ['/company/reports', '/company/shifts'].includes(item?.path)),
+    (shiftStatus.quickActions || []).every((item) => item?.actionKind !== 'OPEN_ROUTE' || ['/company/reports', '/company/shifts'].includes(actionPath(item))),
     'shift status only offers canonical follow-up routes',
   );
 
@@ -2628,13 +2635,13 @@ async function runProductionParityRegression() {
   assert(entered.semanticPlan?.continuationBasePlan?.workflowIntent === 'CREATE_SHIFT', 'Girdim keeps the active CREATE_SHIFT task');
   assert(entered.guidedTarget?.status === GUIDED_TARGET_STATUSES.FOUND, 'Girdim resolves a real current Vardiyalar target');
   assert(entered.guidedTarget?.screenPath === '/company/shifts', 'Girdim uses the current Vardiyalar screen');
-  assert(!(entered.quickActions || []).some((item) => item?.path === '/company'), 'Girdim does not retain a stale Planlama Merkezi navigation action');
+  assert(!(entered.quickActions || []).some((item) => actionPath(item) === '/company'), 'Girdim does not retain a stale Planlama Merkezi navigation action');
   for (const message of ['Bulamadım', 'Devam et', 'Geri dön']) {
     const response = await shiftNavigationRequest(message, realisticFlowSession, enteredContext);
     assert(response.semanticPlan?.family === 'CONTINUE_CURRENT_REASONING', `${message} preserves the active realistic shift task`);
     assert(response.guidedTarget?.status === GUIDED_TARGET_STATUSES.FOUND, `${message} resolves a current Vardiyalar target`);
     assert(response.guidedTarget?.screenPath === '/company/shifts', `${message} stays grounded to Vardiyalar`);
-    assert(!(response.quickActions || []).some((item) => item?.path === '/company'), `${message} does not replay a stale Planlama Merkezi route`);
+    assert(!(response.quickActions || []).some((item) => actionPath(item) === '/company'), `${message} does not replay a stale Planlama Merkezi route`);
   }
 
   const driverNavigation = await runCopilotFoundation({
@@ -2648,7 +2655,7 @@ async function runProductionParityRegression() {
   });
   assert(driverNavigation.semanticPlan?.family === 'UI_GUIDANCE', 'DRIVER shift vocabulary remains a semantic guidance request');
   assert(driverNavigation.guidedTarget?.status === GUIDED_TARGET_STATUSES.UNAUTHORIZED, 'DRIVER shift vocabulary does not fabricate a Vardiyalar target');
-  assert((driverNavigation.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && item?.path === '/driver/route'), 'DRIVER shift vocabulary offers the authorized route surface');
+  assert((driverNavigation.quickActions || []).some((item) => item?.actionKind === 'OPEN_ROUTE' && actionPath(item) === '/driver/route'), 'DRIVER shift vocabulary offers the authorized route surface');
   assert(/Rota ekranını aç/i.test(driverNavigation.reply || ''), 'DRIVER shift vocabulary explains the authorized route surface');
 
   const continuationSession = 'm18-shift-navigation-continuation';

@@ -183,6 +183,24 @@ async function loginRole(role) {
   }
 }
 
+function publicAuthResult(authState) {
+  const loginInfo = authState?.loginInfo;
+  return {
+    role: authState?.role || null,
+    authenticated: Boolean(authState?.token),
+    loginInfo: loginInfo
+      ? {
+          stepUpRequired: Boolean(loginInfo.stepUpRequired),
+          passwordChangeRequired: Boolean(loginInfo.passwordChangeRequired),
+          passwordPolicy: loginInfo.passwordPolicy || null,
+          userRole: loginInfo.user?.role || null,
+          tenantScope: loginInfo.user?.companyId ? "COMPANY" : loginInfo.user?.roomId ? "ROOM" : null,
+        }
+      : null,
+    error: authState?.error || null,
+  };
+}
+
 async function screenshot(page, scenario, viewportName, stage) {
   const fileName = `${makeSlug([scenario.role])}-${makeSlug([scenario.label])}-${viewportName}-${stage}.png`;
   const relPath = path.join("screenshots", viewportName, fileName).replace(/\\/g, "/");
@@ -769,7 +787,10 @@ async function handleRoomShifts(page, result) {
 }
 
 async function switchRoomAgreementsToDetailView(page, result) {
-  if (await isVisible(page, "button", "Detayı aç")) return true;
+  const detailLabels = ["Tamamlanma adımlarını gör", "Tamamlanma adımlarını gizle", "Detayı aç"];
+  for (const label of detailLabels) {
+    if (await isVisible(page, "button", label) || await firstVisibleButtonByText(page, label)) return true;
+  }
 
   const tabs = [/^Bekleyen\b/i, /^Diğer Sözleşmeler\b/i];
   for (const tabName of tabs) {
@@ -778,7 +799,9 @@ async function switchRoomAgreementsToDetailView(page, result) {
     if (!visible) continue;
     await tab.click({ timeout: 5000 });
     await page.waitForTimeout(350);
-    if (await isVisible(page, "button", "Detayı aç")) return true;
+    for (const label of detailLabels) {
+      if (await isVisible(page, "button", label) || await firstVisibleButtonByText(page, label)) return true;
+    }
   }
 
   return false;
@@ -789,11 +812,16 @@ async function handleRoomAgreements(page, result) {
   result.checks.bridgeHintVisible = await textVisible(page, "İpucu: Detayı aç ile köprü kartını genişlet; ardından Vardiyaya git veya Rota Önizleme ile ilerle.");
 
   const detailReady = await switchRoomAgreementsToDetailView(page, result);
-  const detailButton = await firstVisibleLocator(page, "button", "Detayı aç");
+  const completionExpandButton = await firstVisibleButtonByText(page, "Tamamlanma adımlarını gör");
+  const completionExpandedButton = await firstVisibleButtonByText(page, "Tamamlanma adımlarını gizle");
+  const legacyDetailButton = await firstVisibleLocator(page, "button", "Detayı aç");
+  const detailButton = completionExpandButton || completionExpandedButton || legacyDetailButton;
   result.checks.detailButtonVisible = detailReady && Boolean(detailButton);
   if (detailButton) {
     await detailButton.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
-    await detailButton.click({ timeout: 5000 }).catch(() => {});
+    if (completionExpandButton || !completionExpandedButton) {
+      await detailButton.click({ timeout: 5000 }).catch(() => {});
+    }
     await page.waitForTimeout(350);
   }
   const roomDetailBodyText = await getText(page);
@@ -858,8 +886,12 @@ async function handleRoomAgreements(page, result) {
 
   result.checks.detailExpandedVisible = await textVisible(page, "Sözleşmeye bağlı vardiya");
   result.checks.detailPreviewBoundaryVisible = await textVisible(page, "Sadece önizleme — ödeme başlatılmaz. Tahsilat/fatura oluşturulmaz.")
+    || await textVisible(page, "Sadece önizleme — ödeme, fatura veya muhasebe kaydı başlatmaz.")
     || finalRoomAgreementsBodyText.includes("Sözleşme ödeme hazırlığı: Kapalı")
-    || finalRoomAgreementsBodyText.includes("Taşımacılık Firması ödeme hazırlığı — önizleme");
+    || finalRoomAgreementsBodyText.includes("Taşımacılık Firması ödeme hazırlığı — önizleme")
+    || roomDetailBodyText.includes("Sadece önizleme — ödeme, fatura veya muhasebe kaydı başlatmaz.")
+    || roomDetailBodyText.includes("Sözleşme ödeme hazırlığı: Kapalı")
+    || roomDetailBodyText.includes("Taşımacılık Firması ödeme hazırlığı — önizleme");
   const noGeneratedShiftVisible = await textVisible(page, "Bu sözleşmeye bağlı üretilmiş vardiya henüz yok.")
     || await textVisible(page, "Bu sözleşmeye bağlı vardiya henüz yok.");
   result.checks.emptyCanonicalStateVisible = result.checks.emptyCanonicalStateVisible || noGeneratedShiftVisible;
@@ -997,7 +1029,7 @@ async function runScenario(page, scenario, viewportName, output) {
   if (await taskWorkspaceDetails.count() && await taskWorkspaceDetails.isVisible().catch(() => false)) {
     const summary = taskWorkspaceDetails.locator("summary").first();
     if (await summary.isVisible().catch(() => false)) {
-      await summary.click({ timeout: 5000 });
+      await summary.click({ timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(250);
     }
   }
@@ -1197,7 +1229,7 @@ async function main() {
       let sharedStorageState = null;
       if (group.auth) {
         authState = await loginRole(group.role);
-        report.authResults.push(authState);
+        report.authResults.push(publicAuthResult(authState));
         if (authState.error) {
           report.totalLoginFailures += 1;
           console.log(`AUTH ${group.role}: ${authState.error}`);

@@ -30,9 +30,9 @@ Repo: `servis-platform`
 
 ## 2) Audit Summary
 
-- Panel yüzey sayısı: `70`
+- Panel yüzey sayısı: `71`
 - PASS: `26`
-- PASS-: `21`
+- PASS-: `22`
 - UX-FIX: `23`
 - DEFER: `0`
 
@@ -46,7 +46,7 @@ Repo: `servis-platform`
 - Parent/Veli: total `1`, PASS `1`, PASS- `0`, UX-FIX `0`, DEFER `0`
 - Organization: total `2`, PASS `1`, PASS- `0`, UX-FIX `1`, DEFER `0`
 - Public: total `3`, PASS `2`, PASS- `0`, UX-FIX `1`, DEFER `0`
-- Shared: total `13`, PASS `7`, PASS- `3`, UX-FIX `3`, DEFER `0`
+- Shared: total `14`, PASS `7`, PASS- `4`, UX-FIX `3`, DEFER `0`
 - School: total `2`, PASS `0`, PASS- `0`, UX-FIX `2`, DEFER `0`
 
 ## 3) Audit Matrix
@@ -55,7 +55,7 @@ Repo: `servis-platform`
 |---|---|---|---|---|---|---|---|---|---|---|
 | `web/src/panels/company/AgreementsPanel.jsx` | Company | Var | Yok | Var | Net | Var | Var | Var | Temiz | PASS- |
 | `web/src/panels/company/CheckinPanel.jsx` | Company | Yok | Yok | Var | Net | Var | Yok | Var | Risk | UX-FIX |
-| `web/src/panels/company/CommercialFlowPanel.jsx` | Company | Var | Yok | Var | Kısmi/Belirsiz | Var | Yok | Var | Risk | UX-FIX |
+| `web/src/panels/company/CommercialFlowPanel.jsx` | Company | Var | Yok | Var | Net | Var | Yok | Var | Risk | UX-FIX |
 | `web/src/panels/company/GeoReviewPanel.jsx` | Company | Var | Yok | Var | Kısmi/Belirsiz | Var | Yok | Var | Temiz | PASS- |
 | `web/src/panels/company/HubPanel.jsx` | Company | Var | Yok | Var | Net | Yok | Yok | Var | Temiz | PASS- |
 | `web/src/panels/company/MapPanel.jsx` | Company | Var | Yok | Var | Net | Yok | Var | Var | Risk | UX-FIX |
@@ -105,6 +105,7 @@ Repo: `servis-platform`
 | `web/src/panels/shared/RoomCostLedgerPanel.jsx` | Shared | Var | Var | Var | Net | Yok | Var | Yok | Temiz | PASS |
 | `web/src/panels/shared/RoomCostSettlementPanel.jsx` | Shared | Yok | Yok | Var | Net | Yok | Var | Yok | Temiz | PASS- |
 | `web/src/panels/shared/RoomFinanceOverviewPanel.jsx` | Shared | Var | Var | Var | Net | Var | Var | Yok | Temiz | PASS |
+| `web/src/panels/shared/TrustedDevicesPanel.jsx` | Shared | Yok | Yok | Var | Kısmi/Belirsiz | Var | Yok | Yok | Temiz | PASS- |
 | `web/src/panels/superadmin/AuditLogsPanel.jsx` | Super Admin | Yok | Var | Var | Net | Var | Var | Var | Temiz | PASS- |
 | `web/src/panels/superadmin/CommercialCorePanel.jsx` | Super Admin | Var | Var | Var | Net | Var | Var | Var | Temiz | PASS |
 | `web/src/panels/superadmin/CompaniesPanel.jsx` | Super Admin | Var | Yok | Var | Kısmi/Belirsiz | Yok | Yok | Var | Temiz | PASS- |

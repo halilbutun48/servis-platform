@@ -102,19 +102,19 @@ function main() {
   mustContains(audit, "4) Her panel için önerilen yapı", "audit has per-panel structure recommendation");
   mustContains(audit, "5) İlk düzeltilecek 5 panel önerisi", "audit has first five recommendation");
   mustContains(audit, "6) Sonraya bırakılacak paneller", "audit has deferred panel section");
-  mustContains(audit, "140", "audit states total panel-related JSX file count");
-  mustContains(audit, "64", "audit states route-backed screen component count");
-  mustContains(audit, "108", "audit states route surface count");
-  mustContains(audit, "108", "audit states unique route literal count");
+  mustContains(audit, "141", "audit states total panel-related JSX file count");
+  mustContains(audit, "65", "audit states route-backed screen component count");
+  mustContains(audit, "109", "audit states route surface count");
+  mustContains(audit, "109", "audit states unique route literal count");
 
   const app = read(APP_JSX_ROLE_TENANT_SCOPE_PATHS[0]);
   const routeLiterals = extractRouteLiterals(app);
   const screenImports = extractScreenImports(app);
   const panelFiles = walk(path.join(root, "web/src/panels"));
-  must(panelFiles.length === 140, "panel-related JSX count matches audit");
-  must(screenImports.length === 64, "route-backed screen component count matches audit");
-  must(routeLiterals.length === 108, "unique route literal count matches audit");
-  must(routeLiterals.filter((route) => route !== "/").length === 108, "route surface count excluding root matches audit");
+  must(panelFiles.length === 141, "panel-related JSX count matches audit");
+  must(screenImports.length === 65, "route-backed screen component count matches audit");
+  must(routeLiterals.length === 109, "unique route literal count matches audit");
+  must(routeLiterals.filter((route) => route !== "/").length === 109, "route surface count excluding root matches audit");
 
   const grouped = groupRoutes(routeLiterals.filter((route) => route !== "/"));
   const expectedCounts = {
@@ -126,7 +126,7 @@ function main() {
     "Driver": 7,
     "Parent/Veli": 3,
     "Personel": 3,
-    "Shared/System": 4,
+    "Shared/System": 5,
     "Utility/Public/Auth": 6,
   };
   for (const [label, expected] of Object.entries(expectedCounts)) {
@@ -142,7 +142,7 @@ function main() {
     "Driver (7)",
     "Parent / Veli (3)",
     "Personel (3)",
-    "Shared / System (4)",
+    "Shared / System (5)",
     "Utility / Public / Auth (6)",
   ];
   for (const heading of roleHeadings) {

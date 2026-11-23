@@ -535,9 +535,10 @@ export function isBatch13AppJsxMigrationConsumerPath(file) {
 const APP_JSX_ROLE_TENANT_SCOPE_ENTRIES = Object.freeze([
   Object.freeze({
     path: "web/src/App.jsx",
-    // PRE-#18 keeps App as the exact, content-pinned consumer of the
-    // canonical roleNavigation route/tenant owner.
-    sha256: "A5F9CED7F2A68A745AD04BAC75F350585C3B8F37204A03116D0E75435EE14D82",
+    // Keep App as the exact, content-pinned consumer of the canonical
+    // roleNavigation route/tenant owner. This is the current-head App.jsx
+    // identity; historical identities remain in their owning evidence.
+    sha256: "840BB194FF41921F09F0CD5C07DB3EADCFB463A0ED75D939015F34C99D32E15C",
   }),
 ]);
 

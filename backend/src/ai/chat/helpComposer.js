@@ -5449,6 +5449,8 @@ export function buildChatHelpResponse({ entityType, entityId, user, message, con
     reply: rawReply,
   });
   const mergedActions = mergeQuickActions(entityActions, screenActions, guideActions);
+  const suppressNavigationForUnresolvedTarget = ['UNRESOLVED_SHIFT_SURFACE', 'UNRESOLVED_UI_TARGET'].includes(String(semanticPlan?.workflowIntent || ''));
+  const routeEligibleActions = suppressNavigationForUnresolvedTarget ? mergedActions.filter((item) => item?.actionKind !== 'OPEN_ROUTE') : mergedActions;
   const directRouteMessage = firstNonEmpty(rawMessage, effectiveMessage, message);
   const preferredRouteTarget = (() => {
     if (questionType === 'NEXT_SCREEN') {
@@ -5469,12 +5471,12 @@ export function buildChatHelpResponse({ entityType, entityId, user, message, con
     return null;
   })();
   const preferredRouteAction = preferredRouteTarget?.label
-    ? mergedActions.find((x) => String(x?.actionKind || '') === 'OPEN_ROUTE' && (normalizeText(x?.label || '').includes(normalizeText(preferredRouteTarget.label)) || String(x?.routeKey || '') === String(preferredRouteTarget.path || '')))
+    ? routeEligibleActions.find((x) => String(x?.actionKind || '') === 'OPEN_ROUTE' && (normalizeText(x?.label || '').includes(normalizeText(preferredRouteTarget.label)) || String(x?.routeKey || '') === String(preferredRouteTarget.path || '')))
     : null;
   const injectedPreferredRouteAction = !preferredRouteAction && preferredRouteTarget?.path
     ? makeQuickAction(preferredRouteTarget.label || 'İlgili ekran', preferredRouteTarget.path, preferredRouteTarget.reason || 'Bir sonraki doğru ekrana götürür.', { accent: 'primary' })
     : null;
-  const bestAction = preferredRouteAction || injectedPreferredRouteAction || findBestAction(mergedActions, effectiveMessage);
+  const bestAction = suppressNavigationForUnresolvedTarget ? null : preferredRouteAction || injectedPreferredRouteAction || findBestAction(routeEligibleActions, effectiveMessage);
   const linkedGuides = limitItemsForRoleMode(guideLinksForEntity(answerEntityType, {
     questionType,
     activeTopic: contextPriority?.activeTopic || '',
@@ -5689,9 +5691,7 @@ export function buildChatHelpResponse({ entityType, entityId, user, message, con
       },
     )
     : null;
-  const actionList = selectedCompanyShiftPersonnelAction
-    ? [selectedCompanyShiftPersonnelAction, ...(bestAction ? [bestAction, ...mergedActions.filter((x) => x !== bestAction)] : mergedActions)]
-    : (bestAction ? [bestAction, ...mergedActions.filter((x) => x !== bestAction)] : mergedActions);
+  const actionList = selectedCompanyShiftPersonnelAction ? [selectedCompanyShiftPersonnelAction, ...(bestAction ? [bestAction, ...routeEligibleActions.filter((x) => x !== bestAction)] : routeEligibleActions)] : (bestAction ? [bestAction, ...routeEligibleActions.filter((x) => x !== bestAction)] : routeEligibleActions);
   const hasSelection = Boolean(
     contextPriority?.selectedLabel
     || contextPriority?.selectedSummary

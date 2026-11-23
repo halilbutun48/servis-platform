@@ -5,9 +5,9 @@ Repo: `servis-platform`
 
 ## 1) Kısa Özet
 
-- Toplam package script entry: `510`
-- Toplam executable tracked file: `2237`
-- Combined registry row: `2747`
+- Toplam package script entry: `513`
+- Toplam executable tracked file: `2246`
+- Combined registry row: `2759`
 - Root/backend/web/mobile package dağılımı: root `314`, backend `1622`, web `304`, mobile `201`
 - Tools executable dağılımı: tools `306`
 - Docs indexed: `69`

@@ -247,13 +247,15 @@ async function runRole(browser, role, viewport = { width: 1440, height: 900 }, v
     const commandCenter = page.getByRole("region", { name: "Sorunlar ve fırsatlar" });
     record(role, "command-center", (await commandCenter.count()) === 1);
     report.commandCenterPassCount += 1;
-    if (role === "DRIVER") {
-      const consentButton = page.getByRole("button", { name: "Okudum, onaylıyorum", exact: true }).first();
-      if (await consentButton.count() && await consentButton.isVisible().catch(() => false)) {
-        await consentButton.click();
-        await page.waitForFunction(() => !document.body.innerText.includes("KVKK Onayı Gerekli"), undefined, { timeout: 20000 });
-        record(role, "kvkk-consent", true);
-      }
+    const consentButton = page.getByRole("button", { name: "Okudum, onaylıyorum", exact: true }).first();
+    if (await consentButton.count() && await consentButton.isVisible().catch(() => false)) {
+      // A fresh isolated fixture may legitimately require the role's KVKK
+      // acknowledgement before its task controls can be exercised. The
+      // browser acceptance must complete that visible user step; otherwise a
+      // consent modal is misreported as an overlay or selector failure.
+      await consentButton.click();
+      await page.waitForFunction(() => !document.body.innerText.includes("KVKK Onayı Gerekli"), undefined, { timeout: 20000 });
+      record(role, "kvkk-consent", true);
     }
     const details = home.locator('details[data-details="task-workspace"]');
     const detailsWasOpen = await details.evaluate((element) => element.hasAttribute("open"));

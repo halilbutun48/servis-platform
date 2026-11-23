@@ -668,7 +668,7 @@ async function main() {
     canonicalAcceptedRawSha256('backend/scripts/lib/guardSmokeEvidence.js'),
     'guard smoke evidence helper SHA matches canonical identity',
   );
-  mustNormalizedTextSha256('backend/scripts/ux_live_panel_premium_smoke_01_check.js', '67BDDD88F1BCD466D582F0C29B7A26385F5D8938FB9A398EFA9F7848F93C1B88', 'premium smoke check normalized SHA matches');
+  mustNormalizedTextSha256('backend/scripts/ux_live_panel_premium_smoke_01_check.js', 'C868C6F420343AC9F91F407BBF1440DE671129190E362D07031BDF35AEE2B012', 'premium smoke check normalized SHA matches');
   mustFileSha256(
     'backend/scripts/current_head_scope_policy_01_check.js',
     activeMilestoneRawSha256('backend/scripts/current_head_scope_policy_01_check.js'),

@@ -2820,6 +2820,7 @@ export function shouldDeferProductAwarenessForScreenHelp({
   canonicalSurfaceView = false,
   relationRecordRequest = false,
   unsupportedCompanyAdminSurface = false,
+  unresolvedUiTarget = false,
 } = {}) {
   // A canonical read-only surface request is already authorized UI guidance.
   // Keep it on the screen-aware composer even when its object domain is SHIFTS,
@@ -2829,7 +2830,8 @@ export function shouldDeferProductAwarenessForScreenHelp({
   return Boolean(
     genericCurrentSurfaceGuidance
       && !relationRecordRequest
-      && !unsupportedCompanyAdminSurface,
+      && !unsupportedCompanyAdminSurface
+      && !unresolvedUiTarget,
   );
 }
 
@@ -6000,6 +6002,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       canonicalSurfaceView,
       relationRecordRequest,
       unsupportedCompanyAdminSurface,
+      unresolvedUiTarget: ['UNRESOLVED_SHIFT_SURFACE', 'UNRESOLVED_UI_TARGET'].includes(String(semanticPlan.workflowIntent || '')),
     });
     const productAwareness = deferProductAwarenessForScreenHelp
       ? null
