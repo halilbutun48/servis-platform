@@ -81,6 +81,7 @@ function runProbe({
     } from ${JSON.stringify(securityPolicyUrl)};
     import { requireStepUp, requireStepUpWrite } from ${JSON.stringify(middlewareUrl)};
     import { prisma, workerPrisma } from ${JSON.stringify(prismaUrl)};
+    import { getRedis } from ${JSON.stringify(pathToFileURL(path.join(root, "backend/src/redis/index.js")).href)};
 
     function makeRes() {
       const state = { statusCode: 0, payload: null };
@@ -127,6 +128,7 @@ function runProbe({
       prisma?.$disconnect?.(),
       workerPrisma?.$disconnect?.(),
     ]);
+    try { getRedis()?.quit?.(); } catch {}
   `;
 
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
