@@ -201,6 +201,33 @@ must(superAdminOperationsPanel, 'Kanıt durumu', 'super admin operations panel k
 const { buildMapFacts, buildOperationHealthCopilotFacts, buildOperationsCopilotFacts } = await import(pathToFileURL(path.join(root, 'web/src/utils/copilotFacts.js')).href);
 const { buildChatHelpResponse } = await import(pathToFileURL(path.join(root, 'backend/src/ai/chat/helpComposer.js')).href);
 const { runCopilotFoundation } = await import(pathToFileURL(path.join(root, 'backend/src/ai/service.js')).href);
+const { prisma, workerPrisma } = await import(pathToFileURL(path.join(root, 'backend/src/prisma.js')).href);
+const { getRedis } = await import(pathToFileURL(path.join(root, 'backend/src/redis/index.js')).href);
+
+let runtimeResourcesClosed = false;
+async function closeRuntimeResources() {
+  if (runtimeResourcesClosed) return;
+  runtimeResourcesClosed = true;
+  await Promise.allSettled([
+    prisma?.$disconnect?.(),
+    workerPrisma?.$disconnect?.(),
+  ]);
+  try {
+    getRedis()?.quit?.();
+  } catch {}
+}
+
+process.on('uncaughtException', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
+
+process.on('unhandledRejection', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
 const { getScreenDefinitionForUser, listScreensForUser } = await import(pathToFileURL(path.join(root, 'backend/src/ai/jobGuide/screenCatalog.js')).href);
 
 const roomUser = { role: 'ROOM', roomId: 1, companyId: 1, companyKind: 'DEMO' };
@@ -472,3 +499,4 @@ mustNot(superOperationsWorkflowText, 'Bunu anlayamadım', 'superadmin operations
 mustNot(superOperationsWorkflowText, 'seçili kayıt bilgisi net görünmüyor', 'superadmin operations mismatch bridge avoids generic fallback');
 
 console.log('=== COP-04B-FIX-01 SUPERADMIN + ROOM LIVE CONTEXT CHECK PASS ===');
+await closeRuntimeResources();
