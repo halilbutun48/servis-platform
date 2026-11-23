@@ -69,6 +69,7 @@ function runProbe({
 
   const securityPolicyUrl = pathToFileURL(path.join(root, "backend/src/auth/securityPolicy.js")).href;
   const middlewareUrl = pathToFileURL(path.join(root, "backend/src/auth/middleware.js")).href;
+  const prismaUrl = pathToFileURL(path.join(root, "backend/src/prisma.js")).href;
 
   const script = `
     import {
@@ -79,6 +80,7 @@ function runProbe({
       isTotpStepUpEnabled
     } from ${JSON.stringify(securityPolicyUrl)};
     import { requireStepUp, requireStepUpWrite } from ${JSON.stringify(middlewareUrl)};
+    import { prisma, workerPrisma } from ${JSON.stringify(prismaUrl)};
 
     function makeRes() {
       const state = { statusCode: 0, payload: null };
@@ -121,6 +123,10 @@ function runProbe({
       writeResult,
       readResult,
     }));
+    await Promise.allSettled([
+      prisma?.$disconnect?.(),
+      workerPrisma?.$disconnect?.(),
+    ]);
   `;
 
   const result = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
