@@ -8,6 +8,8 @@ import {
 import { resolveSemanticIntent } from '../src/ai/chat/semanticIntentPlanner.js';
 import { resolveCanonicalConversationRequest } from '../src/ai/chat/canonicalSemanticRequest.js';
 import { runCopilotFoundation } from '../src/ai/service.js';
+import { prisma, workerPrisma } from '../src/prisma.js';
+import { getRedis } from '../src/redis/index.js';
 import { buildCanonicalProductKnowledgeInventory, buildCanonicalSemanticBlockInventory, listScreensForUser } from '../src/ai/jobGuide/screenCatalog.js';
 import {
   buildGuidedDraftResumeCandidates,
@@ -27,6 +29,31 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 function source(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
+
+let runtimeResourcesClosed = false;
+async function closeRuntimeResources() {
+  if (runtimeResourcesClosed) return;
+  runtimeResourcesClosed = true;
+  await Promise.allSettled([
+    prisma?.$disconnect?.(),
+    workerPrisma?.$disconnect?.(),
+  ]);
+  try {
+    getRedis()?.quit?.();
+  } catch {}
+}
+
+process.on('uncaughtException', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
+
+process.on('unhandledRejection', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
 
 function hasCanonicalPeopleStepIdentity(sourceText) {
   return /data-copilot-target=\{organization \? guidedTargetKey : undefined\}/u.test(sourceText)
@@ -2708,3 +2735,4 @@ console.log(JSON.stringify({
     criticalActionExecutionCount: 0,
   },
 }));
+await closeRuntimeResources();

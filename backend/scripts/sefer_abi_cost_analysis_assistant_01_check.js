@@ -16,12 +16,34 @@ import { buildCanonicalSemanticContext } from "../src/ai/chat/canonicalSemanticC
 import { resolveSemanticIntent } from "../src/ai/chat/semanticIntentPlanner.js";
 import { resolveCopilotGuidedTarget } from "../src/ai/chat/copilotUiElementAnchor.js";
 import { executeSemanticQueryPlan } from "../src/services/queryPlanExecutor.js";
+import { getRedis } from "../src/redis/index.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 const ok = (label) => console.log(`OK ${label}`);
 const fail = (label) => { throw new Error(`FAIL ${label}`); };
 const assert = (condition, label) => (condition ? ok(label) : fail(label));
+
+let runtimeResourcesClosed = false;
+async function closeRuntimeResources() {
+  if (runtimeResourcesClosed) return;
+  runtimeResourcesClosed = true;
+  try {
+    getRedis()?.quit?.();
+  } catch {}
+}
+
+process.on("uncaughtException", async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
+
+process.on("unhandledRejection", async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
 
 const assistant = read("backend/src/ai/chat/seferAbiCostAnalysisAssistant.js");
 const service = read("backend/src/ai/service.js");
@@ -514,3 +536,4 @@ const counters = {
 for (const [key, value] of Object.entries(counters)) console.log(`${key} = ${value}`);
 
 console.log("=== #5 SEFER-ABI-COST-ANALYSIS-ASSISTANT-01 CHECK PASS ===");
+await closeRuntimeResources();

@@ -201,6 +201,33 @@ const { detectQuestionIntent } = await import(pathToFileURL(path.join(root, 'bac
 const { buildChatHelpResponse } = await import(pathToFileURL(path.join(root, 'backend/src/ai/chat/helpComposer.js')).href);
 const { resolveChatContext } = await import(pathToFileURL(path.join(root, 'backend/src/ai/chat/contextResolver.js')).href);
 const { listScreensForUser, getScreenDefinitionForUser } = await import(pathToFileURL(path.join(root, 'backend/src/ai/jobGuide/screenCatalog.js')).href);
+const { prisma, workerPrisma } = await import(pathToFileURL(path.join(root, 'backend/src/prisma.js')).href);
+const { getRedis } = await import(pathToFileURL(path.join(root, 'backend/src/redis/index.js')).href);
+
+let runtimeResourcesClosed = false;
+async function closeRuntimeResources() {
+  if (runtimeResourcesClosed) return;
+  runtimeResourcesClosed = true;
+  await Promise.allSettled([
+    prisma?.$disconnect?.(),
+    workerPrisma?.$disconnect?.(),
+  ]);
+  try {
+    getRedis()?.quit?.();
+  } catch {}
+}
+
+process.on('uncaughtException', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
+
+process.on('unhandledRejection', async (error) => {
+  console.error(error?.stack || String(error));
+  await closeRuntimeResources();
+  process.exit(1);
+});
 
 const parentUser = { role: 'PARENT', roomId: 1, companyId: 1, companyKind: 'DEMO' };
 const parentScreen = listScreensForUser(parentUser).find((row) => String(row?.path || '') === '/parent/live');
@@ -466,3 +493,4 @@ mustArrayNotContains(chipsC, 'Açık geri bildirimi göster', 'parent live no-co
 mustArrayNotContains(chipsC, 'Kritik geri bildirimleri sırala', 'parent live no-context chips avoid feedback chip');
 
 console.log('=== COP-04B-FIX-08 PARENT LIVE CONTEXT CHECK PASS ===');
+await closeRuntimeResources();
