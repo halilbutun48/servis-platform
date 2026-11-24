@@ -7,6 +7,7 @@ import {
   buildDirectExecutionGuardCompatibleSmokeEvidenceIdentity,
   buildSmokeEvidenceIdentity,
   mustSmokeEvidenceIdentity,
+  SMOKE_EVIDENCE_SAFE_REUSE_PATHS,
 } from "./lib/guardSmokeEvidence.js";
 import {
   assertProductExtensionsIncludes,
@@ -65,6 +66,15 @@ const COVERAGE_SOURCES = [
 ];
 
 const PRODUCT_FLOW_RUNNER_PATH = "backend/scripts/product_flow_button_audit_01.mjs";
+const PRODUCT_FLOW_EVIDENCE_SAFE_REUSE_PATHS = Object.freeze([
+  ...SMOKE_EVIDENCE_SAFE_REUSE_PATHS,
+  "backend/scripts/auth_stepup_dev_toggle_01_check.js",
+  "backend/scripts/cop_04b_fix_08_parent_live_context_check.js",
+  "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_check.js",
+  "backend/scripts/lib/m18CopilotUiElementAnchorOwnershipManifest.json",
+  "backend/scripts/sefer_abi_cost_analysis_assistant_01_check.js",
+  "backend/scripts/run_product_extensions_check_chain.js",
+]);
 
 function read(relPath) {
   return fs.readFileSync(path.join(repoRoot, relPath), "utf8");
@@ -103,7 +113,7 @@ function mustProductFlowSmokeEvidenceIdentity(report, options) {
     sourceIdentityFileHashes: current.sourceIdentityFileHashes,
     testedProductInputIdentitySha256: current.testedProductInputIdentitySha256,
     sourceIdentitySha256: current.sourceIdentitySha256,
-  }, options, "product flow smoke report current provenance");
+  }, { ...options, safeReusePaths: PRODUCT_FLOW_EVIDENCE_SAFE_REUSE_PATHS }, "product flow smoke report current provenance");
 }
 
 function normalize(text) {
