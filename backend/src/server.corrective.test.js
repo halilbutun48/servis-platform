@@ -26,6 +26,7 @@ test("frontend preserves the connector's normalized external scheme", () => {
 
 test("frontend liveness probe is internal-only and does not bypass HTTPS", () => {
   assert.match(nginxSource, /listen 127\.0\.0\.1:8081;/);
+  assert.match(nginxSource, /listen 80;[\s\S]*?location = \/_internal\/healthz[\s\S]*?return 404;/);
   assert.match(nginxSource, /location = \/_internal\/healthz/);
   assert.match(nginxSource, /return 200 "ok\\n";/);
   const dockerfile = fs.readFileSync(new URL("../../web/Dockerfile", import.meta.url), "utf8");
