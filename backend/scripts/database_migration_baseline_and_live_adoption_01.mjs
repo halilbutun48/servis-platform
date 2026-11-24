@@ -14,6 +14,16 @@ import {
   collectPrismaIdentity,
   collectSchemaIdentity,
 } from "./prisma_cross_platform_client_hardening_01.mjs";
+import {
+  createDockerLifecycleJob,
+  dockerLifecycleLabelArgs,
+  finalizeDockerLifecycleJob,
+  installDockerLifecycleSignalHandlers,
+  invokeDockerLifecycleCleanup,
+  recordDockerLifecycleCleanup,
+  registerDockerLifecycleContainer,
+  stopDockerLifecycleContainers,
+} from "./lib/dockerLifecycleContract.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(__filename), "../..");
@@ -27,8 +37,11 @@ const EVIDENCE_PATH = path.join(EVIDENCE_DIR, "acceptance.json");
 // applied after the original 56-entry baseline.  Keep this explicit so a
 // missing or unexpected migration still fails closed.
 const EXPECTED_MIGRATION_COUNT = 68;
-const CONTAINERS = new Set();
 const TEMP_DIRS = new Set();
+let lifecycleJob = null;
+let lifecycleRecordRoot = null;
+let lifecycleEvidenceWritten = false;
+let lifecycleSignalController = null;
 
 const COUNTER_DEFAULTS = {
   AUTHORIZED_PRE13_SCHEMA_CORRECTION_COUNT: 0,
@@ -340,12 +353,15 @@ function randomToken(prefix) {
 
 async function startPostgres({ prefix = "seferpakt-13", user = "migration_acceptance", password = randomToken("pw"), database = "migration_acceptance" } = {}) {
   const container = randomToken(prefix);
+  if (!lifecycleJob) throw new Error("Docker lifecycle job must be initialized before starting a temporary PostgreSQL container");
+  registerDockerLifecycleContainer(lifecycleJob, container);
   const started = docker([
-    "run", "--detach", "--rm", "--publish", "127.0.0.1::5432", "--name", container,
+    "run", "--detach", "--publish", "127.0.0.1::5432", "--name", container,
+    ...dockerLifecycleLabelArgs(lifecycleJob),
+    "--tmpfs", "/var/lib/postgresql/data",
     "--env", `POSTGRES_USER=${user}`, "--env", `POSTGRES_PASSWORD=${password}`, "--env", `POSTGRES_DB=${database}`, "postgres:16",
   ]);
   if (started.status !== 0) throw new Error(`isolated PostgreSQL could not start: ${safeOutput(started.output)}`);
-  CONTAINERS.add(container);
   let port = null;
   for (let attempt = 0; attempt < 45; attempt += 1) {
     const ready = docker(["exec", container, "pg_isready", "-U", user, "-d", database], { timeout: 20_000 });
@@ -361,11 +377,6 @@ async function startPostgres({ prefix = "seferpakt-13", user = "migration_accept
     await delay(500);
   }
   throw new Error(`isolated PostgreSQL did not become ready: ${container}`);
-}
-
-function cleanupContainer(container) {
-  docker(["rm", "--force", container], { timeout: 60_000 });
-  CONTAINERS.delete(container);
 }
 
 function listMigrationNames(directory = CANONICAL_MIGRATIONS_DIR) {
@@ -689,6 +700,19 @@ async function main() {
     checks: [],
     pass: false,
   };
+  const lifecycleToken = `${process.pid}-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`.toLowerCase();
+  lifecycleRecordRoot = fs.mkdtempSync(path.join(os.tmpdir(), "seferpakt-migration-lifecycle-"));
+  lifecycleJob = createDockerLifecycleJob({
+    recordDir: lifecycleRecordRoot,
+    owner: "m18-migration-acceptance",
+    jobId: `migration-acceptance-${lifecycleToken}`,
+    composeProject: `seferpakt-codex-migration-${lifecycleToken}`,
+    evidenceId: "DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01",
+    mountPolicy: "ephemeral-tmpfs",
+    retentionUntil: new Date(Date.now() - 1000),
+    rollbackUntil: new Date(Date.now() - 1000),
+  });
+  lifecycleSignalController = installDockerLifecycleSignalHandlers(lifecycleJob, { repoRoot: REPO_ROOT });
   let beforeData = null;
   let afterData = null;
   try {
@@ -896,20 +920,38 @@ async function main() {
     report.pass = true;
     report.finishedAt = new Date().toISOString();
     writeEvidence(report);
+    lifecycleEvidenceWritten = true;
     console.log(JSON.stringify(report, null, 2));
     console.log("DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01 PASS");
   } catch (error) {
     report.failure = safeOutput(error?.stack || error?.message || error);
     report.finishedAt = new Date().toISOString();
     writeEvidence(report);
+    lifecycleEvidenceWritten = true;
     console.error(JSON.stringify(report, null, 2));
     console.error("DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01 BLOCKED");
     process.exitCode = 1;
   } finally {
+    lifecycleSignalController?.dispose();
+    if (lifecycleJob) {
+      const stop = stopDockerLifecycleContainers(lifecycleJob);
+      finalizeDockerLifecycleJob(lifecycleJob, {
+        state: lifecycleEvidenceWritten && report.pass ? "completed" : "failed",
+        cleanupApproved: lifecycleEvidenceWritten,
+        reason: lifecycleEvidenceWritten ? "migration acceptance evidence durable" : "evidence missing; retain for recovery",
+      });
+      const cleanup = invokeDockerLifecycleCleanup(lifecycleJob, { repoRoot: REPO_ROOT, minimumAgeHours: 0 });
+      recordDockerLifecycleCleanup(lifecycleJob, { ...cleanup, status: stop.status === "PASS" ? cleanup.status : "BLOCKED", reason: stop.status === "PASS" ? cleanup.reason : `container stop blocked: ${JSON.stringify(stop.results)}` });
+      if (stop.status !== "PASS" || cleanup.status !== "PASS" || (cleanup.protectedCount || 0) > 0) {
+        process.exitCode = 1;
+        console.error(`Docker lifecycle cleanup retained resources: ${stop.status === "PASS" ? cleanup.reason || "protected" : JSON.stringify(stop.results)}`);
+      } else if (lifecycleRecordRoot) {
+        fs.rmSync(lifecycleRecordRoot, { recursive: true, force: true });
+      }
+    }
     for (const directory of TEMP_DIRS) {
       try { fs.rmSync(directory, { recursive: true, force: true }); } catch {}
     }
-    for (const container of [...CONTAINERS]) cleanupContainer(container);
   }
 }
 

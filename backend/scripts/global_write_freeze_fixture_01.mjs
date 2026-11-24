@@ -8,6 +8,15 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { createWriteFreezeController } from "../src/services/globalWriteFreeze.js";
 import { createMiniRedisClient } from "../src/redis/miniRedis.js";
+import {
+  createDockerLifecycleJob,
+  dockerLifecycleLabelArgs,
+  finalizeDockerLifecycleJob,
+  installDockerLifecycleSignalHandlers,
+  invokeDockerLifecycleCleanup,
+  recordDockerLifecycleCleanup,
+  registerDockerLifecycleContainer,
+} from "./lib/dockerLifecycleContract.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const evidenceDir = path.join(repoRoot, "output", "global-write-freeze-fixture-20261102");
@@ -23,6 +32,19 @@ const names = {
   redis: `seferpakt-gwf-redis-${runTag}`,
   volume: `seferpakt_gwf_pgdata_${runTag.replace(/[^a-z0-9_]/gi, "_")}`,
 };
+const lifecycleJob = createDockerLifecycleJob({
+  recordDir: path.join(evidenceDir, "lifecycle", runTag),
+  owner: "m18-global-write-freeze-fixture",
+  jobId: `global-write-freeze-${runTag}`,
+  composeProject: `seferpakt-codex-gwf-${runTag}`,
+  evidenceId: "GLOBAL_WRITE_FREEZE_FIXTURE_01",
+  mountPolicy: "specialized",
+  retentionUntil: new Date(Date.now() - 1000),
+  rollbackUntil: new Date(Date.now() - 1000),
+});
+const lifecycleSignalController = installDockerLifecycleSignalHandlers(lifecycleJob, { repoRoot });
+registerDockerLifecycleContainer(lifecycleJob, names.db);
+registerDockerLifecycleContainer(lifecycleJob, names.redis);
 const roles = {
   admin: "fixture_bootstrap_admin",
   owner: "seferpakt_fixture_owner",
@@ -267,13 +289,13 @@ async function main() {
   fs.writeFileSync(path.join(evidenceDir, "fixture-identity.json"), JSON.stringify({ runTag, names, database, ports: { pgPort, redisPort, apiPort }, sourceBackupId: backupEntry.backupId }, null, 2));
 
   docker(["volume", "create", names.volume]);
-  docker(["run", "-d", "--name", names.db, "-e", `POSTGRES_USER=${roles.admin}`, "-e", `POSTGRES_PASSWORD=${passwords.admin}`, "-e", `POSTGRES_DB=${database}`, "-p", `${pgPort}:5432`, "-v", `${names.volume}:/var/lib/postgresql/data`, "postgres:16"]);
+  docker(["run", "-d", "--name", names.db, ...dockerLifecycleLabelArgs(lifecycleJob), "-e", `POSTGRES_USER=${roles.admin}`, "-e", `POSTGRES_PASSWORD=${passwords.admin}`, "-e", `POSTGRES_DB=${database}`, "-p", `${pgPort}:5432`, "-v", `${names.volume}:/var/lib/postgresql/data`, "postgres:16"]);
   await waitFor("fixture PostgreSQL", () => dockerTry(["exec", names.db, "pg_isready", "-U", roles.admin, "-d", database]).ok);
   docker(["cp", backupPath, `${names.db}:/tmp/global-write-freeze.dump`]);
   docker(["exec", "-e", `PGPASSWORD=${passwords.admin}`, names.db, "pg_restore", "--no-owner", "--no-privileges", "-U", roles.admin, "-d", database, "/tmp/global-write-freeze.dump"]);
   runPsql(roles.admin, passwords.admin, roleSetupSql());
 
-  docker(["run", "-d", "--name", names.redis, "-p", `${redisPort}:6379`, "redis:7"]);
+  docker(["run", "-d", "--name", names.redis, ...dockerLifecycleLabelArgs(lifecycleJob), "-p", `${redisPort}:6379`, "redis:7"]);
   redisClient = createMiniRedisClient(`redis://127.0.0.1:${redisPort}`);
   await waitFor("fixture Redis", async () => String(await redisClient.send("PING")).toUpperCase() === "PONG");
   control = createWriteFreezeController({
@@ -360,6 +382,19 @@ try {
   console.error(error?.stack || error);
   process.exitCode = 1;
 } finally {
+  lifecycleSignalController.dispose();
+  const evidencePath = path.join(evidenceDir, "evidence.json");
+  const errorPath = path.join(evidenceDir, "fixture-error.json");
+  let evidenceDurable = fs.existsSync(evidencePath) || fs.existsSync(errorPath);
+  let evidencePass = false;
+  try { evidencePass = JSON.parse(fs.readFileSync(evidencePath, "utf8")).globalWriteFreeze === "PASS"; } catch {}
+  finalizeDockerLifecycleJob(lifecycleJob, {
+    state: evidenceDurable && evidencePass ? "completed" : "failed",
+    cleanupApproved: evidenceDurable,
+    reason: evidenceDurable ? "fixture evidence durable; mounted resources use specialized cleanup" : "fixture evidence missing; retain for recovery",
+  });
+  const containerOnlyGuard = invokeDockerLifecycleCleanup(lifecycleJob, { repoRoot, minimumAgeHours: 0 });
+  recordDockerLifecycleCleanup(lifecycleJob, containerOnlyGuard);
   await cleanup();
   try {
     const identityPath = path.join(evidenceDir, "fixture-identity.json");
@@ -368,10 +403,14 @@ try {
       identity.cleaned = true;
       fs.writeFileSync(identityPath, JSON.stringify(identity, null, 2));
     }
-    const evidencePath = path.join(evidenceDir, "evidence.json");
     if (fs.existsSync(evidencePath)) {
       const evidence = JSON.parse(fs.readFileSync(evidencePath, "utf8"));
       evidence.fixture.cleaned = cleaned;
+      evidence.fixture.lifecycle = {
+        recordPath: lifecycleJob.recordPath,
+        containerOnlyGuard: containerOnlyGuard.status,
+        mountedResourcesProtected: (containerOnlyGuard.protectedCount || 0) >= 2,
+      };
       fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2));
     }
   } catch (error) {

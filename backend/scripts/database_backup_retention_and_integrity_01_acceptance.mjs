@@ -16,6 +16,16 @@ import {
   restoreCanonicalBackup,
   verifyCanonicalBackup,
 } from "../src/ops/databaseBackupService.js";
+import {
+  createDockerLifecycleJob,
+  dockerLifecycleLabelArgs,
+  finalizeDockerLifecycleJob,
+  installDockerLifecycleSignalHandlers,
+  invokeDockerLifecycleCleanup,
+  recordDockerLifecycleCleanup,
+  registerDockerLifecycleContainer,
+  stopDockerLifecycleContainers,
+} from "./lib/dockerLifecycleContract.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,8 +72,10 @@ function randomPassword() {
   return `bkp_${crypto.randomBytes(16).toString("hex")}`;
 }
 
-function startPostgres(container, database, password, workerPassword) {
-  docker(["run", "--detach", "--rm", "--publish", "127.0.0.1::5432", "--name", container,
+function startPostgres(container, database, password, workerPassword, lifecycleJob) {
+  docker(["run", "--detach", "--publish", "127.0.0.1::5432", "--name", container,
+    ...dockerLifecycleLabelArgs(lifecycleJob),
+    "--tmpfs", "/var/lib/postgresql/data",
     "--env", "POSTGRES_USER=backup_acceptance", "--env", `POSTGRES_PASSWORD=${password}`,
     "--env", `POSTGRES_DB=${database}`, "postgres:16"]);
   for (let i = 0; i < 40; i += 1) {
@@ -82,12 +94,9 @@ function startPostgres(container, database, password, workerPassword) {
   throw new Error(`isolated PostgreSQL container did not become ready: ${container}`);
 }
 
-function removeContainer(container) {
-  try { docker(["rm", "--force", container], { timeout: 60_000 }); } catch {}
-}
-
-function startRedis(container) {
-  docker(["run", "--detach", "--rm", "--publish", "127.0.0.1::6379", "--name", container, "redis:7"]);
+function startRedis(container, lifecycleJob) {
+  docker(["run", "--detach", "--publish", "127.0.0.1::6379", "--name", container,
+    ...dockerLifecycleLabelArgs(lifecycleJob), "--tmpfs", "/data", "redis:7"]);
   for (let i = 0; i < 40; i += 1) {
     try {
       docker(["exec", container, "redis-cli", "ping"], { timeout: 20_000 });
@@ -325,16 +334,32 @@ async function main() {
   const sourceWorkerPassword = randomPassword();
   const restoreWorkerPassword = randomPassword();
   const redisContainer = uniqueName("seferpakt_bkp_redis");
+  const lifecycleToken = crypto.randomBytes(4).toString("hex");
+  const lifecycleJob = createDockerLifecycleJob({
+    recordDir: path.join(root, "lifecycle"),
+    owner: "m18-backup-acceptance",
+    jobId: `backup-acceptance-${process.pid}-${lifecycleToken}`,
+    composeProject: `seferpakt-codex-backup-${process.pid}-${lifecycleToken}`,
+    evidenceId: "DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01",
+    mountPolicy: "ephemeral-tmpfs",
+    retentionUntil: new Date(Date.now() - 1000),
+    rollbackUntil: new Date(Date.now() - 1000),
+  });
+  const lifecycleSignalController = installDockerLifecycleSignalHandlers(lifecycleJob, { repoRoot });
+  registerDockerLifecycleContainer(lifecycleJob, sourceContainer);
+  registerDockerLifecycleContainer(lifecycleJob, restoreContainer);
+  registerDockerLifecycleContainer(lifecycleJob, redisContainer);
+  let acceptanceEvidencePath = null;
   let sourceUrl = null;
   let restoreUrl = null;
   let backup = null;
   try {
     docker(["version", "--format", "{{.Server.Version}}"], { timeout: 30_000 });
-    const sourcePort = startPostgres(sourceContainer, sourceDb, sourcePassword, sourceWorkerPassword);
-    const restorePort = startPostgres(restoreContainer, restoreDb, restorePassword, restoreWorkerPassword);
+    const sourcePort = startPostgres(sourceContainer, sourceDb, sourcePassword, sourceWorkerPassword, lifecycleJob);
+    const restorePort = startPostgres(restoreContainer, restoreDb, restorePassword, restoreWorkerPassword, lifecycleJob);
     sourceUrl = databaseUrl(sourcePort, sourceDb, sourcePassword);
     restoreUrl = databaseUrl(restorePort, restoreDb, restorePassword);
-    const redisPort = startRedis(redisContainer);
+    const redisPort = startRedis(redisContainer, lifecycleJob);
     const redisUrl = `redis://127.0.0.1:${redisPort}`;
     process.env.DATABASE_URL = sourceUrl;
     process.env.BACKUP_EXECUTION_MODE = "docker";
@@ -602,13 +627,26 @@ async function main() {
     };
     const evidenceDir = path.join(repoRoot, "backend", "artifacts", "data-integrity", "DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01");
     fs.mkdirSync(evidenceDir, { recursive: true });
-    fs.writeFileSync(path.join(evidenceDir, "acceptance.json"), `${JSON.stringify(report, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+    acceptanceEvidencePath = path.join(evidenceDir, "acceptance.json");
+    fs.writeFileSync(acceptanceEvidencePath, `${JSON.stringify(report, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
     console.log(JSON.stringify(report, null, 2));
   } finally {
-    removeContainer(sourceContainer);
-    removeContainer(restoreContainer);
-    removeContainer(redisContainer);
-    fs.rmSync(root, { recursive: true, force: true });
+    lifecycleSignalController.dispose();
+    const evidenceDurable = Boolean(acceptanceEvidencePath && fs.existsSync(acceptanceEvidencePath));
+    const stop = stopDockerLifecycleContainers(lifecycleJob);
+    finalizeDockerLifecycleJob(lifecycleJob, {
+      state: evidenceDurable && checks.every((check) => check.pass) ? "completed" : "failed",
+      cleanupApproved: evidenceDurable,
+      reason: evidenceDurable ? "acceptance evidence durable" : "evidence missing; retain for recovery",
+    });
+    const cleanup = invokeDockerLifecycleCleanup(lifecycleJob, { repoRoot, minimumAgeHours: 0 });
+    recordDockerLifecycleCleanup(lifecycleJob, { ...cleanup, status: stop.status === "PASS" ? cleanup.status : "BLOCKED", reason: stop.status === "PASS" ? cleanup.reason : `container stop blocked: ${JSON.stringify(stop.results)}` });
+    if (stop.status !== "PASS" || cleanup.status !== "PASS" || (cleanup.protectedCount || 0) > 0) {
+      process.exitCode = 1;
+      console.error(`Docker lifecycle cleanup retained resources: ${stop.status === "PASS" ? cleanup.reason || "protected" : JSON.stringify(stop.results)}`);
+    } else {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   }
   if (checks.some((check) => !check.pass)) process.exitCode = 1;
 }

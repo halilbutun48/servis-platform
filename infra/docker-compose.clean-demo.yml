@@ -2,6 +2,12 @@ services:
   db:
     image: postgres:16
     restart: "no"
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
+      com.seferpakt.role: db
     environment:
       POSTGRES_USER: ${CLEAN_DEMO_DB_USER:-seferpakt_clean_demo}
       POSTGRES_PASSWORD: ${CLEAN_DEMO_DB_PASSWORD:-clean_demo_only_local}
@@ -22,6 +28,12 @@ services:
   redis:
     image: redis:7
     restart: "no"
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
+      com.seferpakt.role: redis
     environment:
       TZ: Europe/Istanbul
     ports:
@@ -43,6 +55,9 @@ services:
     restart: unless-stopped
     labels:
       com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
       com.seferpakt.role: api
     depends_on:
       db:
@@ -105,6 +120,9 @@ services:
     restart: unless-stopped
     labels:
       com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
       com.seferpakt.role: frontend
     depends_on:
       api:
@@ -124,6 +142,12 @@ services:
     profiles: ["routing"]
     image: osrm/osrm-backend:latest
     restart: "no"
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
+      com.seferpakt.role: osrm
     environment:
       TZ: Europe/Istanbul
     command: osrm-routed --algorithm mld /data/turkey-latest.osrm
@@ -141,6 +165,12 @@ services:
       dockerfile: Dockerfile
     image: seferpakt-clean-demo-solver:local
     restart: "no"
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
+      com.seferpakt.role: solver
     environment:
       TZ: Europe/Istanbul
     ports:
@@ -156,7 +186,17 @@ services:
 volumes:
   clean_demo_pgdata:
     name: seferpakt_clean_demo_pgdata
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected
 
 networks:
   clean_demo_net:
     name: seferpakt_clean_demo_net
+    labels:
+      com.seferpakt.lifecycle: canonical-compose-v1
+      com.seferpakt.scope: canonical
+      com.seferpakt.owner: canonical-seferpakt
+      com.seferpakt.retention: protected

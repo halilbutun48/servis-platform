@@ -1,11 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
 const composePath = path.join(root, "infra/docker-compose.clean-demo.yml");
 const deployPath = path.join(root, "tools/deploy_clean_demo.ps1");
+const cleanupPath = path.join(root, "tools/cleanup_clean_demo_temp.ps1");
+
+function serviceBlock(compose, service) {
+  const match = compose.match(new RegExp(`\\n  ${service}:\\n([\\s\\S]*?)(?=\\n  [A-Za-z0-9_-]+:\\n|\\nvolumes:\\n|\\nnetworks:\\n|$)`));
+  assert.ok(match, `${service} service must exist in canonical Compose`);
+  return match[1];
+}
 
 test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   const compose = fs.readFileSync(composePath, "utf8");
@@ -14,6 +22,90 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   assert.match(compose, /api:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /frontend:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
+});
+
+test("canonical six services and data resources are protected by explicit lifecycle labels", () => {
+  const compose = fs.readFileSync(composePath, "utf8");
+  for (const service of ["db", "redis", "api", "frontend", "osrm", "solver"]) {
+    const block = serviceBlock(compose, service);
+    assert.match(block, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
+    assert.match(block, /com\.seferpakt\.scope:\s*canonical/);
+    assert.match(block, /com\.seferpakt\.owner:\s*canonical-seferpakt/);
+    assert.match(block, /com\.seferpakt\.retention:\s*protected/);
+    assert.match(block, new RegExp(`com\\.seferpakt\\.role:\\s*${service}`));
+  }
+  assert.match(compose, /clean_demo_pgdata:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
+  assert.match(compose, /clean_demo_net:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
+});
+
+test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {
+  const cleanup = fs.readFileSync(cleanupPath, "utf8");
+  assert.match(cleanup, /\[Parameter\(Mandatory\)\][\s\S]*?\[string\]\$JobId/);
+  assert.match(cleanup, /\[Parameter\(Mandatory\)\][\s\S]*?\[string\]\$Owner/);
+  assert.match(cleanup, /\[Parameter\(Mandatory\)\][\s\S]*?\[string\]\$ComposeProject/);
+  for (const label of [
+    "com.seferpakt.scope",
+    "com.seferpakt.owner",
+    "com.seferpakt.job-id",
+    "com.seferpakt.lifecycle",
+    "com.seferpakt.compose-project",
+    "com.seferpakt.evidence-id",
+    "com.seferpakt.retention-until",
+    "com.seferpakt.rollback-until",
+    "com.seferpakt.job-state",
+    "com.seferpakt.cleanup-approved",
+  ]) assert.match(cleanup, new RegExp(label.replaceAll(".", "\\.")));
+  assert.match(cleanup, /State\.Status\s+-eq\s+"exited"/);
+  assert.match(cleanup, /-not \$hasMounts/);
+  assert.match(cleanup, /ComposeProject\s+-ne\s+"seferpakt"/);
+  assert.doesNotMatch(cleanup, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans|docker\s+rm\s+-f|docker\s+stop|docker\s+volume\s+rm|docker\s+network\s+rm/i);
+});
+
+test("live disposable inventory reports legacy resources and rejects incomplete new contract labels", (t) => {
+  let raw;
+  try {
+    raw = execFileSync("docker", ["ps", "-aq"], { encoding: "utf8" });
+  } catch (error) {
+    console.log("DOCKER_LIFECYCLE_RUNTIME=NOT_PROVEN");
+    console.log(`DOCKER_LIFECYCLE_RUNTIME_REASON=${error.message}`);
+    t.skip("Docker runtime inventory unavailable");
+    return;
+  }
+  const ids = raw.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+  if (!ids.length) {
+    console.log("DOCKER_DISPOSABLE_CONTAINERS=0");
+    return;
+  }
+  const allContainers = JSON.parse(execFileSync("docker", ["inspect", ...ids], { encoding: "utf8" }));
+  const inspected = allContainers.filter((item) => {
+    const labels = item.Config?.Labels || {};
+    const scope = String(labels["com.seferpakt.scope"] || "");
+    const lifecycle = String(labels["com.seferpakt.lifecycle"] || "");
+    return /disposable$/i.test(scope) || lifecycle === "codex-disposable-v1";
+  });
+  if (!inspected.length) {
+    console.log("DOCKER_DISPOSABLE_CONTAINERS=0");
+    return;
+  }
+  const required = [
+    "com.seferpakt.scope",
+    "com.seferpakt.owner",
+    "com.seferpakt.job-id",
+    "com.seferpakt.lifecycle",
+    "com.seferpakt.compose-project",
+    "com.seferpakt.evidence-id",
+    "com.seferpakt.retention-until",
+    "com.seferpakt.rollback-until",
+    "com.seferpakt.job-state",
+    "com.seferpakt.cleanup-approved",
+  ];
+  const currentContract = inspected.filter((item) => item.Config?.Labels?.["com.seferpakt.lifecycle"] === "codex-disposable-v1");
+  const incomplete = currentContract.filter((item) => required.some((label) => !String(item.Config?.Labels?.[label] || "").trim()));
+  assert.equal(incomplete.length, 0, `new disposable containers missing lifecycle labels: ${incomplete.map((item) => item.Name).join(", ")}`);
+  const legacy = inspected.filter((item) => item.Config?.Labels?.["com.seferpakt.lifecycle"] !== "codex-disposable-v1");
+  console.log(`DOCKER_DISPOSABLE_CONTAINERS=${inspected.length}`);
+  console.log(`DOCKER_DISPOSABLE_CURRENT_CONTRACT=${currentContract.length}`);
+  console.log(`DOCKER_DISPOSABLE_LEGACY_REQUIRES_REVIEW=${legacy.length}`);
 });
 
 test("canonical deployment yalnız API/frontend'i no-deps ile günceller ve yıkıcı komut içermez", () => {

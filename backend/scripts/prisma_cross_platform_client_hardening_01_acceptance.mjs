@@ -15,6 +15,15 @@ import {
   writeEvidence,
 } from "./prisma_cross_platform_client_hardening_01.mjs";
 import { canonicalPrismaSchemaFiles, readCanonicalPrismaSchemaSource } from "./lib/prismaSchemaSource.js";
+import {
+  createDockerLifecycleJob,
+  dockerLifecycleLabelArgs,
+  finalizeDockerLifecycleJob,
+  installDockerLifecycleSignalHandlers,
+  invokeDockerLifecycleCleanup,
+  recordDockerLifecycleCleanup,
+  registerDockerLifecycleContainer,
+} from "./lib/dockerLifecycleContract.mjs";
 
 const REPO_ROOT = path.resolve(BACKEND_ROOT, "..");
 const startedAt = new Date().toISOString();
@@ -310,10 +319,24 @@ async function testLinuxAndContainer() {
   let container = { status: "NOT_RUN", reason: dockerInfo.output.trim().slice(-500) || "Docker daemon unavailable" };
   if (dockerAvailable) {
     const tag = "servis-platform-prisma-hardening-01-" + process.pid;
+    const lifecycleRoot = fs.mkdtempSync(path.join(os.tmpdir(), "seferpakt-prisma-lifecycle-"));
+    const lifecycleToken = `${process.pid}-${Date.now()}`;
+    const lifecycleJob = createDockerLifecycleJob({
+      recordDir: lifecycleRoot,
+      owner: "m18-prisma-container-acceptance",
+      jobId: `prisma-container-${lifecycleToken}`,
+      composeProject: `seferpakt-codex-prisma-${lifecycleToken}`,
+      evidenceId: "PRISMA_CROSS_PLATFORM_CLIENT_HARDENING_01",
+      retentionUntil: new Date(Date.now() - 1000),
+      rollbackUntil: new Date(Date.now() - 1000),
+    });
+    const lifecycleSignalController = installDockerLifecycleSignalHandlers(lifecycleJob, { repoRoot: REPO_ROOT });
+    const containerName = `seferpakt-prisma-container-${lifecycleToken}`;
+    registerDockerLifecycleContainer(lifecycleJob, containerName);
     const cached = run("docker", ["build", "--pull=false", "--tag", tag, "--file", path.join(BACKEND_ROOT, "Dockerfile"), BACKEND_ROOT], { cwd: REPO_ROOT });
     const clean = run("docker", ["build", "--pull=false", "--no-cache", "--tag", tag, "--file", path.join(BACKEND_ROOT, "Dockerfile"), BACKEND_ROOT], { cwd: REPO_ROOT });
     const verify = cached.status === 0
-      ? run("docker", ["run", "--rm", tag, "node", "scripts/prisma_cross_platform_client_hardening_01.mjs", "verify"], { cwd: REPO_ROOT })
+      ? run("docker", ["run", "--network", "none", "--name", containerName, ...dockerLifecycleLabelArgs(lifecycleJob), tag, "node", "scripts/prisma_cross_platform_client_hardening_01.mjs", "verify"], { cwd: REPO_ROOT })
       : { status: 1, output: "container build failed" };
     container = {
       status: cached.status === 0 && clean.status === 0 && verify.status === 0 ? "PASS" : "FAIL",
@@ -321,6 +344,7 @@ async function testLinuxAndContainer() {
       cleanBuild: clean.status,
       verify: verify.status,
       output: (verify.output || clean.output || cached.output || "").slice(-1800),
+      lifecycle: { job: lifecycleJob, lifecycleRoot, containerName, verifyStatus: verify.status, signalController: lifecycleSignalController },
     };
     run("docker", ["image", "rm", tag], { cwd: REPO_ROOT });
   }
@@ -448,11 +472,29 @@ async function main() {
     results,
   };
   const outputPath = writeEvidence("acceptance-latest.json", evidence);
+  const lifecycle = platforms.container.lifecycle;
+  let lifecycleCleanupPass = true;
+  delete platforms.container.lifecycle;
+  if (lifecycle) {
+    lifecycle.signalController.dispose();
+    finalizeDockerLifecycleJob(lifecycle.job, {
+      state: lifecycle.verifyStatus === 0 ? "completed" : "failed",
+      cleanupApproved: true,
+      reason: "Prisma container acceptance evidence durable",
+    });
+    const cleanup = invokeDockerLifecycleCleanup(lifecycle.job, { repoRoot: REPO_ROOT, minimumAgeHours: 0 });
+    recordDockerLifecycleCleanup(lifecycle.job, cleanup);
+    evidence.platformResults.CONTAINER_LINUX.lifecycle = { status: cleanup.status, protectedCount: cleanup.protectedCount, removedCount: cleanup.removedIds.length };
+    writeEvidence("acceptance-latest.json", evidence);
+    if (cleanup.status === "PASS" && (cleanup.protectedCount || 0) === 0) fs.rmSync(lifecycle.lifecycleRoot, { recursive: true, force: true });
+    else { lifecycleCleanupPass = false; process.exitCode = 2; }
+  }
   console.log("EVIDENCE=" + outputPath);
   const platformComplete = windows.status === "PASS"
     && platforms.linux.status === "PASS"
     && platforms.container.status === "PASS"
-    && ci.status === "PASS";
+    && ci.status === "PASS"
+    && lifecycleCleanupPass;
   process.exitCode = platformComplete && results.every((item) => item.pass) ? 0 : 2;
 }
 
