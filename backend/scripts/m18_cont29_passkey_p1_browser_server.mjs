@@ -10,7 +10,14 @@ process.env.WEBAUTHN_CHALLENGE_TTL_SEC = "120";
 process.env.WEBAUTHN_STEP_UP_TTL_SEC = "300";
 process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://user:pass@localhost:5432/passkey_p1_not_used";
 
-const { createRegistrationOptions, verifyRegistration, createStepUpOptions, verifyStepUp } = await import("../src/auth/passkey.js");
+const {
+  createRegistrationOptions,
+  verifyRegistration,
+  createStepUpOptions,
+  verifyStepUp,
+  issueEnrollmentApproval,
+  PASSKEY_ENROLLMENT_ACTIONS,
+} = await import("../src/auth/passkey.js");
 
 const user = {
   id: 101,
@@ -20,6 +27,16 @@ const user = {
   roomId: 17,
   companyId: null,
   sessionVersion: 4,
+  passwordHash: "$2b$10$not-used-in-browser-server",
+};
+const admin = {
+  id: 202,
+  email: "admin.p1@example.invalid",
+  fullName: "SUPER_ADMIN P1 Demo",
+  role: "SUPER_ADMIN",
+  roomId: null,
+  companyId: null,
+  sessionVersion: 2,
   passwordHash: "$2b$10$not-used-in-browser-server",
 };
 const reqBase = {
@@ -47,9 +64,34 @@ function pick(data, select) {
 class MemoryDb {
   nextChallengeId = 1;
   nextCredentialId = 1;
+  nextProofId = 1;
   challenges = [];
   credentials = [];
   audits = [];
+  proofs = [];
+  approvals = [];
+
+  user = {
+    findUnique: async ({ where: { id }, select }) => {
+      const found = [user, admin].find((item) => item.id === id) || null;
+      return pick(found, select);
+    },
+  };
+
+  passkeyEnrollmentApproval = {
+    create: async ({ data, select }) => {
+      const row = { id: 1, createdAt: new Date(), consumedAt: null, revokedAt: null, ...data };
+      this.approvals = [row];
+      return pick(row, select);
+    },
+    findFirst: async ({ where, select }) => pick(this.approvals.find((row) => matches(row, where)) || null, select),
+    updateMany: async ({ where, data }) => {
+      const row = this.approvals.find((candidate) => matches(candidate, where));
+      if (!row) return { count: 0 };
+      Object.assign(row, data);
+      return { count: 1 };
+    },
+  };
 
   webAuthnChallenge = {
     create: async ({ data, select }) => {
@@ -86,11 +128,24 @@ class MemoryDb {
     },
   };
 
+  passkeyStepUpProof = {
+    create: async ({ data }) => {
+      const row = { id: this.nextProofId++, createdAt: new Date(), consumedAt: null, ...data };
+      this.proofs.push(row);
+      return row;
+    },
+    findFirst: async ({ where }) => this.proofs.find((row) => matches(row, where)) || null,
+    updateMany: async ({ where, data }) => {
+      const row = this.proofs.find((candidate) => matches(candidate, where));
+      if (!row) return { count: 0 };
+      Object.assign(row, data);
+      return { count: 1 };
+    },
+  };
+
   auditLog = { create: async ({ data }) => { this.audits.push(data); return data; } };
   $transaction = async (callback) => callback(this);
 }
-
-const db = new MemoryDb();
 
 function json(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -107,14 +162,22 @@ function requestFor(userOverride = user) {
   return { ...reqBase, user: userOverride, auth: { ...reqBase.auth, userId: userOverride.id, role: userOverride.role, sv: userOverride.sessionVersion } };
 }
 
-const page = `<!doctype html><meta charset="utf-8"><title>CONT-29 Passkey P1</title><body><main><h1>CONT-29 disposable Passkey test</h1><p>Bu sayfa yalnız localhost test sunucusudur.</p></main><script>
+const db = new MemoryDb();
+const enrollmentApproval = await issueEnrollmentApproval({
+  req: { ...requestFor(admin), auth: { ...requestFor(admin).auth, stepUpUntil: Date.now() + 60_000 } },
+  targetUserId: user.id,
+  action: PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT,
+  db,
+});
+
+const page = `<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>CONT-29 Passkey P1</title><body><main><h1>CONT-29 disposable Passkey test</h1><p>Bu sayfa yalnız localhost test sunucusudur.</p></main><script>
 const decode = (value) => Uint8Array.from(atob(String(value).replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - String(value).length % 4) % 4)), (c) => c.charCodeAt(0));
 const encode = (value) => { let s=''; for (const b of new Uint8Array(value)) s += String.fromCharCode(b); return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''); };
 const registrationJSON = (options) => ({ ...options, challenge: decode(options.challenge), user: { ...options.user, id: decode(options.user.id) }, excludeCredentials: (options.excludeCredentials || []).map((x) => ({ ...x, id: decode(x.id) })) });
 const authenticationJSON = (options) => ({ ...options, challenge: decode(options.challenge), allowCredentials: (options.allowCredentials || []).map((x) => ({ ...x, id: decode(x.id) })) });
 const serialize = (credential) => { const r = credential.response; const response = { clientDataJSON: encode(r.clientDataJSON) }; if (r.attestationObject) response.attestationObject = encode(r.attestationObject); if (r.authenticatorData) response.authenticatorData = encode(r.authenticatorData); if (r.signature) response.signature = encode(r.signature); if (r.userHandle) response.userHandle = encode(r.userHandle); if (typeof r.getTransports === 'function') response.transports = r.getTransports(); return { id: credential.id, rawId: encode(credential.rawId), type: credential.type, response }; };
 const postJSON = (url, payload) => fetch(url, { method: 'POST', headers: { 'content-type':'application/json' }, body: JSON.stringify(payload) }).then(async (response) => ({ status: response.status, body: await response.json() }));
-window.registerPasskey = async () => { const packet = await postJSON('/test/registration/options', {}); const { challengeId, expiresAt, ...options } = packet.body; const credential = await navigator.credentials.create({ publicKey: registrationJSON(options) }); return postJSON('/test/registration/verify', { challengeId, response: serialize(credential), label:'CONT-29 virtual local device' }); };
+window.registerPasskey = async () => { const packet = await postJSON('/test/registration/options', { enrollmentApprovalId: __APPROVAL_ID__, enrollmentAction: 'INITIAL_ENROLLMENT' }); const { challengeId, expiresAt, ...options } = packet.body; const credential = await navigator.credentials.create({ publicKey: registrationJSON(options) }); return postJSON('/test/registration/verify', { challengeId, response: serialize(credential), label:'CONT-29 virtual local device' }); };
 window.getStepUpPacket = async () => { const optionsPacket = await postJSON('/test/step-up/options', {}); const { challengeId, expiresAt, action, ...options } = optionsPacket.body; const credential = await navigator.credentials.get({ publicKey: authenticationJSON(options) }); return { challengeId, response: serialize(credential) }; };
 window.postStepUpPacket = async (packet, endpoint = '/test/step-up/verify') => postJSON(endpoint, packet);
 window.assertPasskey = async () => window.postStepUpPacket(await window.getStepUpPacket());
@@ -129,8 +192,11 @@ window.wrongTenantStepUp = async () => window.postStepUpPacket(await window.getS
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost:3099");
-    if (req.method === "GET" && url.pathname === "/") return res.end(page);
-    if (req.method === "POST" && url.pathname === "/test/registration/options") return json(res, 200, await createRegistrationOptions({ req: requestFor(), db }));
+    if (req.method === "GET" && url.pathname === "/") return res.end(page.replace('__APPROVAL_ID__', String(enrollmentApproval.approvalId)));
+    if (req.method === "POST" && url.pathname === "/test/registration/options") {
+      const input = await body(req);
+      return json(res, 200, await createRegistrationOptions({ req: requestFor(), enrollmentApprovalId: input.enrollmentApprovalId, enrollmentAction: input.enrollmentAction, db }));
+    }
     if (req.method === "POST" && url.pathname === "/test/registration/verify") {
       const input = await body(req);
       return json(res, 200, await verifyRegistration({ req: requestFor(), db, ...input }));
@@ -163,6 +229,7 @@ const server = http.createServer(async (req, res) => {
     }
     return json(res, 404, { ok: false, error: "NOT_FOUND" });
   } catch (error) {
+    if (res.headersSent) return res.end();
     return json(res, Number(error?.status || 500), { ok: false, error: error?.code || error?.message || "ERROR" });
   }
 });

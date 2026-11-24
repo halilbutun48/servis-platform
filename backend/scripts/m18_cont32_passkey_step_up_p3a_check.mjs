@@ -24,6 +24,8 @@ await check("bounded_operation_actions_are_mapped", () => {
   assert.match(middleware, /ROOM_DRIVER_CREATE/);
   assert.match(middleware, /VEHICLE_DRIVER_BIND/);
   assert.match(middleware, /ROOM_SHIFT_WRITE/);
+  assert.match(middleware, /ENROLLMENT_APPROVAL_ISSUE/);
+  assert.match(middleware, /DEVICE_REVOKE/);
 });
 
 await check("feature_flag_is_opt_in_and_fail_closed", () => {
@@ -45,6 +47,13 @@ await check("token_is_bound_to_session_and_action", () => {
   assert.match(passkey, /sessionBindingHash/);
   assert.match(passkey, /kind: "PASSKEY_STEP_UP_PROOF"/);
   assert.match(passkey, /action: challenge\.action/);
+});
+
+await check("enrollment_approval_and_device_revoke_keep_step_up_boundary", () => {
+  assert.match(read("src/routes/passkeys.js"), /passkeys\/enrollment-approvals[\s\S]*requireStepUpWrite\("ROOM", "SUPER_ADMIN"\)/);
+  assert.match(read("src/routes/passkeys.js"), /security\/devices\/:id\/revoke[\s\S]*requireStepUpWrite\("ROOM", "SUPER_ADMIN", "COMPANY"\)/);
+  assert.match(passkey, /requireExistingStepUp\(req, PASSKEY_OPERATION_ACTIONS\.ENROLLMENT_APPROVAL_ISSUE\)/);
+  assert.match(middleware, /req\.passkeyStepUpAction = operationAction/);
 });
 
 const req = {

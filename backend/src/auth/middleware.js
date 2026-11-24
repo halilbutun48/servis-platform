@@ -113,6 +113,8 @@ function passkeyOperationAction(req) {
   if (baseUrl === "/api/drivers" && method === "POST" && (path === "/" || path === "")) return PASSKEY_OPERATION_ACTIONS.ROOM_DRIVER_CREATE;
   if (baseUrl === "/api/vehicles" && method === "PUT" && /^\/\d+\/bind-driver$/.test(path)) return PASSKEY_OPERATION_ACTIONS.VEHICLE_DRIVER_BIND;
   if (baseUrl === "/api/shifts" && !["GET", "HEAD", "OPTIONS"].includes(method)) return PASSKEY_OPERATION_ACTIONS.ROOM_SHIFT_WRITE;
+  if (baseUrl === "/api/auth" && method === "POST" && path === "/passkeys/enrollment-approvals") return PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE;
+  if (baseUrl === "/api/auth" && method === "POST" && /^\/security\/devices\/\d+\/revoke$/.test(path)) return PASSKEY_OPERATION_ACTIONS.DEVICE_REVOKE;
   return null;
 }
 
@@ -146,6 +148,10 @@ export function requireStepUp(...roles) {
       try {
         await consumePasskeyStepUpProof({ req, token: proofToken, action: operationAction });
         req[PASSKEY_STEP_UP_CONSUMED_ACTION] = operationAction;
+        // Downstream handlers may need to distinguish a consumed Passkey
+        // proof from a legacy TOTP step-up. This marker is set only after the
+        // server-side one-use proof has been atomically consumed.
+        req.passkeyStepUpAction = operationAction;
         return next();
       } catch (error) {
         return sendErrorResponse(res, error);

@@ -80,7 +80,7 @@ passkeyRouter.get("/security/devices", authRequired(), asyncHandler(async (req, 
   return res.json({ ok: true, credentials: await listCredentials({ req }) });
 }));
 
-passkeyRouter.post("/security/devices/:id/revoke", authRequired(), asyncHandler(async (req, res) => {
+passkeyRouter.post("/security/devices/:id/revoke", authRequired(), requireStepUpWrite("ROOM", "SUPER_ADMIN", "COMPANY"), asyncHandler(async (req, res) => {
   await requireRegistrationReauth(req);
   return res.json(await revokeCredential({ req, credentialRecordId: req.params.id }));
 }));

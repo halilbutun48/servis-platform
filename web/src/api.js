@@ -209,10 +209,11 @@ export async function listPasskeyEnrollmentApprovals(token) {
   return api("/api/auth/passkeys/enrollment-approvals", { method: "GET", token });
 }
 
-export async function revokePasskeyDevice({ id, currentPassword, token } = {}) {
+export async function revokePasskeyDevice({ id, currentPassword, token, passkeyStepUpToken } = {}) {
   return api(`/api/auth/security/devices/${encodeURIComponent(String(id || ""))}/revoke`, {
     method: "POST",
     token,
+    headers: passkeyStepUpToken ? { "x-passkey-step-up-token": passkeyStepUpToken } : undefined,
     body: { currentPassword },
   });
 }

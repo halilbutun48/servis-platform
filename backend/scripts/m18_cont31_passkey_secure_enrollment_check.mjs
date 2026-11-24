@@ -146,6 +146,20 @@ test("room approval is step-up and tenant scoped, and creates a short-lived appr
   assert.equal(listed.length, 1);
 });
 
+test("room approval accepts only the server-marked Passkey step-up proof", async () => {
+  const db = new MemoryDb();
+  const issuerReq = requestFor(room);
+  issuerReq.passkeyStepUpAction = "ENROLLMENT_APPROVAL_ISSUE";
+  const created = await issueEnrollmentApproval({
+    req: issuerReq,
+    targetUserId: target.id,
+    action: PASSKEY_ENROLLMENT_ACTIONS.RECOVERY,
+    db,
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.action, "RECOVERY");
+});
+
 test("an existing device requires a matching current-session Passkey proof", async () => {
   const db = new MemoryDb();
   db.credentials.push({ userId: target.id, credentialId: "existing", revokedAt: null, transports: null });
@@ -201,4 +215,4 @@ test("driver and self-bootstrap remain fail-closed in the P1 trusted-device scop
   );
 });
 
-console.log(JSON.stringify({ suite: "CONT-31-PASSKEY-SECURE-ENROLLMENT", status: "PASS", tests: 4 }, null, 2));
+console.log(JSON.stringify({ suite: "CONT-31-PASSKEY-SECURE-ENROLLMENT", status: "PASS", tests: 5 }, null, 2));

@@ -17,6 +17,8 @@ export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
   ROOM_DRIVER_CREATE: "ROOM_DRIVER_CREATE",
   VEHICLE_DRIVER_BIND: "VEHICLE_DRIVER_BIND",
   ROOM_SHIFT_WRITE: "ROOM_SHIFT_WRITE",
+  ENROLLMENT_APPROVAL_ISSUE: "ENROLLMENT_APPROVAL_ISSUE",
+  DEVICE_REVOKE: "DEVICE_REVOKE",
 });
 
 function passkeyError(status, code, message) {
@@ -120,9 +122,10 @@ function sameScope(user, row) {
     && scope.companyId === (row.companyId == null ? null : Number(row.companyId));
 }
 
-function requireExistingStepUp(req) {
+function requireExistingStepUp(req, passkeyAction = null) {
   const until = Number(req.auth?.stepUpUntil || 0);
-  if (!Number.isFinite(until) || until < Date.now()) {
+  const passkeyVerified = passkeyAction && req.passkeyStepUpAction === passkeyAction;
+  if (!passkeyVerified && (!Number.isFinite(until) || until < Date.now())) {
     throw passkeyError(403, "PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED", "Bu güvenlik onayı için mevcut ek doğrulama oturumu gerekli.");
   }
 }
@@ -212,7 +215,7 @@ async function findEnrollmentApproval({ req, approvalId, action, db = prisma }) 
 export async function issueEnrollmentApproval({ req, targetUserId, action, expiresInSec = 600, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
-  requireExistingStepUp(req);
+  requireExistingStepUp(req, PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE);
 
   const issuerRole = String(req.user.role || "").toUpperCase();
   if (!new Set(["ROOM", "SUPER_ADMIN"]).has(issuerRole)) {

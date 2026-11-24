@@ -193,7 +193,27 @@ export default function TrustedDevicesPanel() {
     }
     setBusy(true);
     try {
-      await revokePasskeyDevice({ id: revokeId, currentPassword: revokePassword, token });
+      let passkeyStepUpToken = null;
+      try {
+        const stepUpPacket = await getPasskeyStepUpOptions({ token, action: "DEVICE_REVOKE" });
+        const stepUpOptions = { ...stepUpPacket };
+        const challengeId = stepUpOptions.challengeId;
+        delete stepUpOptions.challengeId;
+        delete stepUpOptions.expiresAt;
+        delete stepUpOptions.action;
+        const assertion = await startPasskeyAuthentication(stepUpOptions);
+        const stepUpResult = await verifyPasskeyStepUp({ token, challengeId, response: assertion });
+        passkeyStepUpToken = stepUpResult?.passkeyStepUpToken || null;
+      } catch (stepUpError) {
+        const info = getApiErrorInfo(stepUpError);
+        // When the Passkey provider is intentionally disabled, the existing
+        // TOTP/step-up guard remains authoritative on the server. Do not turn
+        // a provider-readiness response into a security bypass.
+        if (!["PASSKEY_PROVIDER_NOT_READY", "PASSKEY_CONFIGURATION_INVALID", "PASSKEY_SETUP_REQUIRED"].includes(info.code)) {
+          throw stepUpError;
+        }
+      }
+      await revokePasskeyDevice({ id: revokeId, currentPassword: revokePassword, token, passkeyStepUpToken });
       setRevokeId("");
       setRevokePassword("");
       setSuccess("Güvenilir cihaz kaldırıldı. Bu cihaz artık güvenlik doğrulaması için kullanılamaz.");

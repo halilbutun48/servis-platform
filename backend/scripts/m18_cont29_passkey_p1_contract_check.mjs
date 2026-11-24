@@ -12,6 +12,7 @@ const env = read("src/env.js");
 const identity = read("prisma/schema/identity.prisma");
 const migration = read("prisma/migrations/20261122120000_m18_passkey_foundation_01/migration.sql");
 const secureEnrollmentMigration = read("prisma/migrations/20261122170000_m18_passkey_secure_enrollment_01/migration.sql");
+const browserProducer = read("scripts/m18_cont29_passkey_p1_browser_server.mjs");
 
 function assert(name, condition) {
   checks.push({ name, status: condition ? "PASS" : "FAIL" });
@@ -41,5 +42,6 @@ assert("driver_remains_outside_p1_trusted_device_scope", passkey.includes('new S
 assert("schema_has_credential_challenge_and_approval", identity.includes("model WebAuthnCredential") && identity.includes("model WebAuthnChallenge") && identity.includes("model PasskeyEnrollmentApproval"));
 assert("migration_has_credential_and_challenge", migration.includes('CREATE TABLE "WebAuthnCredential"') && migration.includes('CREATE TABLE "WebAuthnChallenge"'));
 assert("migration_has_secure_enrollment_approval", secureEnrollmentMigration.includes('CREATE TYPE "PasskeyEnrollmentAction"') && secureEnrollmentMigration.includes('CREATE TABLE "PasskeyEnrollmentApproval"') && secureEnrollmentMigration.includes('enrollmentApprovalId'));
+assert("browser_producer_uses_official_initial_enrollment_approval", browserProducer.includes("issueEnrollmentApproval") && browserProducer.includes("enrollmentApprovalId") && browserProducer.includes("INITIAL_ENROLLMENT"));
 
 console.log(JSON.stringify({ suite: "CONT-29-PASSKEY-P1-CONTRACT", status: "PASS", checks }, null, 2));
