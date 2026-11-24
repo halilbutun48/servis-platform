@@ -43,11 +43,13 @@ function pick(row, select) {
 class MemoryDb {
   nextChallengeId = 1;
   nextApprovalId = 1;
+  nextEnrollmentRequestId = 1;
   nextRecoveryId = 1;
   nextProofId = 1;
   challenges = [];
   credentials = [];
   approvals = [];
+  enrollmentRequests = [];
   recoveries = [];
   refreshSessions = [];
   proofs = [];
@@ -108,6 +110,23 @@ class MemoryDb {
     },
   };
 
+  passkeyEnrollmentRequest = {
+    create: async ({ data, select }) => {
+      const row = { id: this.nextEnrollmentRequestId++, createdAt: new Date(), approvedAt: null, consumedAt: null, canceledAt: null, ...data };
+      this.enrollmentRequests.push(row);
+      return pick(row, select);
+    },
+    findFirst: async ({ where }) => this.enrollmentRequests.find((row) => matches(row, where)) || null,
+    findUnique: async ({ where: { id } }) => this.enrollmentRequests.find((row) => row.id === id) || null,
+    updateMany: async ({ where, data }) => {
+      let count = 0;
+      for (const row of this.enrollmentRequests) {
+        if (matches(row, where)) { Object.assign(row, data); count += 1; }
+      }
+      return { count };
+    },
+  };
+
   passkeyRecoveryRequest = {
     count: async ({ where }) => this.recoveries.filter((row) => matches(row, where)).length,
     create: async ({ data, select }) => {
@@ -164,11 +183,21 @@ test("first enrollment is blocked without an independent administrator approval"
 
 test("room approval is step-up and tenant scoped, and creates a short-lived approval", async () => {
   const db = new MemoryDb();
+  db.enrollmentRequests.push({
+    id: db.nextEnrollmentRequestId++,
+    targetUserId: target.id,
+    roomId: target.roomId,
+    companyId: target.companyId,
+    status: "PENDING",
+    consumedAt: null,
+    expiresAt: new Date(Date.now() + 60_000),
+  });
   const issuerReq = requestFor(room, { stepUpUntil: Date.now() + 60_000 });
   const created = await issueEnrollmentApproval({
     req: issuerReq,
     targetUserId: target.id,
     action: PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT,
+    enrollmentRequestId: 1,
     db,
   });
   assert.equal(created.ok, true);

@@ -22,6 +22,13 @@ export const PASSKEY_RECOVERY_STATUSES = Object.freeze({
   CANCELED: "CANCELED",
   EXPIRED: "EXPIRED",
 });
+export const PASSKEY_ENROLLMENT_REQUEST_STATUSES = Object.freeze({
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  CONSUMED: "CONSUMED",
+  CANCELED: "CANCELED",
+  EXPIRED: "EXPIRED",
+});
 export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
   ROOM_DRIVER_CREATE: "ROOM_DRIVER_CREATE",
   VEHICLE_DRIVER_BIND: "VEHICLE_DRIVER_BIND",
@@ -55,6 +62,17 @@ function recoveryIdempotencyKey(value) {
   }
   if (!/^[A-Za-z0-9._:-]{8,128}$/.test(normalized)) {
     throw passkeyError(400, "PASSKEY_RECOVERY_IDEMPOTENCY_INVALID", "Kurtarma talebi kimliği geçersiz.");
+  }
+  return normalized;
+}
+
+function enrollmentRequestIdempotencyKey(value) {
+  const normalized = String(value || "").trim();
+  if (!normalized) {
+    throw passkeyError(400, "PASSKEY_ENROLLMENT_IDEMPOTENCY_REQUIRED", "İlk cihaz talebi için tek kullanımlı işlem kimliği gerekli.");
+  }
+  if (!/^[A-Za-z0-9._:-]{8,128}$/.test(normalized)) {
+    throw passkeyError(400, "PASSKEY_ENROLLMENT_IDEMPOTENCY_INVALID", "İlk cihaz talebi kimliği geçersiz.");
   }
   return normalized;
 }
@@ -314,6 +332,157 @@ export async function createRecoveryRequest({ req, currentPassword, idempotencyK
   }
 }
 
+export async function createEnrollmentRequest({ req, currentPassword, idempotencyKey, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  await requireRecoveryPassword(req, currentPassword);
+
+  const activeCount = await db.webAuthnCredential.count({ where: { userId: req.user.id, revokedAt: null } });
+  if (activeCount > 0) throw passkeyError(409, "PASSKEY_ENROLLMENT_NOT_INITIAL", "Bu hesapta zaten etkin bir güvenilir cihaz var.");
+
+  const normalizedIdempotencyKey = enrollmentRequestIdempotencyKey(idempotencyKey);
+  const scope = tenantScope(req.user);
+  const now = new Date();
+  const windowSec = Math.min(Math.max(Number(ENV.PASSKEY_RECOVERY_WINDOW_SEC) || 3600, 60), 86_400);
+  const maxRequests = Math.min(Math.max(Number(ENV.PASSKEY_RECOVERY_MAX_REQUESTS) || 3, 1), 10);
+  const expiresAt = new Date(now.getTime() + Math.min(windowSec, 900) * 1000);
+
+  const create = async (tx) => {
+    const existing = await tx.passkeyEnrollmentRequest.findFirst({
+      where: {
+        targetUserId: req.user.id,
+        status: { in: [PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING, PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED] },
+        expiresAt: { gt: now },
+      },
+      select: { id: true, status: true, expiresAt: true, createdAt: true },
+    });
+    if (existing) return existing;
+
+    const recentCount = await tx.passkeyEnrollmentRequest.count({
+      where: {
+        targetUserId: req.user.id,
+        createdAt: { gte: new Date(now.getTime() - windowSec * 1000) },
+        status: { in: [PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING, PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED] },
+      },
+    });
+    if (recentCount >= maxRequests) {
+      throw passkeyError(429, "PASSKEY_ENROLLMENT_RATE_LIMITED", "Çok sayıda ilk cihaz talebi oluşturuldu. Lütfen daha sonra tekrar deneyin.");
+    }
+
+    const created = await tx.passkeyEnrollmentRequest.create({
+      data: {
+        targetUserId: req.user.id,
+        roomId: scope.roomId,
+        companyId: scope.companyId,
+        status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING,
+        idempotencyKey: normalizedIdempotencyKey,
+        expiresAt,
+      },
+      select: { id: true, status: true, expiresAt: true, createdAt: true },
+    });
+    await recordPasskeyAudit({
+      req,
+      action: "AUTH_PASSKEY_ENROLLMENT_REQUESTED",
+      meta: { enrollmentRequestId: created.id, expiresAt: created.expiresAt },
+      db: tx,
+    });
+    return created;
+  };
+
+  try {
+    const created = typeof db.$transaction === "function"
+      ? await db.$transaction(create, { isolationLevel: "Serializable" })
+      : await create(db);
+    return { ok: true, enrollmentRequestId: created.id, status: created.status, expiresAt: created.expiresAt, createdAt: created.createdAt };
+  } catch (error) {
+    if (error?.code === "P2002") throw passkeyError(409, "PASSKEY_ENROLLMENT_IDEMPOTENCY_REPLAY", "Bu ilk cihaz talebi daha önce oluşturuldu.");
+    if (error?.code === "P2034") throw passkeyError(409, "PASSKEY_ENROLLMENT_CONCURRENT_REQUEST", "Eşzamanlı ilk cihaz talebi oluştu; mevcut talebi kullanın.");
+    throw error;
+  }
+}
+
+export async function getEnrollmentRequest({ req, enrollmentRequestId, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const id = Number(enrollmentRequestId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_ENROLLMENT_REQUEST_REQUIRED", "İlk cihaz talebi bulunamadı.");
+  const row = await db.passkeyEnrollmentRequest.findFirst({
+    where: { id, targetUserId: req.user.id },
+    select: {
+      id: true,
+      roomId: true,
+      companyId: true,
+      status: true,
+      expiresAt: true,
+      approvedAt: true,
+      consumedAt: true,
+      canceledAt: true,
+      createdAt: true,
+    },
+  });
+  if (!row || !sameScope(req.user, row)) throw passkeyError(404, "PASSKEY_ENROLLMENT_REQUEST_NOT_FOUND", "İlk cihaz talebi bulunamadı.");
+  return { ok: true, request: row };
+}
+
+export async function listEnrollmentRequests({ req, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const role = String(req.user?.role || "").toUpperCase();
+  if (!new Set(["ROOM", "SUPER_ADMIN"]).has(role)) {
+    throw passkeyError(403, "PASSKEY_ENROLLMENT_ADMIN_REQUIRED", "İlk cihaz taleplerini yalnızca yetkili yöneticiler görebilir.");
+  }
+  const scope = tenantScope(req.user);
+  if (role === "ROOM" && !Number.isInteger(scope.roomId)) {
+    throw passkeyError(403, "PASSKEY_ENROLLMENT_SCOPE_DENIED", "Kurum kapsamı doğrulanamadı.");
+  }
+  const requests = await db.passkeyEnrollmentRequest.findMany({
+    where: {
+      status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING,
+      expiresAt: { gt: new Date() },
+      ...(role === "ROOM" ? { roomId: scope.roomId } : {}),
+    },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      targetUserId: true,
+      roomId: true,
+      companyId: true,
+      status: true,
+      expiresAt: true,
+      createdAt: true,
+      targetUser: { select: { fullName: true, email: true, role: true, roomId: true, companyId: true } },
+    },
+  });
+  return { ok: true, requests };
+}
+
+export async function cancelEnrollmentRequest({ req, enrollmentRequestId, currentPassword, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const id = Number(enrollmentRequestId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_ENROLLMENT_REQUEST_REQUIRED", "İlk cihaz talebi bulunamadı.");
+  const row = await db.passkeyEnrollmentRequest.findUnique({ where: { id } });
+  if (!row) throw passkeyError(404, "PASSKEY_ENROLLMENT_REQUEST_NOT_FOUND", "İlk cihaz talebi bulunamadı.");
+  const isTarget = row.targetUserId === Number(req.user.id) && sameScope(req.user, row);
+  const role = String(req.user.role || "").toUpperCase();
+  const isAdmin = new Set(["ROOM", "SUPER_ADMIN"]).has(role) && (role === "SUPER_ADMIN" || sameScope(req.user, row));
+  if (!isTarget && !isAdmin) throw passkeyError(403, "PASSKEY_ENROLLMENT_SCOPE_DENIED", "Bu ilk cihaz talebini yönetme yetkiniz yok.");
+  if (isTarget) await requireRecoveryPassword(req, currentPassword);
+  if (isAdmin && !isTarget) requireExistingStepUp(req, PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE);
+
+  const canceled = await db.$transaction(async (tx) => {
+    const updated = await tx.passkeyEnrollmentRequest.updateMany({
+      where: { id, status: { in: [PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING, PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED] }, consumedAt: null, expiresAt: { gt: new Date() } },
+      data: { status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.CANCELED, canceledAt: new Date() },
+    });
+    if (updated.count !== 1) throw passkeyError(409, "PASSKEY_ENROLLMENT_REQUEST_NOT_ACTIVE", "İlk cihaz talebi artık etkin değil.");
+    await tx.passkeyEnrollmentApproval.updateMany({ where: { enrollmentRequestId: id, consumedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_ENROLLMENT_CANCELED", meta: { enrollmentRequestId: id }, db: tx });
+    return updated;
+  });
+  return { ok: true, canceled: canceled.count === 1 };
+}
+
 export async function getRecoveryRequest({ req, recoveryRequestId, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
@@ -388,7 +557,7 @@ export async function cancelRecoveryRequest({ req, recoveryRequestId, currentPas
   return { ok: true, canceled: canceled.count === 1 };
 }
 
-export async function issueEnrollmentApproval({ req, targetUserId, action, expiresInSec = 600, recoveryRequestId = null, recoveryToken: rawRecoveryToken = null, db = prisma }) {
+export async function issueEnrollmentApproval({ req, targetUserId, action, expiresInSec = 600, recoveryRequestId = null, recoveryToken: rawRecoveryToken = null, enrollmentRequestId = null, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
   requireExistingStepUp(req, PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE);
@@ -422,6 +591,25 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
   const boundedExpiry = Math.min(Math.max(Number(expiresInSec) || 600, 60), 900);
   const createApproval = async (tx) => {
     let recovery = null;
+    let enrollmentRequest = null;
+    if (normalizedAction === PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT) {
+      const requestId = Number(enrollmentRequestId);
+      if (!Number.isInteger(requestId) || requestId <= 0) {
+        throw passkeyError(400, "PASSKEY_ENROLLMENT_REQUEST_REQUIRED", "İlk cihaz onayı için geçerli talep gerekli.");
+      }
+      enrollmentRequest = await tx.passkeyEnrollmentRequest.findFirst({
+        where: {
+          id: requestId,
+          targetUserId: target.id,
+          status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING,
+          consumedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (!enrollmentRequest || !sameScope(target, enrollmentRequest)) {
+        throw passkeyError(403, "PASSKEY_ENROLLMENT_REQUEST_INVALID", "İlk cihaz talebi geçersiz, başka bir kuruma ait veya süresi dolmuş.");
+      }
+    }
     if (normalizedAction === PASSKEY_ENROLLMENT_ACTIONS.RECOVERY) {
       const requestId = Number(recoveryRequestId);
       if (!Number.isInteger(requestId) || requestId <= 0 || !String(rawRecoveryToken || "")) {
@@ -450,6 +638,7 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
         roomId: target.roomId,
         companyId: target.companyId,
         recoveryRequestId: recovery?.id || null,
+        enrollmentRequestId: enrollmentRequest?.id || null,
         expiresAt: new Date(Date.now() + boundedExpiry * 1000),
       },
       select: { id: true, action: true, expiresAt: true, createdAt: true },
@@ -463,10 +652,18 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
       if (approved.count !== 1) throw passkeyError(409, "PASSKEY_RECOVERY_APPROVAL_REPLAY", "Bu kurtarma talebi daha önce onaylanmış veya iptal edilmiş.");
     }
 
+    if (enrollmentRequest) {
+      const approved = await tx.passkeyEnrollmentRequest.updateMany({
+        where: { id: enrollmentRequest.id, status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING, consumedAt: null, expiresAt: { gt: new Date() } },
+        data: { status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED, approvedByUserId: req.user.id, approvedAt: new Date() },
+      });
+      if (approved.count !== 1) throw passkeyError(409, "PASSKEY_ENROLLMENT_APPROVAL_REPLAY", "Bu ilk cihaz talebi daha önce onaylanmış veya iptal edilmiş.");
+    }
+
     await recordPasskeyAudit({
       req,
       action: "AUTH_PASSKEY_ENROLLMENT_APPROVAL_ISSUED",
-      meta: { targetUserId: target.id, targetRole: target.role, approvalAction: normalizedAction, recoveryRequestId: recovery?.id || null, expiresAt: created.expiresAt },
+      meta: { targetUserId: target.id, targetRole: target.role, approvalAction: normalizedAction, recoveryRequestId: recovery?.id || null, enrollmentRequestId: enrollmentRequest?.id || null, expiresAt: created.expiresAt },
       db: tx,
     });
     return created;
@@ -694,6 +891,13 @@ export async function verifyRegistration({ req, response, challengeId, label = n
           meta: { recoveryRequestId: approval.recoveryRequestId, credentialRecordId: created.id },
           db: tx,
         });
+      }
+      if (approval.action === PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT && approval.enrollmentRequestId) {
+        const consumedRequest = await tx.passkeyEnrollmentRequest.updateMany({
+          where: { id: approval.enrollmentRequestId, targetUserId: req.user.id, status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED, consumedAt: null, expiresAt: { gt: new Date() } },
+          data: { status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.CONSUMED, consumedAt: new Date() },
+        });
+        if (consumedRequest.count !== 1) throw passkeyError(409, "PASSKEY_ENROLLMENT_REQUEST_REPLAY", "Bu ilk cihaz talebi daha önce kullanılmış veya süresi dolmuş.");
       }
     }
 

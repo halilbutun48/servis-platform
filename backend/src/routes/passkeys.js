@@ -7,13 +7,17 @@ import { httpError } from "../errors/http.js";
 import { asyncHandler, wrapAsyncRouterMethods } from "../middleware/asyncHandler.js";
 import {
   assertPasskeyRole,
+  cancelEnrollmentRequest,
   cancelRecoveryRequest,
+  createEnrollmentRequest,
   createRegistrationOptions,
   createRecoveryRequest,
   createStepUpOptions,
+  getEnrollmentRequest,
   getRecoveryRequest,
   issueEnrollmentApproval,
   listEnrollmentApprovals,
+  listEnrollmentRequests,
   listRecoveryRequests,
   listCredentials,
   revokeCredential,
@@ -52,6 +56,7 @@ passkeyRouter.post("/passkeys/enrollment-approvals", authRequired(), requireRole
     expiresInSec: req.body?.expiresInSec,
     recoveryRequestId: req.body?.recoveryRequestId,
     recoveryToken: req.body?.recoveryToken,
+    enrollmentRequestId: req.body?.enrollmentRequestId,
   }));
 }));
 
@@ -60,6 +65,31 @@ passkeyRouter.post("/passkeys/recovery-requests", authRequired(), asyncHandler(a
     req,
     currentPassword: req.body?.currentPassword,
     idempotencyKey: req.body?.idempotencyKey,
+  }));
+}));
+
+passkeyRouter.post("/passkeys/enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await createEnrollmentRequest({
+    req,
+    currentPassword: req.body?.currentPassword,
+    idempotencyKey: req.body?.idempotencyKey,
+  }));
+}));
+
+passkeyRouter.get("/passkeys/enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
+  assertPasskeyRole(req.user);
+  return res.json(await listEnrollmentRequests({ req }));
+}));
+
+passkeyRouter.get("/passkeys/enrollment-requests/:id", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await getEnrollmentRequest({ req, enrollmentRequestId: req.params.id }));
+}));
+
+passkeyRouter.post("/passkeys/enrollment-requests/:id/cancel", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await cancelEnrollmentRequest({
+    req,
+    enrollmentRequestId: req.params.id,
+    currentPassword: req.body?.currentPassword,
   }));
 }));
 

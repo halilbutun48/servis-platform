@@ -209,6 +209,38 @@ export async function listPasskeyEnrollmentApprovals(token) {
   return api("/api/auth/passkeys/enrollment-approvals", { method: "GET", token });
 }
 
+export async function createPasskeyEnrollmentRequest({ currentPassword, idempotencyKey, token } = {}) {
+  return api("/api/auth/passkeys/enrollment-requests", {
+    method: "POST",
+    token,
+    body: { currentPassword, idempotencyKey },
+  });
+}
+
+export async function listPasskeyEnrollmentRequests(token) {
+  return api("/api/auth/passkeys/enrollment-requests", { method: "GET", token });
+}
+
+export async function getPasskeyEnrollmentRequest({ id, token } = {}) {
+  return api(`/api/auth/passkeys/enrollment-requests/${encodeURIComponent(String(id || ""))}`, { method: "GET", token });
+}
+
+export async function cancelPasskeyEnrollmentRequest({ id, currentPassword, token } = {}) {
+  return api(`/api/auth/passkeys/enrollment-requests/${encodeURIComponent(String(id || ""))}/cancel`, {
+    method: "POST",
+    token,
+    body: { currentPassword },
+  });
+}
+
+export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, token } = {}) {
+  return api("/api/auth/passkeys/enrollment-approvals", {
+    method: "POST",
+    token,
+    body: { targetUserId, action: "INITIAL_ENROLLMENT", enrollmentRequestId },
+  });
+}
+
 export async function createPasskeyRecoveryRequest({ currentPassword, idempotencyKey, token } = {}) {
   return api("/api/auth/passkeys/recovery-requests", {
     method: "POST",

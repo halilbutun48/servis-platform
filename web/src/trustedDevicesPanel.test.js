@@ -11,6 +11,11 @@ const navSource = fs.readFileSync(path.join(directory, "utils/roleNavigation.js"
 
 test("trusted device UX keeps the safe enrollment and recovery boundary visible", () => {
   assert.match(panelSource, /getPasskeyRegistrationOptions/);
+  assert.match(panelSource, /createPasskeyEnrollmentRequest/);
+  assert.match(panelSource, /İlk cihaz kaydı için onay iste/);
+  assert.match(panelSource, /INITIAL_ENROLLMENT/);
+  assert.match(panelSource, /trusted-device-enrollment-approval/);
+  assert.match(panelSource, /İlk cihaz kaydını onayla/);
   assert.match(panelSource, /currentPassword/);
   assert.match(panelSource, /PASSKEY_REGISTRATION_REAUTH_REQUIRED/);
   assert.match(panelSource, /Son güvenilir cihaz kaldırılamaz/);

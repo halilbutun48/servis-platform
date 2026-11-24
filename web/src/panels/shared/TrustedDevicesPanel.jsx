@@ -2,12 +2,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getPasskeyRegistrationOptions,
   getPasskeyStepUpOptions,
+  createPasskeyEnrollmentRequest,
+  getPasskeyEnrollmentRequest,
+  listPasskeyEnrollmentRequests,
   createPasskeyRecoveryRequest,
   getPasskeyRecoveryRequest,
   listPasskeyRecoveryRequests,
   listPasskeyEnrollmentApprovals,
   listPasskeyDevices,
+  cancelPasskeyEnrollmentRequest,
   cancelPasskeyRecoveryRequest,
+  issuePasskeyEnrollmentApproval,
   issuePasskeyRecoveryApproval,
   revokePasskeyDevice,
   verifyPasskeyStepUp,
@@ -31,6 +36,14 @@ function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamad�
     PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED: "Kurum onayı vermek için yetkili yöneticinin ek güvenlik doğrulaması gerekiyor.",
     PASSKEY_ENROLLMENT_APPROVAL_REQUIRED: "İlk güvenilir cihaz kaydı için yetkili kurum onayı gerekiyor.",
     PASSKEY_ENROLLMENT_APPROVAL_REPLAY: "Bu kurum onayı daha önce kullanılmış veya süresi dolmuş.",
+    PASSKEY_ENROLLMENT_REQUEST_REQUIRED: "İlk cihaz kaydı için önce yetkili onay talebi oluşturun.",
+    PASSKEY_ENROLLMENT_REQUEST_INVALID: "İlk cihaz talebi geçersiz, başka bir kuruma ait veya süresi dolmuş.",
+    PASSKEY_ENROLLMENT_REQUEST_NOT_ACTIVE: "İlk cihaz talebi artık etkin değil.",
+    PASSKEY_ENROLLMENT_ADMIN_REQUIRED: "İlk cihaz taleplerini yalnızca yetkili yöneticiler görebilir.",
+    PASSKEY_ENROLLMENT_SCOPE_DENIED: "Bu ilk cihaz talebi için yetkiniz yok.",
+    PASSKEY_ENROLLMENT_RATE_LIMITED: "Çok sayıda ilk cihaz talebi oluşturuldu. Lütfen daha sonra tekrar deneyin.",
+    PASSKEY_ENROLLMENT_IDEMPOTENCY_REPLAY: "Bu ilk cihaz talebi daha önce oluşturuldu.",
+    PASSKEY_ENROLLMENT_CONCURRENT_REQUEST: "Eşzamanlı ilk cihaz talebi oluştu. Mevcut talebi kullanın.",
     PASSKEY_EXISTING_DEVICE_REQUIRED: "Yeni cihaz eklemek için mevcut güvenilir cihazınızı doğrulayın.",
     PASSKEY_STEP_UP_PROOF_INVALID: "Mevcut güvenilir cihaz doğrulaması geçersiz veya süresi dolmuş.",
     PASSKEY_REGISTRATION_INVALID: "Cihaz doğrulaması tamamlanamadı. İşlem yapılmadı; tekrar deneyebilirsiniz.",
@@ -98,9 +111,11 @@ export default function TrustedDevicesPanel() {
   const [revokeId, setRevokeId] = useState("");
   const [revokePassword, setRevokePassword] = useState("");
   const [recoveryRequest, setRecoveryRequest] = useState(null);
+  const [enrollmentRequest, setEnrollmentRequest] = useState(null);
   const [recoveryToken, setRecoveryToken] = useState("");
   const [recoveryPassword, setRecoveryPassword] = useState("");
   const [recoveryRequests, setRecoveryRequests] = useState([]);
+  const [enrollmentRequests, setEnrollmentRequests] = useState([]);
   const [approvalRequestId, setApprovalRequestId] = useState("");
   const [approvalToken, setApprovalToken] = useState("");
 
@@ -126,7 +141,17 @@ export default function TrustedDevicesPanel() {
         try { window.localStorage.removeItem(`seferpakt_passkey_recovery_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
       }
       setRecoveryRequest(ownRecovery);
+      let ownEnrollment = null;
+      try {
+        const storedId = window.localStorage.getItem(`seferpakt_passkey_enrollment_request_${me?.id || "current"}`);
+        if (storedId) ownEnrollment = (await getPasskeyEnrollmentRequest({ id: storedId, token }))?.request || null;
+      } catch {
+        try { window.localStorage.removeItem(`seferpakt_passkey_enrollment_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
+      }
+      setEnrollmentRequest(ownEnrollment);
       if (adminRecovery) {
+        const enrollmentResult = await listPasskeyEnrollmentRequests(token).catch(() => ({ requests: [] }));
+        setEnrollmentRequests(Array.isArray(enrollmentResult?.requests) ? enrollmentResult.requests : []);
         const recoveryResult = await listPasskeyRecoveryRequests(token).catch(() => ({ requests: [] }));
         setRecoveryRequests(Array.isArray(recoveryResult?.requests) ? recoveryResult.requests : []);
       } else {
@@ -209,6 +234,82 @@ export default function TrustedDevicesPanel() {
       setLabel("");
       setSuccess("Güvenilir cihazınız eklendi. Bu cihazla yapılabilecek işlemler mevcut yetki kurallarıyla sınırlıdır.");
       await loadDevices();
+    } catch (nextError) {
+      setError(humanizeError(nextError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestEnrollment() {
+    setError("");
+    setSuccess("");
+    if (!currentPassword) {
+      setError("İlk cihaz onayı istemek için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const idempotencyKey = typeof crypto?.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `enrollment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const result = await createPasskeyEnrollmentRequest({ token, currentPassword, idempotencyKey });
+      try { window.localStorage.setItem(`seferpakt_passkey_enrollment_request_${me?.id || "current"}`, String(result.enrollmentRequestId)); } catch { /* status remains visible in this session */ }
+      setEnrollmentRequest({ id: result.enrollmentRequestId, status: result.status, expiresAt: result.expiresAt, createdAt: result.createdAt });
+      setCurrentPassword("");
+      setSuccess("İlk cihaz kaydı için onay talebi oluşturuldu. Yetkili kurum yöneticisinin onayı bekleniyor.");
+    } catch (nextError) {
+      setError(humanizeError(nextError, "İlk cihaz onay talebi oluşturulamadı."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approveEnrollment(request) {
+    setError("");
+    setSuccess("");
+    setBusy(true);
+    try {
+      await issuePasskeyEnrollmentApproval({ token, targetUserId: request.targetUserId, enrollmentRequestId: request.id });
+      setSuccess("İlk cihaz talebi onaylandı. Hedef kullanıcı kendi ekranından kaydı tamamlayabilir.");
+      await loadDevices();
+    } catch (nextError) {
+      setError(humanizeError(nextError, "İlk cihaz talebi onaylanamadı."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rejectEnrollment(request) {
+    setError("");
+    setSuccess("");
+    setBusy(true);
+    try {
+      await cancelPasskeyEnrollmentRequest({ id: request.id, token });
+      setSuccess("İlk cihaz talebi reddedildi. Hedef kullanıcı yeni bir talep oluşturabilir.");
+      await loadDevices();
+    } catch (nextError) {
+      setError(humanizeError(nextError, "İlk cihaz talebi reddedilemedi."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelEnrollment() {
+    setError("");
+    setSuccess("");
+    if (!enrollmentRequest?.id) return;
+    if (!currentPassword) {
+      setError("İlk cihaz talebini iptal etmek için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await cancelPasskeyEnrollmentRequest({ id: enrollmentRequest.id, currentPassword, token });
+      try { window.localStorage.removeItem(`seferpakt_passkey_enrollment_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
+      setEnrollmentRequest((current) => ({ ...current, status: "CANCELED" }));
+      setCurrentPassword("");
+      setSuccess("İlk cihaz talebi iptal edildi.");
     } catch (nextError) {
       setError(humanizeError(nextError));
     } finally {
@@ -381,7 +482,9 @@ export default function TrustedDevicesPanel() {
         </div>
         {!devices.length && !pendingApproval ? (
           <div className="panelMeta" style={{ marginTop: 12 }} data-status="INFO">
-            İlk güvenilir cihaz kaydı için kurum yöneticinizden onay isteyin. Yalnız cihaz kimliği veya şifre ile güvenlik kaydı başlatılmaz.
+            {enrollmentRequest?.status === "PENDING"
+              ? "İlk cihaz onay talebiniz yetkili kurum yöneticisinin incelemesini bekliyor."
+              : "İlk güvenilir cihaz kaydı için kurum yöneticinizden onay isteyin. Yalnız cihaz kimliği veya şifre ile güvenlik kaydı başlatılmaz."}
           </div>
         ) : null}
         {!devices.length && pendingApproval ? (
@@ -402,6 +505,16 @@ export default function TrustedDevicesPanel() {
             <input data-testid="trusted-device-password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" disabled={busy || !providerReady} />
           </label>
           <div className="panelMeta">Cihaz PIN'i veya biyometrik doğrulama tarayıcının kendi güvenli penceresinde alınır; SeferPakt bu bilgileri görmez ve saklamaz.</div>
+          {!devices.length && !pendingApproval && enrollmentRequest?.status !== "PENDING" ? (
+            <button type="button" className="btn" data-testid="trusted-device-enrollment-request" onClick={requestEnrollment} disabled={busy || loading || !providerReady}>
+              İlk cihaz kaydı için onay iste
+            </button>
+          ) : null}
+          {enrollmentRequest?.status === "PENDING" ? (
+            <button type="button" className="btn" data-testid="trusted-device-enrollment-cancel" onClick={cancelEnrollment} disabled={busy}>
+              İlk cihaz talebini iptal et
+            </button>
+          ) : null}
           <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || (!devices.length && !pendingApproval)}>{busy ? "Doğrulanıyor..." : "Bu cihazı güvenilir olarak ekle"}</button>
         </form>
       </section>
@@ -440,6 +553,27 @@ export default function TrustedDevicesPanel() {
               <button type="button" className="btn" onClick={() => { setRevokeId(""); setRevokePassword(""); }} disabled={busy}>Vazgeç</button>
             </div>
           </form>
+        </section>
+      ) : null}
+
+      {adminRecovery ? (
+        <section className="card" style={{ marginTop: 12 }} data-testid="trusted-device-enrollment-approval">
+          <div className="title" style={{ fontSize: 18 }}>Bekleyen ilk cihaz kayıt talepleri</div>
+          <div className="muted" style={{ marginTop: 6 }}>Yalnız yetkili kurum kapsamındaki talepleri görürsünüz. Onay vermek mevcut yönetici ek doğrulaması gerektirir.</div>
+          {enrollmentRequests.length ? (
+            <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+              {enrollmentRequests.map((request) => (
+                <div key={request.id} className="panelMeta" data-testid={`trusted-device-enrollment-request-${request.id}`}>
+                  <div>{request.targetUser?.fullName || request.targetUser?.email || "Kullanıcı"} — {request.targetUser?.role || "hesap"}</div>
+                  <div className="muted" style={{ marginTop: 4 }}>Tenant: ROOM {request.roomId ?? "-"} / COMPANY {request.companyId ?? "-"} • Son geçerlilik: {dateLabel(request.expiresAt)}</div>
+                  <div className="saActions" style={{ marginTop: 8 }}>
+                    <button type="button" className="btn primary" onClick={() => approveEnrollment(request)} disabled={busy}>İlk cihaz kaydını onayla</button>
+                    <button type="button" className="btn" onClick={() => rejectEnrollment(request)} disabled={busy}>Reddet</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="panelMeta" style={{ marginTop: 12 }}>Bekleyen ilk cihaz kayıt talebi yok.</div>}
         </section>
       ) : null}
 

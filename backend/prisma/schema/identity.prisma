@@ -42,6 +42,8 @@ model User {
   passkeyStepUpProofs                PasskeyStepUpProof[]
   passkeyEnrollmentApprovalsIssued   PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalIssuer")
   passkeyEnrollmentApprovalsTargeted PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalTarget")
+  passkeyEnrollmentRequests          PasskeyEnrollmentRequest[]  @relation("PasskeyEnrollmentRequestTarget")
+  passkeyEnrollmentRequestsApproved  PasskeyEnrollmentRequest[]  @relation("PasskeyEnrollmentRequestApprover")
   passkeyRecoveryRequests            PasskeyRecoveryRequest[]    @relation("PasskeyRecoveryRequestTarget")
   passkeyRecoveryApprovals           PasskeyRecoveryRequest[]    @relation("PasskeyRecoveryRequestApprover")
 
@@ -302,6 +304,41 @@ enum PasskeyRecoveryStatus {
   EXPIRED
 }
 
+enum PasskeyEnrollmentRequestStatus {
+  PENDING
+  APPROVED
+  CONSUMED
+  CANCELED
+  EXPIRED
+}
+
+// CONT-73: durable, tenant-scoped request for a first trusted-device approval.
+// The request is separate from the short-lived approval so the target and the
+// authorized approver can see the same auditable lifecycle without weakening
+// the existing enrollment approval contract.
+model PasskeyEnrollmentRequest {
+  id               Int                            @id @default(autoincrement())
+  targetUserId     Int
+  approvedByUserId Int?
+  roomId           Int?
+  companyId        Int?
+  status           PasskeyEnrollmentRequestStatus @default(PENDING)
+  idempotencyKey   String                         @unique
+  expiresAt        DateTime
+  approvedAt       DateTime?
+  consumedAt       DateTime?
+  canceledAt       DateTime?
+  createdAt        DateTime                       @default(now())
+
+  targetUser         User                       @relation("PasskeyEnrollmentRequestTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  approvedBy         User?                      @relation("PasskeyEnrollmentRequestApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  enrollmentApproval PasskeyEnrollmentApproval?
+
+  @@index([targetUserId, status, expiresAt])
+  @@index([roomId, status, expiresAt])
+  @@index([approvedByUserId, createdAt])
+}
+
 // CONT-65: durable, administrator-approved recovery request. The raw token
 // is returned only once to the authenticated target and is never persisted or
 // written to audit metadata; only its SHA-256 hash is stored.
@@ -331,21 +368,23 @@ model PasskeyRecoveryRequest {
 }
 
 model PasskeyEnrollmentApproval {
-  id                Int                     @id @default(autoincrement())
-  targetUserId      Int
-  issuerUserId      Int
-  action            PasskeyEnrollmentAction
-  roomId            Int?
-  companyId         Int?
-  expiresAt         DateTime
-  consumedAt        DateTime?
-  revokedAt         DateTime?
-  recoveryRequestId Int?                    @unique
-  createdAt         DateTime                @default(now())
+  id                  Int                     @id @default(autoincrement())
+  targetUserId        Int
+  issuerUserId        Int
+  action              PasskeyEnrollmentAction
+  roomId              Int?
+  companyId           Int?
+  expiresAt           DateTime
+  consumedAt          DateTime?
+  revokedAt           DateTime?
+  recoveryRequestId   Int?                    @unique
+  enrollmentRequestId Int?                    @unique
+  createdAt           DateTime                @default(now())
 
-  targetUser      User                    @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
-  issuerUser      User                    @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
-  recoveryRequest PasskeyRecoveryRequest? @relation(fields: [recoveryRequestId], references: [id], onDelete: SetNull)
+  targetUser        User                      @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  issuerUser        User                      @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
+  recoveryRequest   PasskeyRecoveryRequest?   @relation(fields: [recoveryRequestId], references: [id], onDelete: SetNull)
+  enrollmentRequest PasskeyEnrollmentRequest? @relation(fields: [enrollmentRequestId], references: [id], onDelete: SetNull)
 
   @@index([targetUserId, action, consumedAt, revokedAt, expiresAt], map: "PasskeyEnrollmentApproval_targetUserId_action_consumedAt_revoke")
   @@index([issuerUserId, createdAt])
