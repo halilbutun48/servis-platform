@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-23T13:48:09.585Z",
-  "runtimeBuildIdentity": "branch=m18-totp-removal-passkey-corrective-20261122;head=77a0034e9b657ad32945e7a5f85a80742910c259;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-24T05:40:39.890Z",
+  "runtimeBuildIdentity": "branch=m18-totp-removal-passkey-corrective-20261122;head=5028d7945adc6063779daaddb04547b1e799471e;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -551,8 +551,8 @@
       },
       {
         "path": "backend/scripts/cop_04b_fix_01_superadmin_room_live_context_check.js",
-        "bytes": 27708,
-        "rawSha256": "F30372ECDA996C98BFCD7EBE571C3190E74AB1B0926F09C468C1655A99A700C0",
+        "bytes": 28560,
+        "rawSha256": "8847BB508F9A51AB7AC9D6DB59D2D8431C90ECB532B1AA6700ACA87E7824AA1D",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -599,16 +599,16 @@
       },
       {
         "path": "backend/scripts/cop_04b_fix_07_personel_live_copilot_context_check.js",
-        "bytes": 28078,
-        "rawSha256": "7DF3DC91F9CADDC673C17F62BD5CF5DCEC5D00E460C956E5B7E2513E3558FA1D",
+        "bytes": 28930,
+        "rawSha256": "0F9CFFF6A32653F65F51B7BD288EB1E16B2DB99E43D7E921BEC956308A45CDAD",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/scripts/cop_04b_fix_08_parent_live_context_check.js",
-        "bytes": 25584,
-        "rawSha256": "5F6913A9D1FD50819A236D26C2FFBF99FEFA7DCB78D602AAE18A747D2B327DD4",
+        "bytes": 26436,
+        "rawSha256": "4BCF4604704054AA6E4BF7293F7701063B11FC72F7C687642541E073FCE3625B",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -671,8 +671,8 @@
       },
       {
         "path": "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_check.js",
-        "bytes": 175912,
-        "rawSha256": "626DF499C0D88DA4AC520C9C2C915B1BF2639AD7A8AF76E656000F8C3F7DABD5",
+        "bytes": 176660,
+        "rawSha256": "4BDED8621CE4905BAF5A929861E2C7D30D20FEF1B6A79EA4416878B9CE5814D1",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -799,8 +799,8 @@
       },
       {
         "path": "backend/scripts/hakedis_invoice_reconciliation_preview_01_check.js",
-        "bytes": 14861,
-        "rawSha256": "30A6CEB45F2F887FEE42D1397C0B391FE4868B2FCCE4FC825414458D2B215A26",
+        "bytes": 14934,
+        "rawSha256": "4BAC960C8DD528CB4571478DAB4731CEA2494DA0EF214196F56E39F9108024DF",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3038,6 +3038,14 @@
         ]
       },
       {
+        "path": "backend/scripts/product_flow_button_audit_01_check.js",
+        "bytes": 24965,
+        "rawSha256": "F81C9BBC789400A16F27FB77E7A0D482AABC3B80C9DCF3E2F7A0C6436DA357F0",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/scripts/production_rate_limit_policy_01_check.js",
         "bytes": 26543,
         "rawSha256": "74147737E7664A0D09BAC7EFF7BC98663A9157CC5420C96DD9FB2F476F6D4004",
@@ -3134,6 +3142,14 @@
         ]
       },
       {
+        "path": "backend/scripts/run_product_extensions_check_chain.js",
+        "bytes": 7262,
+        "rawSha256": "7DC6A5E7E46BA25BD917BEDE43561971BFAA5C98972956F84D5FCB8DFF6AFDE4",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/scripts/run_repo_check_chain.js",
         "bytes": 33850,
         "rawSha256": "E36E23D25A83E0EBE3E015686E5740799E62CB9F5BD4230B710B0D85CFE3CD8C",
@@ -3207,8 +3223,8 @@
       },
       {
         "path": "backend/scripts/sefer_abi_cost_analysis_assistant_01_check.js",
-        "bytes": 30725,
-        "rawSha256": "D72A13D73A9BBA759932274F99AC788DD1D5F235B9E92DF912CD6C141B227D50",
+        "bytes": 31317,
+        "rawSha256": "EB6E8A9570C4D4EAADC48A49B676F15F819BFCACB3B55E94257BBBFE40BEFD9E",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9394,7 +9410,7 @@
   },
   "committedHeadIdentity": {
     "branch": "m18-totp-removal-passkey-corrective-20261122",
-    "head": "77a0034e9b657ad32945e7a5f85a80742910c259",
+    "head": "5028d7945adc6063779daaddb04547b1e799471e",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
