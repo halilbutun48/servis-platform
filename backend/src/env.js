@@ -75,6 +75,9 @@ export const ENV = {
   EDGE_WARN_5XX_RATIO_PCT: Number(process.env.EDGE_WARN_5XX_RATIO_PCT ?? 3),
   EDGE_WARN_429_RATIO_PCT: Number(process.env.EDGE_WARN_429_RATIO_PCT ?? 5),
   TRUST_PROXY_HOPS: Number(process.env.TRUST_PROXY_HOPS ?? 1),
+  // Forwarded HTTPS is accepted only from these explicitly trusted proxy
+  // addresses/CIDRs. An empty value fails closed when REQUIRE_HTTPS=1.
+  TRUSTED_PROXY_CIDRS: process.env.TRUSTED_PROXY_CIDRS ?? "",
 
   // M47.2: capacity / load baseline
   CAPACITY_BASELINE_ENABLED: (process.env.CAPACITY_BASELINE_ENABLED ?? "1") === "1",

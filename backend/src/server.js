@@ -1,6 +1,7 @@
 // backend/src/server.js
 import express from "express";
 import http from "http";
+import net from "net";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
@@ -146,6 +147,40 @@ app.set("trust proxy", Math.max(0, Number(ENV.TRUST_PROXY_HOPS || 1)));
 const mode = String(process.env.NODE_ENV || ENV.NODE_ENV || ENV.APP_ENV || "development").toLowerCase();
 const isProd = mode === "production";
 
+function normalizeProxyAddress(value) {
+  const raw = String(value || "").trim().replace(/^\[|\]$/gu, "");
+  return raw.toLowerCase().startsWith("::ffff:") ? raw.slice(7) : raw;
+}
+
+function ipv4ToUint32(value) {
+  const octets = String(value).split(".").map(Number);
+  if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) return null;
+  return (((octets[0] << 24) >>> 0) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0;
+}
+
+function isTrustedProxyAddress(remoteAddress, configuredCidrs) {
+  const remote = normalizeProxyAddress(remoteAddress);
+  if (!remote || !String(configuredCidrs || "").trim()) return false;
+  return String(configuredCidrs)
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .some((entry) => {
+      const [networkRaw, prefixRaw] = entry.split("/", 2);
+      const network = normalizeProxyAddress(networkRaw);
+      if (!network) return false;
+      if (!prefixRaw) return remote === network;
+      if (net.isIP(remote) !== 4 || net.isIP(network) !== 4) return false;
+      const prefix = Number(prefixRaw);
+      if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
+      const remoteInt = ipv4ToUint32(remote);
+      const networkInt = ipv4ToUint32(network);
+      if (remoteInt == null || networkInt == null) return false;
+      const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+      return (remoteInt & mask) === (networkInt & mask);
+    });
+}
+
 // M38: prod guard — CORS_ORIGIN must not be "*" in production
 if (isProd && String(ENV.CORS_ORIGIN || "").trim() === "*") {
   throw new Error('CORS_ORIGIN must not be "*" in production');
@@ -165,7 +200,8 @@ if (requireHttps) {
   app.set("trust proxy", Math.max(0, Number(ENV.TRUST_PROXY_HOPS || 1)));
   app.use((req, res, next) => {
     const xf = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
-    if (req.secure || xf === "https") return next();
+    const trustedProxy = isTrustedProxyAddress(req.socket?.remoteAddress, ENV.TRUSTED_PROXY_CIDRS);
+    if (trustedProxy && req.secure && xf === "https") return next();
     const host = req.headers.host;
     if (!host) return res.status(400).send("Bad Request");
     return res.redirect(301, "https://" + host + req.originalUrl);
