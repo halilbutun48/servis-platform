@@ -16,6 +16,7 @@ import {
   getEnrollmentRequest,
   getRecoveryRequest,
   issueEnrollmentApproval,
+  issueOwnerBootstrapApproval,
   listEnrollmentApprovals,
   listEnrollmentRequests,
   listRecoveryRequests,
@@ -57,6 +58,19 @@ passkeyRouter.post("/passkeys/enrollment-approvals", authRequired(), requireRole
     recoveryRequestId: req.body?.recoveryRequestId,
     recoveryToken: req.body?.recoveryToken,
     enrollmentRequestId: req.body?.enrollmentRequestId,
+  }));
+}));
+
+// CONT-75: the offline owner grant is independently issued and is only
+// accepted by the isolated-DEMO-gated service function. It is deliberately
+// separate from the normal admin approval route, which keeps TOTP/Passkey
+// step-up requirements unchanged for production-like operation.
+passkeyRouter.post("/passkeys/owner-bootstrap/approvals", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await issueOwnerBootstrapApproval({
+    req,
+    grantToken: req.body?.grant,
+    currentPassword: req.body?.currentPassword,
+    recoveryToken: req.body?.recoveryToken,
   }));
 }));
 

@@ -233,10 +233,11 @@ export async function cancelPasskeyEnrollmentRequest({ id, currentPassword, toke
   });
 }
 
-export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, token } = {}) {
+export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, token, passkeyStepUpToken } = {}) {
   return api("/api/auth/passkeys/enrollment-approvals", {
     method: "POST",
     token,
+    headers: passkeyStepUpToken ? { "x-passkey-step-up-token": passkeyStepUpToken } : undefined,
     body: { targetUserId, action: "INITIAL_ENROLLMENT", enrollmentRequestId },
   });
 }
@@ -265,11 +266,20 @@ export async function cancelPasskeyRecoveryRequest({ id, currentPassword, token 
   });
 }
 
-export async function issuePasskeyRecoveryApproval({ targetUserId, recoveryRequestId, recoveryToken, token } = {}) {
+export async function issuePasskeyRecoveryApproval({ targetUserId, recoveryRequestId, recoveryToken, token, passkeyStepUpToken } = {}) {
   return api("/api/auth/passkeys/enrollment-approvals", {
     method: "POST",
     token,
+    headers: passkeyStepUpToken ? { "x-passkey-step-up-token": passkeyStepUpToken } : undefined,
     body: { targetUserId, action: "RECOVERY", recoveryRequestId, recoveryToken },
+  });
+}
+
+export async function issuePasskeyOwnerBootstrapApproval({ grant, currentPassword, recoveryToken, token } = {}) {
+  return api("/api/auth/passkeys/owner-bootstrap/approvals", {
+    method: "POST",
+    token,
+    body: { grant, currentPassword, ...(recoveryToken ? { recoveryToken } : {}) },
   });
 }
 

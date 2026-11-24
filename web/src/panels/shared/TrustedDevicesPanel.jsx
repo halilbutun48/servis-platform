@@ -14,6 +14,7 @@ import {
   cancelPasskeyRecoveryRequest,
   issuePasskeyEnrollmentApproval,
   issuePasskeyRecoveryApproval,
+  issuePasskeyOwnerBootstrapApproval,
   revokePasskeyDevice,
   verifyPasskeyStepUp,
   verifyPasskeyRegistration,
@@ -23,6 +24,7 @@ import { useSession } from "../../state/session";
 import { startPasskeyAuthentication, startPasskeyRegistration } from "../../utils/passkey";
 
 const SUPPORTED_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
+const OWNER_BOOTSTRAP_ENABLED = import.meta.env.VITE_PASSKEY_OWNER_BOOTSTRAP_ENABLED === "1";
 
 function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamadı.") {
   const info = getApiErrorInfo(error, fallback);
@@ -59,6 +61,16 @@ function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamad�
     PASSKEY_RECOVERY_PROOF_REQUIRED: "Kurtarma onayı için talep kodu ve yetkili yönetici gerekir.",
     PASSKEY_RECOVERY_PROOF_INVALID: "Kurtarma onay kodu geçersiz veya süresi dolmuş.",
     PASSKEY_RECOVERY_REQUEST_NOT_ACTIVE: "Kurtarma talebi artık etkin değil.",
+    PASSKEY_OWNER_BOOTSTRAP_NOT_ALLOWED: "Bu güvenli kurulum yalnız yetkili izole DEMO ortamında kullanılabilir.",
+    PASSKEY_OWNER_BOOTSTRAP_NOT_CONFIGURED: "İzole yönetici kurulum anahtarı bu ortamda yapılandırılmadı.",
+    PASSKEY_OWNER_BOOTSTRAP_INVALID: "Yönetici kurulum yetkisi geçersiz.",
+    PASSKEY_OWNER_BOOTSTRAP_EXPIRED: "Yönetici kurulum yetkisinin süresi dolmuş.",
+    PASSKEY_OWNER_BOOTSTRAP_WINDOW_INVALID: "Yönetici kurulum yetkisinin geçerlilik süresi uygun değil.",
+    PASSKEY_OWNER_BOOTSTRAP_SIGNATURE_INVALID: "Yönetici kurulum yetkisi doğrulanamadı.",
+    PASSKEY_OWNER_BOOTSTRAP_TARGET_MISMATCH: "Bu kurulum yetkisi bu hesaba ait değil.",
+    PASSKEY_OWNER_BOOTSTRAP_TARGET_ROLE_NOT_ALLOWED: "Bu özel kurulum yalnızca SUPER_ADMIN hesabı için kullanılabilir.",
+    PASSKEY_OWNER_BOOTSTRAP_SCOPE_DENIED: "Bu kurulum yetkisinin kurum kapsamı bu hesapla eşleşmiyor.",
+    PASSKEY_OWNER_BOOTSTRAP_REPLAY: "Bu yönetici kurulum yetkisi daha önce kullanılmış.",
   };
   return messages[info.code] || (info.status === 403
     ? "Bu işlem için mevcut güvenlik doğrulaması veya yetkili hesap gerekir."
@@ -118,9 +130,11 @@ export default function TrustedDevicesPanel() {
   const [enrollmentRequests, setEnrollmentRequests] = useState([]);
   const [approvalRequestId, setApprovalRequestId] = useState("");
   const [approvalToken, setApprovalToken] = useState("");
+  const [ownerBootstrapGrant, setOwnerBootstrapGrant] = useState("");
 
   const supportedRole = SUPPORTED_ROLES.has(String(me?.role || "").toUpperCase());
   const adminRecovery = ["ROOM", "SUPER_ADMIN"].includes(String(me?.role || "").toUpperCase());
+  const ownerBootstrapEligible = OWNER_BOOTSTRAP_ENABLED && String(me?.role || "").toUpperCase() === "SUPER_ADMIN";
   const loadDevices = useCallback(async () => {
     if (!token || !supportedRole) {
       setLoading(false);
@@ -283,18 +297,72 @@ export default function TrustedDevicesPanel() {
     }
   }
 
+  async function applyOwnerBootstrapApproval() {
+    setError("");
+    setSuccess("");
+    if (!ownerBootstrapGrant.trim()) {
+      setError("İzole yönetici kurulum yetkisini girin.");
+      return;
+    }
+    if (!currentPassword) {
+      setError("Devam etmek için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await issuePasskeyOwnerBootstrapApproval({
+        grant: ownerBootstrapGrant.trim(),
+        currentPassword,
+        recoveryToken: recoveryToken || undefined,
+        token,
+      });
+      setOwnerBootstrapGrant("");
+      setCurrentPassword("");
+      setSuccess("İzole yönetici onayı uygulandı. Bu sayfadan Windows Hello veya cihaz doğrulamasıyla kaydı tamamlayın.");
+      await loadDevices();
+    } catch (nextError) {
+      setError(humanizeError(nextError, "İzole yönetici onayı uygulanamadı."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function approveEnrollment(request) {
     setError("");
     setSuccess("");
     setBusy(true);
     try {
-      await issuePasskeyEnrollmentApproval({ token, targetUserId: request.targetUserId, enrollmentRequestId: request.id });
+      const passkeyStepUpToken = await getOptionalAdminPasskeyStepUpToken();
+      await issuePasskeyEnrollmentApproval({ token, targetUserId: request.targetUserId, enrollmentRequestId: request.id, passkeyStepUpToken });
       setSuccess("İlk cihaz talebi onaylandı. Hedef kullanıcı kendi ekranından kaydı tamamlayabilir.");
       await loadDevices();
     } catch (nextError) {
       setError(humanizeError(nextError, "İlk cihaz talebi onaylanamadı."));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function getOptionalAdminPasskeyStepUpToken() {
+    try {
+      const stepUpPacket = await getPasskeyStepUpOptions({ token, action: "ENROLLMENT_APPROVAL_ISSUE" });
+      const stepUpOptions = { ...stepUpPacket };
+      const challengeId = stepUpOptions.challengeId;
+      delete stepUpOptions.challengeId;
+      delete stepUpOptions.expiresAt;
+      delete stepUpOptions.action;
+      const assertion = await startPasskeyAuthentication(stepUpOptions);
+      const stepUpResult = await verifyPasskeyStepUp({ token, challengeId, response: assertion });
+      return stepUpResult?.passkeyStepUpToken || null;
+    } catch (stepUpError) {
+      const info = getApiErrorInfo(stepUpError);
+      // Keep the existing TOTP step-up fallback during the controlled
+      // migration. A missing Passkey must never become an authorization
+      // bypass, and unexpected provider/browser failures remain visible.
+      if (["PASSKEY_PROVIDER_NOT_READY", "PASSKEY_CONFIGURATION_INVALID", "PASSKEY_SETUP_REQUIRED"].includes(info.code)) {
+        return null;
+      }
+      throw stepUpError;
     }
   }
 
@@ -431,11 +499,13 @@ export default function TrustedDevicesPanel() {
     }
     setBusy(true);
     try {
+      const passkeyStepUpToken = await getOptionalAdminPasskeyStepUpToken();
       await issuePasskeyRecoveryApproval({
         token,
         targetUserId: request.targetUserId,
         recoveryRequestId: request.id,
         recoveryToken: approvalToken,
+        passkeyStepUpToken,
       });
       setApprovalRequestId("");
       setApprovalToken("");
@@ -535,6 +605,21 @@ export default function TrustedDevicesPanel() {
           ) : null}
           <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || (!devices.length && !pendingApproval)}>{busy ? "Doğrulanıyor..." : "Bu cihazı güvenilir olarak ekle"}</button>
         </form>
+        {ownerBootstrapEligible ? (
+          <div className="panelMeta" style={{ marginTop: 14 }} data-testid="trusted-device-owner-bootstrap">
+            <div style={{ fontWeight: 700 }}>İzole yönetici kurulumu</div>
+            <div style={{ marginTop: 6, lineHeight: 1.5 }}>
+              Bu bölüm yalnız sentetik DEMO ortamında, işletim sistemi tarafından ayrı üretilmiş kısa süreli tek kullanımlık yetki içindir. Yetki SeferPakt'a kaydedilmez; parola ve kurum kapsamı yine doğrulanır.
+            </div>
+            <label className="muted" style={{ display: "grid", gap: 6, marginTop: 10 }}>
+              Tek kullanımlık yönetici yetkisi
+              <input data-testid="trusted-device-owner-bootstrap-grant" type="password" value={ownerBootstrapGrant} onChange={(e) => setOwnerBootstrapGrant(e.target.value)} autoComplete="off" spellCheck="false" disabled={busy || !providerReady} />
+            </label>
+            <button type="button" className="btn" style={{ marginTop: 10 }} onClick={applyOwnerBootstrapApproval} disabled={busy || loading || !providerReady || !ownerBootstrapGrant.trim()}>
+              İzole yönetici onayını uygula
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <section className="card" style={{ marginTop: 12 }} data-testid="trusted-device-list">

@@ -49,6 +49,11 @@ export const ENV = {
   // CONT-32 P3A: opt-in alternate proof for bounded critical writes.
   // TOTP remains the default and is never disabled by this flag.
   PASSKEY_STEP_UP_ENABLED: (process.env.PASSKEY_STEP_UP_ENABLED ?? "0") === "1",
+  // CONT-75: offline owner grant is isolated-DEMO only and fail-closed by default.
+  PASSKEY_OWNER_BOOTSTRAP_ENABLED: (process.env.PASSKEY_OWNER_BOOTSTRAP_ENABLED ?? "0") === "1",
+  PASSKEY_OWNER_BOOTSTRAP_PUBLIC_KEY: process.env.PASSKEY_OWNER_BOOTSTRAP_PUBLIC_KEY ?? "",
+  PASSKEY_OWNER_BOOTSTRAP_MAX_TTL_SEC: Number(process.env.PASSKEY_OWNER_BOOTSTRAP_MAX_TTL_SEC ?? 900),
+  SEFERPAKT_DATABASE_MODE: process.env.SEFERPAKT_DATABASE_MODE ?? "",
   GOOGLE_AUTH_ENABLED: (process.env.GOOGLE_AUTH_ENABLED ?? "0") === "1",
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
 

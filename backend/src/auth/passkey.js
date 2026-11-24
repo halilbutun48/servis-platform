@@ -10,6 +10,7 @@ import { prisma } from "../prisma.js";
 import { ENV } from "../env.js";
 import { signToken, verifyToken } from "./jwt.js";
 import { randomUUID } from "node:crypto";
+import { verifyOwnerBootstrapGrant } from "./passkeyOwnerGrant.js";
 
 export const PASSKEY_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
 export const PASSKEY_CHALLENGE_KINDS = Object.freeze({ REGISTRATION: "REGISTRATION", STEP_UP: "STEP_UP" });
@@ -204,6 +205,23 @@ function requireExistingStepUp(req, passkeyAction = null) {
   if (!passkeyVerified && (!Number.isFinite(until) || until < Date.now())) {
     throw passkeyError(403, "PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED", "Bu güvenlik onayı için mevcut ek doğrulama oturumu gerekli.");
   }
+}
+
+function assertOwnerBootstrapEnabled() {
+  // Isolated test images may still use production-grade cookie/proxy
+  // settings. The database-mode gate, not NODE_ENV alone, is the boundary
+  // that prevents this path from existing in a production database.
+  if (ENV.PASSKEY_OWNER_BOOTSTRAP_ENABLED !== true
+    || String(ENV.SEFERPAKT_DATABASE_MODE || "").trim().toLowerCase() !== "isolated-demo"
+    || !String(ENV.PASSKEY_OWNER_BOOTSTRAP_PUBLIC_KEY || "").trim()) {
+    throw passkeyError(503, "PASSKEY_OWNER_BOOTSTRAP_NOT_ALLOWED", "Owner bootstrap yalnız açıkça yetkilendirilmiş izole DEMO ortamında kullanılabilir.");
+  }
+}
+
+function ownerBootstrapScopeMatches(req, grant) {
+  const scope = tenantScope(req.user);
+  return scope.roomId === (grant.roomId == null ? null : Number(grant.roomId))
+    && scope.companyId === (grant.companyId == null ? null : Number(grant.companyId));
 }
 
 export function verifyPasskeyStepUpProof({ req, token, action }) {
@@ -702,6 +720,155 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
 
   const created = typeof db.$transaction === "function" ? await db.$transaction(createApproval) : await createApproval(db);
   return { ok: true, approvalId: created.id, action: created.action, expiresAt: created.expiresAt, createdAt: created.createdAt };
+}
+
+// CONT-75: an offline owner grant is the isolated-DEMO root of trust for the
+// first/last administrator only. It is not a password-only or self-approval
+// path: the target still proves account possession, while the signed grant is
+// independently issued, scope-bound, short-lived, and consumed transactionally.
+export async function issueOwnerBootstrapApproval({ req, grantToken, currentPassword, recoveryToken: rawRecoveryToken = null, db = prisma }) {
+  assertOwnerBootstrapEnabled();
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  if (String(req.user.role || "").toUpperCase() !== "SUPER_ADMIN") {
+    throw passkeyError(403, "PASSKEY_OWNER_BOOTSTRAP_TARGET_ROLE_NOT_ALLOWED", "Bu özel kurulum yalnızca SUPER_ADMIN hesabı için kullanılabilir.");
+  }
+  await requireRecoveryPassword(req, currentPassword);
+
+  const grant = verifyOwnerBootstrapGrant(grantToken, {
+    publicKey: ENV.PASSKEY_OWNER_BOOTSTRAP_PUBLIC_KEY,
+    maxTtlSec: ENV.PASSKEY_OWNER_BOOTSTRAP_MAX_TTL_SEC,
+  });
+  if (grant.targetUserId !== Number(req.user.id)) {
+    throw passkeyError(403, "PASSKEY_OWNER_BOOTSTRAP_TARGET_MISMATCH", "Owner bootstrap yetkisi bu hesaba ait değil.");
+  }
+  if (!ownerBootstrapScopeMatches(req, grant)) {
+    throw passkeyError(403, "PASSKEY_OWNER_BOOTSTRAP_SCOPE_DENIED", "Owner bootstrap yetkisinin kurum kapsamı bu hesapla eşleşmiyor.");
+  }
+
+  const action = normalizeEnrollmentAction(grant.action);
+  const now = new Date();
+  const createApproval = async (tx) => {
+    const target = await tx.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, role: true, roomId: true, companyId: true },
+    });
+    if (!target || target.role !== "SUPER_ADMIN" || !sameScope(req.user, target)) {
+      throw passkeyError(403, "PASSKEY_OWNER_BOOTSTRAP_SCOPE_DENIED", "Owner bootstrap hedef kapsamı doğrulanamadı.");
+    }
+
+    let enrollmentRequest = null;
+    let recovery = null;
+    if (action === PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT) {
+      const activeCount = await tx.webAuthnCredential.count({ where: { userId: target.id, revokedAt: null } });
+      if (activeCount > 0) throw passkeyError(409, "PASSKEY_ENROLLMENT_NOT_INITIAL", "Bu hesapta zaten etkin bir güvenilir cihaz var.");
+      enrollmentRequest = await tx.passkeyEnrollmentRequest.findFirst({
+        where: {
+          id: grant.requestId,
+          targetUserId: target.id,
+          status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING,
+          consumedAt: null,
+          expiresAt: { gt: now },
+        },
+      });
+      if (!enrollmentRequest || !sameScope(req.user, enrollmentRequest)) {
+        throw passkeyError(403, "PASSKEY_ENROLLMENT_REQUEST_INVALID", "İlk cihaz talebi geçersiz, başka bir kuruma ait veya süresi dolmuş.");
+      }
+    } else {
+      recovery = await tx.passkeyRecoveryRequest.findFirst({
+        where: {
+          id: grant.requestId,
+          targetUserId: target.id,
+          status: PASSKEY_RECOVERY_STATUSES.PENDING,
+          consumedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+      });
+      if (!recovery
+        || !sameScope(req.user, recovery)
+        || !sameSecretHash(rawRecoveryToken, recovery.tokenHash)) {
+        throw passkeyError(403, "PASSKEY_RECOVERY_PROOF_INVALID", "Kurtarma talebi doğrulanamadı veya süresi doldu.");
+      }
+    }
+
+    const requestExpiresAt = action === PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT
+      ? enrollmentRequest.expiresAt
+      : recovery.expiresAt;
+    const approvalExpiresAt = new Date(Math.min(Number(grant.expiresAt), new Date(requestExpiresAt).getTime()));
+    const ownerGrant = await tx.passkeyOwnerBootstrapGrant.create({
+      data: {
+        grantId: grant.grantId,
+        targetUserId: target.id,
+        action,
+        roomId: target.roomId,
+        companyId: target.companyId,
+        requestId: grant.requestId,
+        issuedAt: new Date(grant.issuedAt),
+        expiresAt: approvalExpiresAt,
+        consumedAt: now,
+        signatureFingerprint: grant.fingerprint,
+      },
+      select: { id: true },
+    });
+    const approval = await tx.passkeyEnrollmentApproval.create({
+      data: {
+        targetUserId: target.id,
+        issuerUserId: null,
+        issuerType: "OWNER_BOOTSTRAP",
+        ownerGrantId: ownerGrant.id,
+        action,
+        roomId: target.roomId,
+        companyId: target.companyId,
+        enrollmentRequestId: enrollmentRequest?.id || null,
+        recoveryRequestId: recovery?.id || null,
+        expiresAt: approvalExpiresAt,
+      },
+      select: { id: true, action: true, expiresAt: true, createdAt: true },
+    });
+
+    if (enrollmentRequest) {
+      const updated = await tx.passkeyEnrollmentRequest.updateMany({
+        where: { id: enrollmentRequest.id, status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.PENDING, consumedAt: null, expiresAt: { gt: now } },
+        data: { status: PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED, approvedByUserId: null, approvedAt: now },
+      });
+      if (updated.count !== 1) throw passkeyError(409, "PASSKEY_ENROLLMENT_APPROVAL_REPLAY", "Bu ilk cihaz talebi artık etkin değil.");
+    }
+    if (recovery) {
+      const updated = await tx.passkeyRecoveryRequest.updateMany({
+        where: { id: recovery.id, status: PASSKEY_RECOVERY_STATUSES.PENDING, consumedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        data: { status: PASSKEY_RECOVERY_STATUSES.APPROVED, approvedByUserId: null, approvedAt: now },
+      });
+      if (updated.count !== 1) throw passkeyError(409, "PASSKEY_RECOVERY_APPROVAL_REPLAY", "Bu kurtarma talebi artık etkin değil.");
+    }
+
+    await recordPasskeyAudit({
+      req,
+      user: null,
+      action: "AUTH_PASSKEY_OWNER_BOOTSTRAP_APPROVAL_ISSUED",
+      meta: {
+        ownerGrantId: ownerGrant.id,
+        grantFingerprint: grant.fingerprint,
+        grantId: grant.grantId,
+        targetUserId: target.id,
+        approvalAction: action,
+        requestId: grant.requestId,
+        expiresAt: approval.expiresAt,
+      },
+      db: tx,
+    });
+    return approval;
+  };
+
+  try {
+    const created = typeof db.$transaction === "function"
+      ? await db.$transaction(createApproval, { isolationLevel: "Serializable" })
+      : await createApproval(db);
+    return { ok: true, approvalId: created.id, action: created.action, expiresAt: created.expiresAt, createdAt: created.createdAt, issuerType: "OWNER_BOOTSTRAP" };
+  } catch (error) {
+    if (error?.code === "P2002") throw passkeyError(409, "PASSKEY_OWNER_BOOTSTRAP_REPLAY", "Bu owner bootstrap yetkisi daha önce kullanılmış.");
+    throw error;
+  }
 }
 
 export async function listEnrollmentApprovals({ req, db = prisma }) {
