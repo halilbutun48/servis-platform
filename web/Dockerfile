@@ -31,4 +31,4 @@ COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=12 \
-  CMD wget -qO- http://127.0.0.1/_internal/healthz | grep -q '^ok$' || exit 1
+  CMD wget -qO- http://127.0.0.1:8081/_internal/healthz | grep -q '^ok$' || exit 1
