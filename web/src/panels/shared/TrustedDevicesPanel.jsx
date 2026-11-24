@@ -34,7 +34,7 @@ function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamad�
     CURRENT_PASSWORD_INVALID: "Mevcut şifre doğrulanamadı. Bilgiyi kontrol edip tekrar deneyin.",
     PASSKEY_REGISTRATION_REAUTH_REQUIRED: "Bu hesapta güvenilir cihaz eklemek için mevcut ek güvenlik doğrulaması gerekiyor.",
     PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED: "Kurum onayı vermek için yetkili yöneticinin ek güvenlik doğrulaması gerekiyor.",
-    PASSKEY_ENROLLMENT_APPROVAL_REQUIRED: "İlk güvenilir cihaz kaydı için yetkili kurum onayı gerekiyor.",
+    PASSKEY_ENROLLMENT_APPROVAL_REQUIRED: "İlk güvenilir cihaz onayı bulunamadı veya süresi doldu. Yetkili yöneticiden yeniden onay isteyin.",
     PASSKEY_ENROLLMENT_APPROVAL_REPLAY: "Bu kurum onayı daha önce kullanılmış veya süresi dolmuş.",
     PASSKEY_ENROLLMENT_REQUEST_REQUIRED: "İlk cihaz kaydı için önce yetkili onay talebi oluşturun.",
     PASSKEY_ENROLLMENT_REQUEST_INVALID: "İlk cihaz talebi geçersiz, başka bir kuruma ait veya süresi dolmuş.",
@@ -202,9 +202,27 @@ export default function TrustedDevicesPanel() {
     }
     setBusy(true);
     try {
-      if (!devices.length && !pendingApproval) {
-        setError("İlk güvenilir cihaz kaydı için kurumunuzun yetkili yöneticisinden onay alın.");
-        setBusy(false);
+      let activeApproval = pendingApproval;
+      if (!devices.length || pendingApproval) {
+        const approvalResult = await listPasskeyEnrollmentApprovals(token).catch(() => ({ approvals: [] }));
+        const freshApprovals = Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : [];
+        setApprovals(freshApprovals);
+        activeApproval = pendingApproval
+          ? freshApprovals.find((item) => item?.action === pendingApproval.action) || null
+          : freshApprovals.find((item) => item?.action === "RECOVERY")
+            || freshApprovals.find((item) => item?.action === "INITIAL_ENROLLMENT")
+            || null;
+      }
+      if (!devices.length && !activeApproval) {
+        if (pendingApproval) {
+          setError("Yetkili kurum onayının süresi dolmuş veya artık geçerli değil. Yetkili yöneticiden yeniden onay isteyin.");
+        } else {
+          setError("İlk güvenilir cihaz kaydı için kurumunuzun yetkili yöneticisinden onay alın.");
+        }
+        return;
+      }
+      if (pendingApproval && !activeApproval) {
+        setError("Yetkili kurum onayının süresi dolmuş veya artık geçerli değil. Yetkili yöneticiden yeniden onay isteyin.");
         return;
       }
 
@@ -225,7 +243,7 @@ export default function TrustedDevicesPanel() {
         token,
         currentPassword,
         label: label.trim() || undefined,
-        ...(pendingApproval ? { enrollmentApprovalId: pendingApproval.id, enrollmentAction: pendingApproval.action } : {}),
+        ...(activeApproval ? { enrollmentApprovalId: activeApproval.id, enrollmentAction: activeApproval.action } : {}),
         ...(passkeyStepUpToken ? { passkeyStepUpToken } : {}),
       });
       const response = await startPasskeyRegistration(options);

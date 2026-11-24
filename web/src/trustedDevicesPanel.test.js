@@ -14,6 +14,8 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /createPasskeyEnrollmentRequest/);
   assert.match(panelSource, /İlk cihaz kaydı için onay iste/);
   assert.match(panelSource, /INITIAL_ENROLLMENT/);
+  assert.match(panelSource, /listPasskeyEnrollmentApprovals\(token\)/);
+  assert.match(panelSource, /Yetkili kurum onayının süresi dolmuş/);
   assert.match(panelSource, /trusted-device-enrollment-approval/);
   assert.match(panelSource, /İlk cihaz kaydını onayla/);
   assert.match(panelSource, /currentPassword/);
