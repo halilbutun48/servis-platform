@@ -221,6 +221,36 @@ test("room approval is step-up and tenant scoped, and creates a short-lived appr
   assert.equal(listed.length, 1);
 });
 
+test("initial approval without an active durable request is rejected and hidden", async () => {
+  const db = new MemoryDb();
+  db.approvals.push({
+    id: db.nextApprovalId++,
+    targetUserId: target.id,
+    issuerUserId: room.id,
+    action: PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT,
+    roomId: target.roomId,
+    companyId: target.companyId,
+    enrollmentRequestId: null,
+    recoveryRequestId: null,
+    expiresAt: new Date(Date.now() + 60_000),
+    consumedAt: null,
+    revokedAt: null,
+    createdAt: new Date(),
+  });
+
+  await assert.rejects(
+    createRegistrationOptions({
+      req: requestFor(target),
+      enrollmentApprovalId: 1,
+      enrollmentAction: PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT,
+      db,
+    }),
+    (error) => error?.code === "PASSKEY_ENROLLMENT_APPROVAL_REQUIRED" && error?.status === 403,
+  );
+  const listed = await listEnrollmentApprovals({ req: requestFor(target), db });
+  assert.equal(listed.length, 0);
+});
+
 test("recovery approval requires a durable, token-bound recovery request", async () => {
   const db = new MemoryDb();
   const issuerReq = requestFor(room);

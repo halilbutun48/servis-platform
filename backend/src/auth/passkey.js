@@ -170,6 +170,34 @@ function sameScope(user, row) {
     && scope.companyId === (row.companyId == null ? null : Number(row.companyId));
 }
 
+async function hasActiveApprovalSource({ req, approval, action, db = prisma }) {
+  const now = new Date();
+  if (action === PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT) {
+    const requestId = Number(approval?.enrollmentRequestId || 0);
+    if (!Number.isInteger(requestId) || requestId <= 0) return false;
+    const request = await db.passkeyEnrollmentRequest.findUnique({ where: { id: requestId } });
+    return !!request
+      && Number(request.targetUserId) === Number(req.user.id)
+      && request.status === PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED
+      && !request.consumedAt
+      && new Date(request.expiresAt).getTime() > now.getTime()
+      && sameScope(req.user, request)
+      && sameScope(req.user, approval);
+  }
+
+  const recoveryId = Number(approval?.recoveryRequestId || 0);
+  if (!Number.isInteger(recoveryId) || recoveryId <= 0) return false;
+  const recovery = await db.passkeyRecoveryRequest.findUnique({ where: { id: recoveryId } });
+  return !!recovery
+    && Number(recovery.targetUserId) === Number(req.user.id)
+    && recovery.status === PASSKEY_RECOVERY_STATUSES.APPROVED
+    && !recovery.consumedAt
+    && !recovery.revokedAt
+    && new Date(recovery.expiresAt).getTime() > now.getTime()
+    && sameScope(req.user, recovery)
+    && sameScope(req.user, approval);
+}
+
 function requireExistingStepUp(req, passkeyAction = null) {
   const until = Number(req.auth?.stepUpUntil || 0);
   const passkeyVerified = passkeyAction && req.passkeyStepUpAction === passkeyAction;
@@ -255,6 +283,9 @@ async function findEnrollmentApproval({ req, approvalId, action, db = prisma }) 
     },
   });
   if (!approval || !sameScope(req.user, approval)) {
+    throw passkeyError(403, "PASSKEY_ENROLLMENT_APPROVAL_REQUIRED", "Bu kayıt için geçerli kurum onayı bulunamadı.");
+  }
+  if (!(await hasActiveApprovalSource({ req, approval, action: normalizedAction, db }))) {
     throw passkeyError(403, "PASSKEY_ENROLLMENT_APPROVAL_REQUIRED", "Bu kayıt için geçerli kurum onayı bulunamadı.");
   }
   return approval;
@@ -676,11 +707,18 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
 export async function listEnrollmentApprovals({ req, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
-  return db.passkeyEnrollmentApproval.findMany({
+  const approvals = await db.passkeyEnrollmentApproval.findMany({
     where: { targetUserId: req.user.id, consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
-    select: { id: true, action: true, expiresAt: true, createdAt: true },
+    select: { id: true, action: true, enrollmentRequestId: true, recoveryRequestId: true, roomId: true, companyId: true, expiresAt: true, createdAt: true },
     orderBy: { createdAt: "asc" },
   });
+  const valid = [];
+  for (const approval of approvals) {
+    if (await hasActiveApprovalSource({ req, approval, action: approval.action, db })) {
+      valid.push({ id: approval.id, action: approval.action, expiresAt: approval.expiresAt, createdAt: approval.createdAt });
+    }
+  }
+  return valid;
 }
 
 async function createChallenge({ req, kind, action = null, enrollmentApprovalId = null, config, db = prisma }) {
