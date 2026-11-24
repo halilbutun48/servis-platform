@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getPasskeyRegistrationOptions,
   getPasskeyStepUpOptions,
+  createPasskeyRecoveryRequest,
+  getPasskeyRecoveryRequest,
+  listPasskeyRecoveryRequests,
   listPasskeyEnrollmentApprovals,
   listPasskeyDevices,
+  cancelPasskeyRecoveryRequest,
+  issuePasskeyRecoveryApproval,
   revokePasskeyDevice,
   verifyPasskeyStepUp,
   verifyPasskeyRegistration,
@@ -34,6 +39,13 @@ function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamad�
     PASSKEY_CREDENTIAL_NOT_FOUND: "Güvenilir cihaz bulunamadı veya erişiminiz kaldırıldı.",
     PASSKEY_CHALLENGE_INVALID: "Güvenlik oturumu sona erdi. İşlemi yeniden başlatın.",
     PASSKEY_CHALLENGE_REPLAY: "Bu güvenlik işlemi daha önce tamamlandı. Yeni bir işlem başlatın.",
+    PASSKEY_RECOVERY_RATE_LIMITED: "Çok sayıda kurtarma talebi oluşturuldu. Lütfen daha sonra tekrar deneyin.",
+    PASSKEY_RECOVERY_IDEMPOTENCY_REPLAY: "Bu kurtarma talebi daha önce oluşturuldu. Mevcut talebi kullanın.",
+    PASSKEY_RECOVERY_ADMIN_REQUIRED: "Kurtarma taleplerini yalnızca yetkili yöneticiler görebilir.",
+    PASSKEY_RECOVERY_SCOPE_DENIED: "Bu kurtarma talebi için yetkiniz yok.",
+    PASSKEY_RECOVERY_PROOF_REQUIRED: "Kurtarma onayı için talep kodu ve yetkili yönetici gerekir.",
+    PASSKEY_RECOVERY_PROOF_INVALID: "Kurtarma onay kodu geçersiz veya süresi dolmuş.",
+    PASSKEY_RECOVERY_REQUEST_NOT_ACTIVE: "Kurtarma talebi artık etkin değil.",
   };
   return messages[info.code] || (info.status === 403
     ? "Bu işlem için mevcut güvenlik doğrulaması veya yetkili hesap gerekir."
@@ -85,8 +97,15 @@ export default function TrustedDevicesPanel() {
   const [label, setLabel] = useState("");
   const [revokeId, setRevokeId] = useState("");
   const [revokePassword, setRevokePassword] = useState("");
+  const [recoveryRequest, setRecoveryRequest] = useState(null);
+  const [recoveryToken, setRecoveryToken] = useState("");
+  const [recoveryPassword, setRecoveryPassword] = useState("");
+  const [recoveryRequests, setRecoveryRequests] = useState([]);
+  const [approvalRequestId, setApprovalRequestId] = useState("");
+  const [approvalToken, setApprovalToken] = useState("");
 
   const supportedRole = SUPPORTED_ROLES.has(String(me?.role || "").toUpperCase());
+  const adminRecovery = ["ROOM", "SUPER_ADMIN"].includes(String(me?.role || "").toUpperCase());
   const loadDevices = useCallback(async () => {
     if (!token || !supportedRole) {
       setLoading(false);
@@ -99,6 +118,20 @@ export default function TrustedDevicesPanel() {
       setDevices(Array.isArray(result?.credentials) ? result.credentials : []);
       const approvalResult = await listPasskeyEnrollmentApprovals(token).catch(() => ({ approvals: [] }));
       setApprovals(Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : []);
+      let ownRecovery = null;
+      try {
+        const storedId = window.localStorage.getItem(`seferpakt_passkey_recovery_request_${me?.id || "current"}`);
+        if (storedId) ownRecovery = (await getPasskeyRecoveryRequest({ id: storedId, token }))?.request || null;
+      } catch {
+        try { window.localStorage.removeItem(`seferpakt_passkey_recovery_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
+      }
+      setRecoveryRequest(ownRecovery);
+      if (adminRecovery) {
+        const recoveryResult = await listPasskeyRecoveryRequests(token).catch(() => ({ requests: [] }));
+        setRecoveryRequests(Array.isArray(recoveryResult?.requests) ? recoveryResult.requests : []);
+      } else {
+        setRecoveryRequests([]);
+      }
       setProviderReady(true);
     } catch (nextError) {
       const info = getApiErrorInfo(nextError);
@@ -108,7 +141,7 @@ export default function TrustedDevicesPanel() {
     } finally {
       setLoading(false);
     }
-  }, [supportedRole, token]);
+  }, [adminRecovery, me?.id, supportedRole, token]);
 
   useEffect(() => {
     let active = true;
@@ -220,6 +253,77 @@ export default function TrustedDevicesPanel() {
       await loadDevices();
     } catch (nextError) {
       setError(humanizeError(nextError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestRecovery(e) {
+    e?.preventDefault?.();
+    setError("");
+    setSuccess("");
+    if (!recoveryPassword) {
+      setError("Kurtarma talebi için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const idempotencyKey = typeof crypto?.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `recovery-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const result = await createPasskeyRecoveryRequest({ token, currentPassword: recoveryPassword, idempotencyKey });
+      try { window.localStorage.setItem(`seferpakt_passkey_recovery_request_${me?.id || "current"}`, String(result.recoveryRequestId)); } catch { /* status remains visible in this session */ }
+      setRecoveryRequest({ id: result.recoveryRequestId, status: result.status, expiresAt: result.expiresAt, createdAt: result.createdAt });
+      setRecoveryToken(String(result.recoveryToken || ""));
+      setRecoveryPassword("");
+      setSuccess("Kurtarma talebi oluşturuldu. Yetkili kurum yöneticisinin onayı olmadan yeni cihaz bağlanmaz.");
+    } catch (nextError) {
+      setError(humanizeError(nextError, "Kurtarma talebi oluşturulamadı."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelRecovery() {
+    if (!recoveryRequest?.id) return;
+    setError("");
+    setSuccess("");
+    setBusy(true);
+    try {
+      await cancelPasskeyRecoveryRequest({ id: recoveryRequest.id, currentPassword: recoveryPassword, token });
+      setRecoveryRequest((current) => ({ ...current, status: "CANCELED", canceledAt: new Date().toISOString() }));
+      setRecoveryToken("");
+      setSuccess("Kurtarma talebi iptal edildi. Bu talep artık yeni cihaz bağlayamaz.");
+    } catch (nextError) {
+      setError(humanizeError(nextError, "Kurtarma talebi iptal edilemedi."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approveRecovery(e) {
+    e?.preventDefault?.();
+    setError("");
+    setSuccess("");
+    const request = recoveryRequests.find((item) => String(item.id) === String(approvalRequestId));
+    if (!request || !approvalToken) {
+      setError("Bir kurtarma talebi ve tek kullanımlık onay kodu seçin.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await issuePasskeyRecoveryApproval({
+        token,
+        targetUserId: request.targetUserId,
+        recoveryRequestId: request.id,
+        recoveryToken: approvalToken,
+      });
+      setApprovalRequestId("");
+      setApprovalToken("");
+      setSuccess("Kurtarma onayı verildi. Onay kısa süre içinde yalnız ilgili hesapta kullanılabilir.");
+      await loadDevices();
+    } catch (nextError) {
+      setError(humanizeError(nextError, "Kurtarma onayı verilemedi."));
     } finally {
       setBusy(false);
     }
@@ -341,8 +445,54 @@ export default function TrustedDevicesPanel() {
 
       <section className="card" style={{ marginTop: 12 }} data-testid="trusted-device-recovery">
         <div className="title" style={{ fontSize: 18 }}>Cihazınızı kaybettiyseniz</div>
-        <div className="muted" style={{ marginTop: 6, lineHeight: 1.5 }}>Güvenilirliği yalnızca cihaz kimliğiyle geri vermiyoruz. Mevcut güvenlik doğrulamanızı kullanın veya kurumunuzun yetkili yöneticisiyle hesap kurtarma yolunu başlatın. Desteklenmeyen bir işlem yapılmış gibi gösterilmez.</div>
+        <div className="muted" style={{ marginTop: 6, lineHeight: 1.5 }}>Güvenilirliği yalnızca cihaz kimliğiyle geri vermiyoruz. Mevcut güvenlik doğrulamanız ve yetkili kurum onayı olmadan yeni cihaz bağlanmaz.</div>
+        {recoveryRequest?.status ? (
+          <div className="panelMeta" style={{ marginTop: 12 }} data-status="INFO">
+            {recoveryRequest.status === "PENDING" ? "Kurtarma talebiniz yetkili kurum yöneticisinin onayını bekliyor."
+              : recoveryRequest.status === "APPROVED" ? "Kurtarma talebiniz onaylandı. Bu oturumda yeni cihaz bağlama adımını tamamlayın."
+                : recoveryRequest.status === "CONSUMED" ? "Kurtarma talebi kullanıldı. Yeni cihazınızla devam edebilirsiniz."
+                  : "Bu kurtarma talebi artık kullanılamaz."}
+            {recoveryToken ? (
+              <div style={{ marginTop: 8 }}>
+                <div className="muted">Tek kullanımlık onay kodunu yalnız yetkili kurum yöneticinize güvenli kanaldan iletin:</div>
+                <code data-testid="trusted-device-recovery-token" style={{ display: "block", marginTop: 6, wordBreak: "break-all" }}>{recoveryToken}</code>
+              </div>
+            ) : null}
+            {(recoveryRequest.status === "PENDING" || recoveryRequest.status === "APPROVED") ? (
+              <button type="button" className="btn sm" style={{ marginTop: 10 }} onClick={cancelRecovery} disabled={busy}>Kurtarma talebini iptal et</button>
+            ) : null}
+          </div>
+        ) : (
+          <form onSubmit={requestRecovery} style={{ display: "grid", gap: 10, marginTop: 12 }}>
+            <label className="muted">Mevcut şifreniz
+              <input data-testid="trusted-device-recovery-password" type="password" value={recoveryPassword} onChange={(e) => setRecoveryPassword(e.target.value)} autoComplete="current-password" disabled={busy || !providerReady} />
+            </label>
+            <div className="panelMeta">Talep oluşturmak erişim vermez. Yetkili yönetici onayı, süre sınırı ve yeni cihaz doğrulaması birlikte gerekir.</div>
+            <button type="submit" className="btn primary" data-testid="trusted-device-recovery-request" disabled={busy || loading || !providerReady}>Güvenli kurtarma talebi oluştur</button>
+          </form>
+        )}
       </section>
+
+      {adminRecovery ? (
+        <section className="card" style={{ marginTop: 12 }} data-testid="trusted-device-recovery-approval">
+          <div className="title" style={{ fontSize: 18 }}>Bekleyen kurtarma talepleri</div>
+          <div className="muted" style={{ marginTop: 6 }}>Yalnız yetkili kurum kapsamındaki talepleri görürsünüz. Onay vermek için mevcut yönetici ek doğrulamanız da gerekir.</div>
+          {recoveryRequests.length ? (
+            <form onSubmit={approveRecovery} style={{ display: "grid", gap: 10, marginTop: 12 }}>
+              <label className="muted">Kurtarma talebi
+                <select value={approvalRequestId} onChange={(e) => setApprovalRequestId(e.target.value)} disabled={busy}>
+                  <option value="">Talep seçin</option>
+                  {recoveryRequests.map((item) => <option key={item.id} value={item.id}>{item.targetUser?.fullName || item.targetUser?.email || "Kullanıcı"} — {item.targetUser?.role || "hesap"}</option>)}
+                </select>
+              </label>
+              <label className="muted">Tek kullanımlık onay kodu
+                <input type="password" value={approvalToken} onChange={(e) => setApprovalToken(e.target.value)} autoComplete="off" disabled={busy} />
+              </label>
+              <button type="submit" className="btn primary" disabled={busy || !approvalRequestId || !approvalToken}>Kurtarmayı onayla</button>
+            </form>
+          ) : <div className="panelMeta" style={{ marginTop: 12 }}>Bekleyen kurtarma talebi yok.</div>}
+        </section>
+      ) : null}
     </div>
   );
 }

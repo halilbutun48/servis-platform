@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -13,6 +14,14 @@ import { randomUUID } from "node:crypto";
 export const PASSKEY_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
 export const PASSKEY_CHALLENGE_KINDS = Object.freeze({ REGISTRATION: "REGISTRATION", STEP_UP: "STEP_UP" });
 export const PASSKEY_ENROLLMENT_ACTIONS = Object.freeze({ INITIAL_ENROLLMENT: "INITIAL_ENROLLMENT", RECOVERY: "RECOVERY" });
+export const PASSKEY_RECOVERY_STATUSES = Object.freeze({
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  CONSUMED: "CONSUMED",
+  REVOKED: "REVOKED",
+  CANCELED: "CANCELED",
+  EXPIRED: "EXPIRED",
+});
 export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
   ROOM_DRIVER_CREATE: "ROOM_DRIVER_CREATE",
   VEHICLE_DRIVER_BIND: "VEHICLE_DRIVER_BIND",
@@ -27,6 +36,27 @@ function passkeyError(status, code, message) {
 
 function sha256Hex(value) {
   return crypto.createHash("sha256").update(String(value), "utf8").digest("hex");
+}
+
+function sameSecretHash(rawValue, expectedHash) {
+  const actual = Buffer.from(sha256Hex(rawValue), "utf8");
+  const expected = Buffer.from(String(expectedHash || ""), "utf8");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
+function recoveryToken() {
+  return crypto.randomBytes(32).toString("base64url");
+}
+
+function recoveryIdempotencyKey(value) {
+  const normalized = String(value || "").trim();
+  if (!normalized) {
+    throw passkeyError(400, "PASSKEY_RECOVERY_IDEMPOTENCY_REQUIRED", "Kurtarma talebi için tek kullanımlı işlem kimliği gerekli.");
+  }
+  if (!/^[A-Za-z0-9._:-]{8,128}$/.test(normalized)) {
+    throw passkeyError(400, "PASSKEY_RECOVERY_IDEMPOTENCY_INVALID", "Kurtarma talebi kimliği geçersiz.");
+  }
+  return normalized;
 }
 
 function asBase64Url(value) {
@@ -212,7 +242,153 @@ async function findEnrollmentApproval({ req, approvalId, action, db = prisma }) 
   return approval;
 }
 
-export async function issueEnrollmentApproval({ req, targetUserId, action, expiresInSec = 600, db = prisma }) {
+function recoveryRequestScopeMatches(req, recovery) {
+  if (String(req.user?.role || "").toUpperCase() === "SUPER_ADMIN") return true;
+  return sameScope(req.user, recovery);
+}
+
+async function requireRecoveryPassword(req, currentPassword) {
+  const password = String(currentPassword || "");
+  if (!password) throw passkeyError(400, "CURRENT_PASSWORD_REQUIRED", "Kurtarma talebi için mevcut şifre gerekli.");
+  if (!(await bcrypt.compare(password, req.user.passwordHash))) {
+    throw passkeyError(401, "CURRENT_PASSWORD_INVALID", "Mevcut şifre doğrulanamadı.");
+  }
+}
+
+export async function createRecoveryRequest({ req, currentPassword, idempotencyKey, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  await requireRecoveryPassword(req, currentPassword);
+
+  const normalizedIdempotencyKey = recoveryIdempotencyKey(idempotencyKey);
+  const rawToken = recoveryToken();
+  const tokenHash = sha256Hex(rawToken);
+  const scope = tenantScope(req.user);
+  const now = new Date();
+  const windowSec = Math.min(Math.max(Number(ENV.PASSKEY_RECOVERY_WINDOW_SEC) || 3600, 60), 86_400);
+  const maxRequests = Math.min(Math.max(Number(ENV.PASSKEY_RECOVERY_MAX_REQUESTS) || 3, 1), 10);
+  const expiresAt = new Date(now.getTime() + Math.min(windowSec, 900) * 1000);
+
+  const create = async (tx) => {
+    const recentCount = await tx.passkeyRecoveryRequest.count({
+      where: {
+        targetUserId: req.user.id,
+        createdAt: { gte: new Date(now.getTime() - windowSec * 1000) },
+        status: { in: [PASSKEY_RECOVERY_STATUSES.PENDING, PASSKEY_RECOVERY_STATUSES.APPROVED] },
+      },
+    });
+    if (recentCount >= maxRequests) {
+      throw passkeyError(429, "PASSKEY_RECOVERY_RATE_LIMITED", "Çok sayıda kurtarma talebi oluşturuldu. Lütfen daha sonra tekrar deneyin.");
+    }
+
+    const created = await tx.passkeyRecoveryRequest.create({
+      data: {
+        targetUserId: req.user.id,
+        roomId: scope.roomId,
+        companyId: scope.companyId,
+        status: PASSKEY_RECOVERY_STATUSES.PENDING,
+        tokenHash,
+        idempotencyKey: normalizedIdempotencyKey,
+        expiresAt,
+      },
+      select: { id: true, status: true, expiresAt: true, createdAt: true },
+    });
+    await recordPasskeyAudit({
+      req,
+      action: "AUTH_PASSKEY_RECOVERY_REQUESTED",
+      meta: { recoveryRequestId: created.id, expiresAt: created.expiresAt },
+      db: tx,
+    });
+    return created;
+  };
+
+  try {
+    const created = typeof db.$transaction === "function"
+      ? await db.$transaction(create, { isolationLevel: "Serializable" })
+      : await create(db);
+    return { ok: true, recoveryRequestId: created.id, recoveryToken: rawToken, status: created.status, expiresAt: created.expiresAt, createdAt: created.createdAt };
+  } catch (error) {
+    if (error?.code === "P2002") throw passkeyError(409, "PASSKEY_RECOVERY_IDEMPOTENCY_REPLAY", "Bu kurtarma talebi daha önce oluşturuldu.");
+    if (error?.code === "P2034") throw passkeyError(409, "PASSKEY_RECOVERY_CONCURRENT_REQUEST", "Eşzamanlı kurtarma talebi oluştu; lütfen mevcut talebi kullanın.");
+    throw error;
+  }
+}
+
+export async function getRecoveryRequest({ req, recoveryRequestId, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const id = Number(recoveryRequestId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_RECOVERY_REQUEST_REQUIRED", "Kurtarma talebi bulunamadı.");
+  const row = await db.passkeyRecoveryRequest.findFirst({
+    where: { id, targetUserId: req.user.id },
+    select: { id: true, status: true, expiresAt: true, approvedAt: true, consumedAt: true, canceledAt: true, createdAt: true },
+  });
+  if (!row || !recoveryRequestScopeMatches(req, { roomId: req.user.roomId, companyId: req.user.companyId })) {
+    throw passkeyError(404, "PASSKEY_RECOVERY_REQUEST_NOT_FOUND", "Kurtarma talebi bulunamadı.");
+  }
+  return { ok: true, request: row };
+}
+
+export async function listRecoveryRequests({ req, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const role = String(req.user?.role || "").toUpperCase();
+  if (!new Set(["ROOM", "SUPER_ADMIN"]).has(role)) {
+    throw passkeyError(403, "PASSKEY_RECOVERY_ADMIN_REQUIRED", "Kurtarma taleplerini yalnızca yetkili yöneticiler görebilir.");
+  }
+  const scope = tenantScope(req.user);
+  if (role === "ROOM" && !Number.isInteger(scope.roomId)) {
+    throw passkeyError(403, "PASSKEY_RECOVERY_SCOPE_DENIED", "Kurum kapsamı doğrulanamadı.");
+  }
+  const where = {
+    status: { in: [PASSKEY_RECOVERY_STATUSES.PENDING, PASSKEY_RECOVERY_STATUSES.APPROVED] },
+    expiresAt: { gt: new Date() },
+    ...(role === "ROOM" ? { roomId: scope.roomId } : {}),
+  };
+  const requests = await db.passkeyRecoveryRequest.findMany({
+    where,
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      targetUserId: true,
+      status: true,
+      expiresAt: true,
+      approvedAt: true,
+      createdAt: true,
+      targetUser: { select: { fullName: true, email: true, role: true } },
+    },
+  });
+  return { ok: true, requests };
+}
+
+export async function cancelRecoveryRequest({ req, recoveryRequestId, currentPassword, db = prisma }) {
+  assertPasskeyEnabled();
+  assertPasskeyRole(req.user);
+  const id = Number(recoveryRequestId);
+  if (!Number.isInteger(id) || id <= 0) throw passkeyError(400, "PASSKEY_RECOVERY_REQUEST_REQUIRED", "Kurtarma talebi bulunamadı.");
+
+  const row = await db.passkeyRecoveryRequest.findUnique({ where: { id } });
+  if (!row) throw passkeyError(404, "PASSKEY_RECOVERY_REQUEST_NOT_FOUND", "Kurtarma talebi bulunamadı.");
+  const isTarget = row.targetUserId === Number(req.user.id) && recoveryRequestScopeMatches(req, row);
+  const isAdmin = new Set(["ROOM", "SUPER_ADMIN"]).has(String(req.user.role || "").toUpperCase()) && recoveryRequestScopeMatches(req, row);
+  if (!isTarget && !isAdmin) throw passkeyError(403, "PASSKEY_RECOVERY_SCOPE_DENIED", "Bu kurtarma talebini yönetme yetkiniz yok.");
+  if (isTarget) await requireRecoveryPassword(req, currentPassword);
+  if (isAdmin && !isTarget) requireExistingStepUp(req, PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE);
+
+  const canceled = await db.$transaction(async (tx) => {
+    const updated = await tx.passkeyRecoveryRequest.updateMany({
+      where: { id, status: { in: [PASSKEY_RECOVERY_STATUSES.PENDING, PASSKEY_RECOVERY_STATUSES.APPROVED] }, consumedAt: null, revokedAt: null },
+      data: { status: PASSKEY_RECOVERY_STATUSES.CANCELED, canceledAt: new Date() },
+    });
+    if (updated.count !== 1) throw passkeyError(409, "PASSKEY_RECOVERY_REQUEST_NOT_ACTIVE", "Kurtarma talebi artık etkin değil.");
+    await tx.passkeyEnrollmentApproval.updateMany({ where: { recoveryRequestId: id, consumedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+    await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_RECOVERY_CANCELED", meta: { recoveryRequestId: id }, db: tx });
+    return updated;
+  });
+  return { ok: true, canceled: canceled.count === 1 };
+}
+
+export async function issueEnrollmentApproval({ req, targetUserId, action, expiresInSec = 600, recoveryRequestId = null, recoveryToken: rawRecoveryToken = null, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
   requireExistingStepUp(req, PASSKEY_OPERATION_ACTIONS.ENROLLMENT_APPROVAL_ISSUE);
@@ -244,23 +420,59 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
   }
 
   const boundedExpiry = Math.min(Math.max(Number(expiresInSec) || 600, 60), 900);
-  const created = await db.passkeyEnrollmentApproval.create({
-    data: {
-      targetUserId: target.id,
-      issuerUserId: req.user.id,
-      action: normalizedAction,
-      roomId: target.roomId,
-      companyId: target.companyId,
-      expiresAt: new Date(Date.now() + boundedExpiry * 1000),
-    },
-    select: { id: true, action: true, expiresAt: true, createdAt: true },
-  });
-  await recordPasskeyAudit({
-    req,
-    action: "AUTH_PASSKEY_ENROLLMENT_APPROVAL_ISSUED",
-    meta: { targetUserId: target.id, targetRole: target.role, approvalAction: normalizedAction, expiresAt: created.expiresAt },
-    db,
-  });
+  const createApproval = async (tx) => {
+    let recovery = null;
+    if (normalizedAction === PASSKEY_ENROLLMENT_ACTIONS.RECOVERY) {
+      const requestId = Number(recoveryRequestId);
+      if (!Number.isInteger(requestId) || requestId <= 0 || !String(rawRecoveryToken || "")) {
+        throw passkeyError(400, "PASSKEY_RECOVERY_PROOF_REQUIRED", "Kurtarma onayı için geçerli talep doğrulaması gerekli.");
+      }
+      recovery = await tx.passkeyRecoveryRequest.findFirst({
+        where: {
+          id: requestId,
+          targetUserId: target.id,
+          status: PASSKEY_RECOVERY_STATUSES.PENDING,
+          consumedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (!recovery || recovery.roomId !== target.roomId || recovery.companyId !== target.companyId || !sameSecretHash(rawRecoveryToken, recovery.tokenHash)) {
+        throw passkeyError(403, "PASSKEY_RECOVERY_PROOF_INVALID", "Kurtarma talebi doğrulanamadı veya süresi doldu.");
+      }
+    }
+
+    const created = await tx.passkeyEnrollmentApproval.create({
+      data: {
+        targetUserId: target.id,
+        issuerUserId: req.user.id,
+        action: normalizedAction,
+        roomId: target.roomId,
+        companyId: target.companyId,
+        recoveryRequestId: recovery?.id || null,
+        expiresAt: new Date(Date.now() + boundedExpiry * 1000),
+      },
+      select: { id: true, action: true, expiresAt: true, createdAt: true },
+    });
+
+    if (recovery) {
+      const approved = await tx.passkeyRecoveryRequest.updateMany({
+        where: { id: recovery.id, status: PASSKEY_RECOVERY_STATUSES.PENDING, consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+        data: { status: PASSKEY_RECOVERY_STATUSES.APPROVED, approvedByUserId: req.user.id, approvedAt: new Date() },
+      });
+      if (approved.count !== 1) throw passkeyError(409, "PASSKEY_RECOVERY_APPROVAL_REPLAY", "Bu kurtarma talebi daha önce onaylanmış veya iptal edilmiş.");
+    }
+
+    await recordPasskeyAudit({
+      req,
+      action: "AUTH_PASSKEY_ENROLLMENT_APPROVAL_ISSUED",
+      meta: { targetUserId: target.id, targetRole: target.role, approvalAction: normalizedAction, recoveryRequestId: recovery?.id || null, expiresAt: created.expiresAt },
+      db: tx,
+    });
+    return created;
+  };
+
+  const created = typeof db.$transaction === "function" ? await db.$transaction(createApproval) : await createApproval(db);
   return { ok: true, approvalId: created.id, action: created.action, expiresAt: created.expiresAt, createdAt: created.createdAt };
 }
 
@@ -456,6 +668,33 @@ export async function verifyRegistration({ req, response, challengeId, label = n
         data: { consumedAt: new Date() },
       });
       if (consumed.count !== 1) throw passkeyError(409, "PASSKEY_ENROLLMENT_APPROVAL_REPLAY", "Bu kurum onayı daha önce kullanılmış veya süresi dolmuş.");
+
+      if (approval.action === PASSKEY_ENROLLMENT_ACTIONS.RECOVERY) {
+        const recoveryConsumed = await tx.passkeyRecoveryRequest.updateMany({
+          where: {
+            id: approval.recoveryRequestId || 0,
+            targetUserId: req.user.id,
+            status: PASSKEY_RECOVERY_STATUSES.APPROVED,
+            consumedAt: null,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          data: { status: PASSKEY_RECOVERY_STATUSES.CONSUMED, consumedAt: new Date() },
+        });
+        if (recoveryConsumed.count !== 1) throw passkeyError(409, "PASSKEY_RECOVERY_REPLAY", "Bu kurtarma talebi daha önce kullanılmış veya süresi dolmuş.");
+
+        await tx.refreshSession.updateMany({
+          where: { userId: req.user.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await tx.user.update({ where: { id: req.user.id }, data: { sessionVersion: { increment: 1 } } });
+        await recordPasskeyAudit({
+          req,
+          action: "AUTH_PASSKEY_RECOVERY_COMPLETED",
+          meta: { recoveryRequestId: approval.recoveryRequestId, credentialRecordId: created.id },
+          db: tx,
+        });
+      }
     }
 
     await recordPasskeyAudit({

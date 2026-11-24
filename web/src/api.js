@@ -209,6 +209,38 @@ export async function listPasskeyEnrollmentApprovals(token) {
   return api("/api/auth/passkeys/enrollment-approvals", { method: "GET", token });
 }
 
+export async function createPasskeyRecoveryRequest({ currentPassword, idempotencyKey, token } = {}) {
+  return api("/api/auth/passkeys/recovery-requests", {
+    method: "POST",
+    token,
+    body: { currentPassword, idempotencyKey },
+  });
+}
+
+export async function listPasskeyRecoveryRequests(token) {
+  return api("/api/auth/passkeys/recovery-requests", { method: "GET", token });
+}
+
+export async function getPasskeyRecoveryRequest({ id, token } = {}) {
+  return api(`/api/auth/passkeys/recovery-requests/${encodeURIComponent(String(id || ""))}`, { method: "GET", token });
+}
+
+export async function cancelPasskeyRecoveryRequest({ id, currentPassword, token } = {}) {
+  return api(`/api/auth/passkeys/recovery-requests/${encodeURIComponent(String(id || ""))}/cancel`, {
+    method: "POST",
+    token,
+    body: { currentPassword },
+  });
+}
+
+export async function issuePasskeyRecoveryApproval({ targetUserId, recoveryRequestId, recoveryToken, token } = {}) {
+  return api("/api/auth/passkeys/enrollment-approvals", {
+    method: "POST",
+    token,
+    body: { targetUserId, action: "RECOVERY", recoveryRequestId, recoveryToken },
+  });
+}
+
 export async function revokePasskeyDevice({ id, currentPassword, token, passkeyStepUpToken } = {}) {
   return api(`/api/auth/security/devices/${encodeURIComponent(String(id || ""))}/revoke`, {
     method: "POST",

@@ -42,6 +42,10 @@ export const ENV = {
   WEBAUTHN_ORIGINS: process.env.WEBAUTHN_ORIGINS ?? (IS_PRODUCTION ? "" : "http://localhost:3000,http://localhost:5173"),
   WEBAUTHN_CHALLENGE_TTL_SEC: Number(process.env.WEBAUTHN_CHALLENGE_TTL_SEC ?? 120),
   WEBAUTHN_STEP_UP_TTL_SEC: Number(process.env.WEBAUTHN_STEP_UP_TTL_SEC ?? 300),
+  // CONT-65: recovery requests are durable and administrator-approved; these
+  // bounds only rate-limit pending requests and never grant critical access.
+  PASSKEY_RECOVERY_WINDOW_SEC: Number(process.env.PASSKEY_RECOVERY_WINDOW_SEC ?? 3600),
+  PASSKEY_RECOVERY_MAX_REQUESTS: Number(process.env.PASSKEY_RECOVERY_MAX_REQUESTS ?? 3),
   // CONT-32 P3A: opt-in alternate proof for bounded critical writes.
   // TOTP remains the default and is never disabled by this flag.
   PASSKEY_STEP_UP_ENABLED: (process.env.PASSKEY_STEP_UP_ENABLED ?? "0") === "1",

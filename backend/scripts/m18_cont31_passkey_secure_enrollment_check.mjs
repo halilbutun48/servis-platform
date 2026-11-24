@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 
 process.env.NODE_ENV = "test";
 process.env.WEBAUTHN_ENABLED = "1";
@@ -10,6 +11,8 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || "cont31-only-test-secret";
 
 const {
   PASSKEY_ENROLLMENT_ACTIONS,
+  cancelRecoveryRequest,
+  createRecoveryRequest,
   createRegistrationOptions,
   issueEnrollmentApproval,
   listEnrollmentApprovals,
@@ -25,6 +28,8 @@ function matches(value, where) {
   return Object.entries(where || {}).every(([key, expected]) => {
     const actual = value[key];
     if (expected === null) return actual === null || actual === undefined;
+    if (expected && typeof expected === "object" && Object.hasOwn(expected, "in")) return expected.in.includes(actual);
+    if (expected && typeof expected === "object" && Object.hasOwn(expected, "gte")) return actual >= expected.gte;
     if (expected && typeof expected === "object" && Object.hasOwn(expected, "gt")) return actual > expected.gt;
     return actual === expected;
   });
@@ -38,15 +43,24 @@ function pick(row, select) {
 class MemoryDb {
   nextChallengeId = 1;
   nextApprovalId = 1;
+  nextRecoveryId = 1;
   nextProofId = 1;
   challenges = [];
   credentials = [];
   approvals = [];
+  recoveries = [];
+  refreshSessions = [];
   proofs = [];
   audits = [];
 
   user = {
     findUnique: async ({ where: { id }, select }) => pick([room, target, otherTenant].find((item) => item.id === id) || null, select),
+    update: async ({ where: { id }, data }) => {
+      const user = [room, target, otherTenant].find((item) => item.id === id);
+      if (!user) throw new Error("user missing");
+      if (data.sessionVersion?.increment) user.sessionVersion += data.sessionVersion.increment;
+      return user;
+    },
   };
 
   webAuthnCredential = {
@@ -94,13 +108,45 @@ class MemoryDb {
     },
   };
 
+  passkeyRecoveryRequest = {
+    count: async ({ where }) => this.recoveries.filter((row) => matches(row, where)).length,
+    create: async ({ data, select }) => {
+      if (this.recoveries.some((row) => row.idempotencyKey === data.idempotencyKey)) {
+        const error = new Error("duplicate idempotency key");
+        error.code = "P2002";
+        throw error;
+      }
+      const row = { id: this.nextRecoveryId++, createdAt: new Date(), approvedAt: null, consumedAt: null, revokedAt: null, canceledAt: null, ...data };
+      this.recoveries.push(row);
+      return pick(row, select);
+    },
+    findFirst: async ({ where }) => this.recoveries.find((row) => matches(row, where)) || null,
+    findUnique: async ({ where: { id } }) => this.recoveries.find((row) => row.id === id) || null,
+    updateMany: async ({ where, data }) => {
+      const row = this.recoveries.find((candidate) => matches(candidate, where));
+      if (!row) return { count: 0 };
+      Object.assign(row, data);
+      return { count: 1 };
+    },
+  };
+
+  refreshSession = {
+    updateMany: async ({ where, data }) => {
+      let count = 0;
+      for (const row of this.refreshSessions) {
+        if (matches(row, where)) { Object.assign(row, data); count += 1; }
+      }
+      return { count };
+    },
+  };
+
   auditLog = { create: async ({ data }) => { this.audits.push(data); return data; } };
   $transaction = async (callback) => callback(this);
 }
 
 function requestFor(user, auth = {}) {
   return {
-    user: { ...user, passwordHash: "unused" },
+    user: { ...user, passwordHash: bcrypt.hashSync("correct-password", 4) },
     auth: { userId: user.id, role: user.role, sv: user.sessionVersion, jti: `cont31-${user.id}`, ...auth },
     body: {},
     headers: { "user-agent": "CONT-31-contract" },
@@ -146,18 +192,19 @@ test("room approval is step-up and tenant scoped, and creates a short-lived appr
   assert.equal(listed.length, 1);
 });
 
-test("room approval accepts only the server-marked Passkey step-up proof", async () => {
+test("recovery approval requires a durable, token-bound recovery request", async () => {
   const db = new MemoryDb();
   const issuerReq = requestFor(room);
   issuerReq.passkeyStepUpAction = "ENROLLMENT_APPROVAL_ISSUE";
-  const created = await issueEnrollmentApproval({
-    req: issuerReq,
-    targetUserId: target.id,
-    action: PASSKEY_ENROLLMENT_ACTIONS.RECOVERY,
-    db,
-  });
-  assert.equal(created.ok, true);
-  assert.equal(created.action, "RECOVERY");
+  await assert.rejects(
+    issueEnrollmentApproval({
+      req: issuerReq,
+      targetUserId: target.id,
+      action: PASSKEY_ENROLLMENT_ACTIONS.RECOVERY,
+      db,
+    }),
+    (error) => error?.code === "PASSKEY_RECOVERY_PROOF_REQUIRED" && error?.status === 400,
+  );
 });
 
 test("an existing device requires a matching current-session Passkey proof", async () => {
@@ -215,4 +262,52 @@ test("driver and self-bootstrap remain fail-closed in the P1 trusted-device scop
   );
 });
 
-console.log(JSON.stringify({ suite: "CONT-31-PASSKEY-SECURE-ENROLLMENT", status: "PASS", tests: 5 }, null, 2));
+test("recovery request is durable, token-bound, tenant-scoped, rate-limited and cancelable", async () => {
+  const db = new MemoryDb();
+  const targetReq = requestFor(target);
+  const requested = await createRecoveryRequest({
+    req: targetReq,
+    currentPassword: "correct-password",
+    idempotencyKey: "cont65-recovery-01",
+    db,
+  });
+  assert.equal(requested.ok, true);
+  assert.notEqual(requested.recoveryToken, db.recoveries[0].tokenHash);
+  assert.equal(db.recoveries[0].status, "PENDING");
+
+  await assert.rejects(
+    createRecoveryRequest({ req: targetReq, currentPassword: "correct-password", idempotencyKey: "cont65-recovery-01", db }),
+    (error) => error?.code === "PASSKEY_RECOVERY_IDEMPOTENCY_REPLAY" && error?.status === 409,
+  );
+
+  const issuerReq = requestFor(room, { stepUpUntil: Date.now() + 60_000 });
+  const approval = await issueEnrollmentApproval({
+    req: issuerReq,
+    targetUserId: target.id,
+    action: PASSKEY_ENROLLMENT_ACTIONS.RECOVERY,
+    recoveryRequestId: requested.recoveryRequestId,
+    recoveryToken: requested.recoveryToken,
+    db,
+  });
+  assert.equal(approval.action, "RECOVERY");
+  assert.equal(db.recoveries[0].status, "APPROVED");
+  assert.equal(db.approvals[0].recoveryRequestId, requested.recoveryRequestId);
+
+  const second = await createRecoveryRequest({ req: targetReq, currentPassword: "correct-password", idempotencyKey: "cont65-recovery-02", db });
+  await cancelRecoveryRequest({ req: targetReq, recoveryRequestId: second.recoveryRequestId, currentPassword: "correct-password", db });
+  assert.equal(db.recoveries[1].status, "CANCELED");
+
+  await assert.rejects(
+    issueEnrollmentApproval({
+      req: issuerReq,
+      targetUserId: target.id,
+      action: PASSKEY_ENROLLMENT_ACTIONS.RECOVERY,
+      recoveryRequestId: second.recoveryRequestId,
+      recoveryToken: second.recoveryToken,
+      db,
+    }),
+    (error) => error?.code === "PASSKEY_RECOVERY_PROOF_INVALID" && error?.status === 403,
+  );
+});
+
+console.log(JSON.stringify({ suite: "CONT-31-PASSKEY-SECURE-ENROLLMENT", status: "PASS", tests: 6 }, null, 2));
