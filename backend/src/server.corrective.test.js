@@ -23,3 +23,13 @@ test("frontend preserves the connector's normalized external scheme", () => {
   assert.doesNotMatch(nginxSource, /proxy_set_header X-Forwarded-Proto \$scheme;/);
   assert.doesNotMatch(nginxSource, /map \$http_x_forwarded_proto/);
 });
+
+test("frontend liveness probe is internal-only and does not bypass HTTPS", () => {
+  assert.match(nginxSource, /location = \/_internal\/healthz/);
+  assert.match(nginxSource, /allow 127\.0\.0\.1;/);
+  assert.match(nginxSource, /deny all;/);
+  assert.match(nginxSource, /return 200 "ok\\n";/);
+  const dockerfile = fs.readFileSync(new URL("../../web/Dockerfile", import.meta.url), "utf8");
+  assert.match(dockerfile, /127\.0\.0\.1\/_internal\/healthz/);
+  assert.doesNotMatch(dockerfile, /127\.0\.0\.1\/health/);
+});
