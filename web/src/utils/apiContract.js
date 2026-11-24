@@ -47,11 +47,14 @@ export function makeHttpError(status, payloadOrText) {
       firstValidationMessage(payloadOrText.error) ||
       ""
     : String(payloadOrText || "");
-  const visibleMessage = normalizeVisibleApiErrorMessage(baseMessage, `HTTP ${status}`);
+  const errorCode = normalizeVisibleApiErrorCode(normalizedError?.code || payloadOrText?.code || undefined);
+  const visibleMessage = errorCode === "TOTP_SETUP_REQUIRED"
+    ? "Bu işlem için ek güvenlik doğrulamasını tamamlamanız gerekiyor."
+    : normalizeVisibleApiErrorMessage(baseMessage, `HTTP ${status}`);
 
   const err = new Error(visibleMessage || `HTTP ${status}`);
   err.status = status;
-  err.code = normalizeVisibleApiErrorCode(normalizedError?.code || payloadOrText?.code || undefined) || undefined;
+  err.code = errorCode || undefined;
   if (isObj) err.payload = payloadOrText;
   else err.text = visibleMessage;
   return err;
@@ -61,7 +64,11 @@ export function getApiErrorInfo(error, fallbackMessage = "İşlem başarısız")
   const payload = error?.payload && typeof error.payload === "object" ? error.payload : null;
   const normalized = payload?.error && typeof payload.error === "object" ? payload.error : null;
   const details = normalized?.details || payload?.details || null;
+  const code = normalizeVisibleApiErrorCode(normalized?.code || payload?.code || error?.code || "");
   const message =
+    code === "TOTP_SETUP_REQUIRED"
+      ? "Bu işlem için ek güvenlik doğrulamasını tamamlamanız gerekiyor."
+      :
     normalized?.message ||
     payload?.message ||
     (typeof payload?.error === "string" ? payload.error : "") ||
@@ -72,7 +79,7 @@ export function getApiErrorInfo(error, fallbackMessage = "İşlem başarısız")
 
   return {
     status: Number(error?.status || payload?.status || 0) || 0,
-    code: normalizeVisibleApiErrorCode(normalized?.code || payload?.code || error?.code || ""),
+    code,
     message: String(visibleMessage || fallbackMessage),
     details,
     payload,
