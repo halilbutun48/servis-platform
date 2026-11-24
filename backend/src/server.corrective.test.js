@@ -17,7 +17,9 @@ test("HTTPS forwarding fails closed outside the configured proxy CIDR", () => {
 });
 
 test("frontend preserves the connector's normalized external scheme", () => {
-  assert.match(nginxSource, /map \$http_x_forwarded_proto \$seferpakt_forwarded_proto/);
+  assert.match(nginxSource, /map \$http_cf_visitor \$seferpakt_forwarded_proto/);
+  assert.match(nginxSource, /'\{"scheme":"https"\}' https;/);
   assert.match(nginxSource, /proxy_set_header X-Forwarded-Proto \$seferpakt_forwarded_proto;/);
   assert.doesNotMatch(nginxSource, /proxy_set_header X-Forwarded-Proto \$scheme;/);
+  assert.doesNotMatch(nginxSource, /map \$http_x_forwarded_proto/);
 });
