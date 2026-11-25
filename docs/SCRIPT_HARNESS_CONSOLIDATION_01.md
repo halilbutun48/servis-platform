@@ -1,14 +1,14 @@
 # SCRIPT HARNESS CONSOLIDATION 01
 
-Tarih: 2026-11-22
+Tarih: 2026-11-25
 Repo: `servis-platform`
 
 ## 1) Kısa Özet
 
-- Toplam package script entry: `513`
-- Toplam executable tracked file: `2246`
-- Combined registry row: `2759`
-- Root/backend/web/mobile package dağılımı: root `314`, backend `1622`, web `304`, mobile `201`
+- Toplam package script entry: `516`
+- Toplam executable tracked file: `2253`
+- Combined registry row: `2769`
+- Root/backend/web/mobile package dağılımı: root `316`, backend `1638`, web `308`, mobile `201`
 - Tools executable dağılımı: tools `306`
 - Docs indexed: `69`
 - Public lead milestones: `PUBLIC-LANDING-01 -> PUBLIC-LANDING-PLATFORM-FIRST-01 -> PUBLIC-LANDING-01 FINAL PROMISE CHECK -> LEAD-CAPTURE-01 -> ONBOARDING-REVIEW-01 -> ONBOARDING-REVIEW-01 FINAL AUDIT -> INVITE-BASED-MEMBERSHIP-01 -> VERIFIED-SUPPLIER-01 -> UX-MARKETPLACE-PANELS-01 -> PRODUCT-FLOW-BUTTON-AUDIT-01 -> ...`
@@ -395,11 +395,11 @@ Repo: `servis-platform`
 - REMOVE_CANDIDATE: `0`
 - REMOVED: `3`
 - ARCHIVED: `31`
-- NEEDS_REVIEW: `1737`
+- NEEDS_REVIEW: `1759`
 - Duplicate/overlap groups: `8`
 - Product coverage rows: `23`
 - SKIP gerekçesi olan entry: `61`
-- Eski sistem term eşleşmesi: `561`
+- Eski sistem term eşleşmesi: `563`
 - Browser automation harness bulundu mu: `Hayır`
 - Remove candidate bulundu mu: `Hayır`
 
@@ -416,7 +416,7 @@ Repo: `servis-platform`
 | LEGACY_COMPAT | 21 |
 | MANUAL_RELEASE_TOOL | 14 |
 | MANUAL_SMOKE | 10 |
-| NEEDS_REVIEW | 1737 |
+| NEEDS_REVIEW | 1759 |
 | REQUIRES_AUTH_SESSION | 11 |
 | REQUIRES_DEVICE | 30 |
 | REQUIRES_ENV | 7 |
@@ -727,6 +727,8 @@ Repo: `servis-platform`
 | root:check:qlt04a | package.json | root | node backend/scripts/qlt_04a_quality_layout_polish_check.js | core | ACTIVE_CORE |  | ROOT-CHECK-QLT-04-A |  | Breaks canonical verification chain |  |
 | root:check:qlt04b | package.json | root | node backend/scripts/qlt_04b_compact_signal_list_check.js | core | ACTIVE_CORE |  | ROOT-CHECK-QLT-04-B |  | Breaks canonical verification chain |  |
 | root:check:product-extensions | package.json | root | node backend/scripts/run_product_extensions_check_chain.js | verify-core | ACTIVE_CORE |  | ROOT-CHECK-PRODUCT-EXTENSIONS |  | Breaks canonical verification chain |  |
+| root:check:docker-lifecycle | package.json | root | node --test backend/scripts/canonical_docker_lifecycle.continuation234.test.js | review | NEEDS_REVIEW |  | ROOT-CHECK-DOCKER-LIFECYCLE |  | Owner or chain unclear |  |
+| root:check:docker-lifecycle-producer | package.json | root | node --test backend/scripts/docker_lifecycle_producer_contract.test.mjs | review | NEEDS_REVIEW |  | ROOT-CHECK-DOCKER-LIFECYCLE-PRODUCER |  | Owner or chain unclear |  |
 | root:check:package-ownership-delta | package.json | root | node backend/scripts/package_ownership_delta_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-PACKAGE-OWNERSHIP-DELTA |  | Owner or chain unclear |  |
 | root:check:core-regression | package.json | root | node backend/scripts/run_guard_regression_chain.js --tier core | review | NEEDS_REVIEW |  | ROOT-CHECK-CORE-REGRESSION |  | Owner or chain unclear |  |
 | root:check:extended-regression | package.json | root | node backend/scripts/run_guard_regression_chain.js --tier extended | review | NEEDS_REVIEW |  | ROOT-CHECK-EXTENDED-REGRESSION |  | Owner or chain unclear |  |
@@ -768,6 +770,10 @@ Repo: `servis-platform`
 | backend:check:company-budget-part2a-browser | backend/package.json | backend | node scripts/company_budget_part2a_browser.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-COMPANY-BUDGET-PART-2-A-BROWSER |  | Owner or chain unclear |  |
 | backend:bootstrap | backend/package.json | backend | npm run prisma:generate && npm run prisma:migrate:deploy && npm run seed | review | NEEDS_REVIEW |  | BACKEND-BOOTSTRAP |  | Owner or chain unclear |  |
 | backend:lint | backend/package.json | backend | node scripts/run_backend_lint.js | backend-lint | ACTIVE_BACKEND_LINT |  | BACKEND-LINT |  | Breaks backend lint gate | backend lint wrapper |
+| backend:check:cont29-passkey-p1-contract | backend/package.json | backend | node scripts/m18_cont29_passkey_p1_contract_check.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-CONT-29-PASSKEY-P-1-CONTRACT |  | Owner or chain unclear |  |
+| backend:check:cont31-passkey-secure-enrollment | backend/package.json | backend | node scripts/m18_cont31_passkey_secure_enrollment_check.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-CONT-31-PASSKEY-SECURE-ENROLLMENT |  | Owner or chain unclear |  |
+| backend:check:cont32-passkey-step-up-p3a | backend/package.json | backend | node scripts/m18_cont32_passkey_step_up_p3a_check.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-CONT-32-PASSKEY-STEP-UP-P-3-A |  | Owner or chain unclear |  |
+| backend:check:cont65-passkey-recovery-postgres | backend/package.json | backend | node scripts/m18_cont65_passkey_recovery_postgres_acceptance.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-CONT-65-PASSKEY-RECOVERY-POSTGRES |  | Owner or chain unclear |  |
 | backend:check:semantic-intent-adversarial | backend/package.json | backend | node scripts/semantic_intent_adversarial_check.js | review | NEEDS_REVIEW |  | BACKEND-CHECK-SEMANTIC-INTENT-ADVERSARIAL |  | Owner or chain unclear |  |
 | backend:check:pre18-round7-query-plan-browser | backend/package.json | backend | node scripts/pre_18_round_7_query_plan_browser.mjs | review | NEEDS_REVIEW |  | BACKEND-CHECK-PRE-18-ROUND-7-QUERY-PLAN-BROWSER |  | Owner or chain unclear |  |
 | backend:check:pre18-round9-final-execution-browser | backend/package.json | backend | node scripts/pre_18_round_9_final_execution_browser.mjs | review | NEEDS_REVIEW |  | FINAL |  | Owner or chain unclear |  |
@@ -899,7 +905,7 @@ Repo: `servis-platform`
 | bug_route_impact_preview_button_01_check.js | backend/scripts/bug_route_impact_preview_button_01_check.js | backend | root:check:bugrouteimpactpreviewbutton01 | review | NEEDS_REVIEW |  | BUG-ROUTE-IMPACT-PREVIEW-BUTTON-01-CHECK |  | Owner or chain unclear |  |
 | cache_coalescing_and_backoff_01_check.js | backend/scripts/cache_coalescing_and_backoff_01_check.js | backend | root:check:cachecoalescingandbackoff01 | review | NEEDS_REVIEW |  | CACHE-COALESCING-AND-BACKOFF-01-CHECK |  | Owner or chain unclear |  |
 | canonical_conversation_core_01_check.js | backend/scripts/canonical_conversation_core_01_check.js | backend | root:check:canonicalconversationcore01 | review | NEEDS_REVIEW |  | CANONICAL-CONVERSATION-CORE-01-CHECK |  | Owner or chain unclear |  |
-| canonical_docker_lifecycle.continuation234.test.js | backend/scripts/canonical_docker_lifecycle.continuation234.test.js | backend |  | review | NEEDS_REVIEW |  | CANONICAL-DOCKER-LIFECYCLE-CONTINUATION-234-TEST |  | Owner or chain unclear |  |
+| canonical_docker_lifecycle.continuation234.test.js | backend/scripts/canonical_docker_lifecycle.continuation234.test.js | backend | root:check:docker-lifecycle | review | NEEDS_REVIEW |  | CANONICAL-DOCKER-LIFECYCLE-CONTINUATION-234-TEST |  | Owner or chain unclear |  |
 | canonical_provenance_registry_01_check.js | backend/scripts/canonical_provenance_registry_01_check.js | backend |  | review | NEEDS_REVIEW |  | CANONICAL-PROVENANCE-REGISTRY-01-CHECK |  | Owner or chain unclear |  |
 | change_impact_registry_v1_check.js | backend/scripts/change_impact_registry_v1_check.js | backend | backend:check:changeimpactregistryv1 | review | NEEDS_REVIEW |  | CHANGE-IMPACT-REGISTRY-V-1-CHECK |  | Owner or chain unclear |  |
 | check_ownership_registry_v1_check.js | backend/scripts/check_ownership_registry_v1_check.js | backend | backend:check:checkownershipregistryv1 | review | NEEDS_REVIEW |  | CHECK-OWNERSHIP-REGISTRY-V-1-CHECK |  | Owner or chain unclear |  |
@@ -984,6 +990,7 @@ Repo: `servis-platform`
 | database_migration_baseline_and_live_adoption_01_owner.mjs | backend/scripts/database_migration_baseline_and_live_adoption_01_owner.mjs | backend | backend:prisma:migrate:deploy, backend:prisma:migrate:status | review | NEEDS_REVIEW |  | DATABASE-MIGRATION-BASELINE-AND-LIVE-ADOPTION-01-OWNER |  | Owner or chain unclear |  |
 | db_pool_and_api_scaling_01_check.js | backend/scripts/db_pool_and_api_scaling_01_check.js | backend | root:check:dbpoolandapiscaling01 | review | NEEDS_REVIEW |  | DB-POOL-AND-API-SCALING-01 |  | Owner or chain unclear |  |
 | db_pool_and_api_scaling_01_probe.js | backend/scripts/db_pool_and_api_scaling_01_probe.js | backend |  | review | NEEDS_REVIEW |  | DB-POOL-AND-API-SCALING-01 |  | Owner or chain unclear |  |
+| docker_lifecycle_producer_contract.test.mjs | backend/scripts/docker_lifecycle_producer_contract.test.mjs | backend | root:check:docker-lifecycle-producer | review | NEEDS_REVIEW |  | DOCKER-LIFECYCLE-PRODUCER-CONTRACT-TEST |  | Owner or chain unclear |  |
 | docs_ssot_brand_artifact_cleanup_01_check.js | backend/scripts/docs_ssot_brand_artifact_cleanup_01_check.js | backend | root:check:docsbrandcleanup01 | review | NEEDS_REVIEW |  | DOCS-SSOT-BRAND-ARTIFACT-CLEANUP-01-CHECK |  | Owner or chain unclear |  |
 | docs_ssot_pack_check.js | backend/scripts/docs_ssot_pack_check.js | backend |  | verify:repo | ACTIVE_CORE |  | DOCS-SSOT-PACK-CHECK |  | Owner or chain unclear | canonical runner |
 | docs_state_01_recent_product_closure_check.js | backend/scripts/docs_state_01_recent_product_closure_check.js | backend | root:check:docsstate01 | verify:repo | ACTIVE_CORE |  | DOCS-STATE-01-RECENT-PRODUCT-CLOSURE-CHECK |  | Owner or chain unclear | canonical runner |
@@ -1022,6 +1029,7 @@ Repo: `servis-platform`
 | changeImpactRegistryV1.js | backend/scripts/lib/changeImpactRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | CHANGE-IMPACT-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | checkOwnershipRegistryV1.js | backend/scripts/lib/checkOwnershipRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | CHECK-OWNERSHIP-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | currentHeadScopePolicy.js | backend/scripts/lib/currentHeadScopePolicy.js | backend |  | review | NEEDS_REVIEW |  | CURRENT-HEAD-SCOPE-POLICY |  | Owner or chain unclear |  |
+| dockerLifecycleContract.mjs | backend/scripts/lib/dockerLifecycleContract.mjs | backend |  | review | NEEDS_REVIEW |  | DOCKER-LIFECYCLE-CONTRACT |  | Owner or chain unclear |  |
 | documentationRegistryV1.js | backend/scripts/lib/documentationRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | DOCUMENTATION-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | guardGitScope.js | backend/scripts/lib/guardGitScope.js | backend |  | review | NEEDS_REVIEW |  | GUARD-GIT-SCOPE |  | Owner or chain unclear |  |
 | guardRegressionTiers.js | backend/scripts/lib/guardRegressionTiers.js | backend |  | review | NEEDS_REVIEW |  | GUARD-REGRESSION-TIERS |  | Owner or chain unclear |  |
@@ -1096,6 +1104,8 @@ Repo: `servis-platform`
 | m18_cont234_room_cost_acceptance.mjs | backend/scripts/m18_cont234_room_cost_acceptance.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-234-ROOM-COST-ACCEPTANCE |  | Owner or chain unclear |  |
 | m18_cont235_superadmin_logexport_acceptance.mjs | backend/scripts/m18_cont235_superadmin_logexport_acceptance.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-235-SUPERADMIN-LOGEXPORT-ACCEPTANCE |  | Owner or chain unclear |  |
 | m18_cont236_isolated_finance_chain.mjs | backend/scripts/m18_cont236_isolated_finance_chain.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-236-ISOLATED-FINANCE-CHAIN |  | Owner or chain unclear |  |
+| m18_cont29_passkey_p1_browser_server.mjs | backend/scripts/m18_cont29_passkey_p1_browser_server.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-29-PASSKEY-P-1-BROWSER-SERVER |  | Owner or chain unclear |  |
+| m18_cont29_passkey_p1_contract_check.mjs | backend/scripts/m18_cont29_passkey_p1_contract_check.mjs | backend | backend:check:cont29-passkey-p1-contract | review | NEEDS_REVIEW |  | M-18-CONT-29-PASSKEY-P-1-CONTRACT-CHECK |  | Owner or chain unclear |  |
 | m18_cont311_login_probe.mjs | backend/scripts/m18_cont311_login_probe.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-311-LOGIN-PROBE |  | Owner or chain unclear |  |
 | m18_cont311_org_plans_browser.mjs | backend/scripts/m18_cont311_org_plans_browser.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-311-ORG-PLANS-BROWSER |  | Owner or chain unclear |  |
 | m18_cont311_org_plans_browser_reuse_session.mjs | backend/scripts/m18_cont311_org_plans_browser_reuse_session.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-311-ORG-PLANS-BROWSER-REUSE-SESSION |  | Owner or chain unclear |  |
@@ -1107,7 +1117,9 @@ Repo: `servis-platform`
 | m18_cont311_service_eval_rbac_browser.mjs | backend/scripts/m18_cont311_service_eval_rbac_browser.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-311-SERVICE-EVAL-RBAC-BROWSER |  | Owner or chain unclear |  |
 | m18_cont311_service_eval_role_browser.mjs | backend/scripts/m18_cont311_service_eval_role_browser.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-311-SERVICE-EVAL-ROLE-BROWSER |  | Owner or chain unclear |  |
 | m18_cont312_school_agreements_overflow_probe.mjs | backend/scripts/m18_cont312_school_agreements_overflow_probe.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-312-SCHOOL-AGREEMENTS-OVERFLOW-PROBE |  | Owner or chain unclear |  |
+| m18_cont31_passkey_secure_enrollment_check.mjs | backend/scripts/m18_cont31_passkey_secure_enrollment_check.mjs | backend | backend:check:cont31-passkey-secure-enrollment | review | NEEDS_REVIEW |  | M-18-CONT-31-PASSKEY-SECURE-ENROLLMENT-CHECK |  | Owner or chain unclear |  |
 | m18_cont325_service_evaluation_browser.mjs | backend/scripts/m18_cont325_service_evaluation_browser.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-325-SERVICE-EVALUATION-BROWSER |  | Owner or chain unclear |  |
+| m18_cont32_passkey_step_up_p3a_check.mjs | backend/scripts/m18_cont32_passkey_step_up_p3a_check.mjs | backend | backend:check:cont32-passkey-step-up-p3a | review | NEEDS_REVIEW |  | M-18-CONT-32-PASSKEY-STEP-UP-P-3-A-CHECK |  | Owner or chain unclear |  |
 | m18_cont349_driver_audit_readback.mjs | backend/scripts/m18_cont349_driver_audit_readback.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-349-DRIVER-AUDIT-READBACK |  | Owner or chain unclear |  |
 | m18_cont349_org_agreement20_probe.mjs | backend/scripts/m18_cont349_org_agreement20_probe.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-349-ORG-AGREEMENT-20-PROBE |  | Owner or chain unclear |  |
 | m18_cont349_org_cancel20.mjs | backend/scripts/m18_cont349_org_cancel20.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-349-ORG-CANCEL-20 |  | Owner or chain unclear |  |
@@ -1140,6 +1152,7 @@ Repo: `servis-platform`
 | m18_cont349_room_select_offer_probe.mjs | backend/scripts/m18_cont349_room_select_offer_probe.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-349-ROOM-SELECT-OFFER-PROBE |  | Owner or chain unclear |  |
 | m18_cont350_seferabi_global_matrix.mjs | backend/scripts/m18_cont350_seferabi_global_matrix.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-350-SEFERABI-GLOBAL-MATRIX |  | Owner or chain unclear |  |
 | m18_cont351_seferabi_full_acceptance.mjs | backend/scripts/m18_cont351_seferabi_full_acceptance.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-351-SEFERABI-FULL-ACCEPTANCE |  | Owner or chain unclear |  |
+| m18_cont65_passkey_recovery_postgres_acceptance.mjs | backend/scripts/m18_cont65_passkey_recovery_postgres_acceptance.mjs | backend | backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | M-18-CONT-65-PASSKEY-RECOVERY-POSTGRES-ACCEPTANCE |  | Owner or chain unclear |  |
 | m18_continuation_morphology_01_check.js | backend/scripts/m18_continuation_morphology_01_check.js | backend |  | review | NEEDS_REVIEW |  | M-18-CONTINUATION-MORPHOLOGY-01-CHECK |  | Owner or chain unclear |  |
 | m18_demo_fixture_foundation_01_check.mjs | backend/scripts/m18_demo_fixture_foundation_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-DEMO-FIXTURE-FOUNDATION-01-CHECK |  | Owner or chain unclear |  |
 | m18_dlevel_bounded_natural_language_stress_01.mjs | backend/scripts/m18_dlevel_bounded_natural_language_stress_01.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-DLEVEL-BOUNDED-NATURAL-LANGUAGE-STRESS-01 |  | Owner or chain unclear |  |
@@ -1518,6 +1531,7 @@ Repo: `servis-platform`
 | operational_cost_model_01_expansion.js | backend/scripts/operational_cost_model_01_expansion.js | backend |  | review | NEEDS_REVIEW |  | OPERATIONAL-COST-MODEL-01-EXPANSION |  | Owner or chain unclear |  |
 | osrm_route_draft_from_excel_01_check.js | backend/scripts/osrm_route_draft_from_excel_01_check.js | backend | root:check:osrmroutedraftfromexcel01 | product | ACTIVE |  | OSRM-ROUTE-DRAFT-FROM-EXCEL-01-CHECK |  | Owner or chain unclear | product check/helper |
 | package_ownership_delta_01_check.js | backend/scripts/package_ownership_delta_01_check.js | backend | root:check:package-ownership-delta, root:precheck:m95e23c | review | NEEDS_REVIEW |  | PACKAGE-OWNERSHIP-DELTA-01-CHECK |  | Owner or chain unclear |  |
+| passkey_owner_bootstrap_grant.mjs | backend/scripts/passkey_owner_bootstrap_grant.mjs | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OWNER-BOOTSTRAP-GRANT |  | Owner or chain unclear |  |
 | password_force_change_check.js | backend/scripts/password_force_change_check.js | backend |  | review | NEEDS_REVIEW |  | PASSWORD-FORCE-CHANGE-CHECK |  | Owner or chain unclear |  |
 | pay_01a_readonly_payment_readiness_check.js | backend/scripts/pay_01a_readonly_payment_readiness_check.js | backend | root:check:pay01a | product | ACTIVE |  | PAY-01-A-READONLY-PAYMENT-READINESS-CHECK |  | Owner or chain unclear | product check/helper |
 | pay_01b_payment_preview_readonly_check.js | backend/scripts/pay_01b_payment_preview_readonly_check.js | backend | root:check:pay01b | product | ACTIVE |  | PAY-01-B-PAYMENT-PREVIEW-READONLY-CHECK |  | Owner or chain unclear | product check/helper |
@@ -2000,6 +2014,9 @@ Repo: `servis-platform`
 | google.js | backend/src/auth/google.js | backend |  | review | NEEDS_REVIEW |  | GOOGLE |  | Owner or chain unclear |  |
 | jwt.js | backend/src/auth/jwt.js | backend |  | review | NEEDS_REVIEW |  | JWT |  | Owner or chain unclear |  |
 | middleware.js | backend/src/auth/middleware.js | backend |  | review | NEEDS_REVIEW |  | MIDDLEWARE |  | Owner or chain unclear |  |
+| passkey.js | backend/src/auth/passkey.js | backend | backend:check:cont29-passkey-p1-contract, backend:check:cont31-passkey-secure-enrollment, backend:check:cont32-passkey-step-up-p3a, backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | PASSKEY |  | Owner or chain unclear |  |
+| passkeyOwnerGrant.js | backend/src/auth/passkeyOwnerGrant.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OWNER-GRANT |  | Owner or chain unclear |  |
+| passkeyOwnerGrant.test.js | backend/src/auth/passkeyOwnerGrant.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OWNER-GRANT-TEST |  | Owner or chain unclear |  |
 | passwordChangeRequirementStore.js | backend/src/auth/passwordChangeRequirementStore.js | backend |  | review | NEEDS_REVIEW |  | PASSWORD-CHANGE-REQUIREMENT-STORE |  | Owner or chain unclear |  |
 | passwordPolicy.js | backend/src/auth/passwordPolicy.js | backend |  | review | NEEDS_REVIEW |  | PASSWORD-POLICY |  | Owner or chain unclear |  |
 | secretVault.js | backend/src/auth/secretVault.js | backend |  | review | NEEDS_REVIEW |  | SECRET-VAULT |  | Owner or chain unclear |  |
@@ -2232,7 +2249,7 @@ Repo: `servis-platform`
 | live.driver.scope.continuation161.test.js | backend/src/routes/live.driver.scope.continuation161.test.js | backend |  | review | NEEDS_REVIEW |  | LIVE-DRIVER-SCOPE-CONTINUATION-161-TEST |  | Owner or chain unclear |  |
 | live.js | backend/src/routes/live.js | backend | backend:prisma:migrate:deploy, backend:prisma:migrate:status, backend:prisma:migration:acceptance, backend:prisma:migration:ci, mobile:check:m82.5, mobile:check:m95d, root:accept:databasemigrationbaselineandliveadoption01, root:accept:externalcostdataproviderfreshness01, root:check:ai03bsemanticvisiblelivematrix01, root:check:cop03c, root:check:cop03cfix01, root:check:cop03cfix02, root:check:cop03cfix03, root:check:cop04afix01, root:check:cop04afix03, root:check:cop04bfix01, root:check:cop04bfix05, root:check:cop04bfix07, root:check:cop04bfix08, root:check:copliveaccept01, root:check:databasemigrationbaselineandliveadoption01, root:check:etasanity01, root:check:livetrackingfinal01, root:check:uxlivemaptabsfix01, root:check:uxlivemaptabssimplify01, root:check:uxlivepanelpremiumsmoke01, root:check:uxlivepanelsmokeaudit01, root:check:uxparentpersonelliveerrorclarity01, root:check:uxsuperadminlivemonitoring01, root:smoke:uxlivepanelpremium01 | review | NEEDS_REVIEW |  | LIVE |  | Owner or chain unclear |  |
 | logs.js | backend/src/routes/logs.js | backend |  | review | NEEDS_REVIEW |  | LOGS |  | Owner or chain unclear |  |
-| me.js | backend/src/routes/me.js | backend | backend:check:company-budget-commitment-02, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m82_10check, backend:m82_11check, backend:m82_9check, backend:m85check, backend:m86check, backend:m87check, backend:m88check, backend:m89check, backend:m91:smoke, backend:m91:smoke:agreement, backend:m94dcheck, mobile:check:m81.2, mobile:check:m95e14, mobile:check:m95e17, mobile:check:m95e18, mobile:check:m95e24c, root:check:agreementsourceshiftlineage01, root:check:cop04afix03, root:check:cop04bfix02, root:check:copilotcontextmemorytaskstate01, root:check:copilotdemandagreement01, root:check:copiloteblockruntimeanswerintegration01, root:check:copilotofferrecommendation01, root:check:copilotshifttoagreementprep01, root:check:copilotuielementanchor01, root:check:invitebasedmembership01, root:check:m95export01, root:check:op04, root:check:pay01a, root:check:pay01b, root:check:pay01c, root:check:pay01d, root:check:pay01e, root:check:paysafe01, root:check:projectdocumentationarchitectureandcodebaseindex01, root:check:rolebasedsimplenavigationandtaskhome01, root:check:uxcompanyagreementsmobileparity01, root:check:uxpremiumcriticalfixagreementsdetail01, root:check:uxroomagreements-p1, root:check:uxsuperadmincommercialflow01, root:smoke:copilotuielementanchor01, root:smoke:m98e4, root:smoke:rolebasedsimplenavigationandtaskhome01, root:smoke:uxroomagreements-p1, root:smoke:uxroomagreementstwo-controls | review | NEEDS_REVIEW |  | ME |  | Owner or chain unclear |  |
+| me.js | backend/src/routes/me.js | backend | backend:check:company-budget-commitment-02, backend:check:cont31-passkey-secure-enrollment, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m82_10check, backend:m82_11check, backend:m82_9check, backend:m85check, backend:m86check, backend:m87check, backend:m88check, backend:m89check, backend:m91:smoke, backend:m91:smoke:agreement, backend:m94dcheck, mobile:check:m81.2, mobile:check:m95e14, mobile:check:m95e17, mobile:check:m95e18, mobile:check:m95e24c, root:check:agreementsourceshiftlineage01, root:check:cop04afix03, root:check:cop04bfix02, root:check:copilotcontextmemorytaskstate01, root:check:copilotdemandagreement01, root:check:copiloteblockruntimeanswerintegration01, root:check:copilotofferrecommendation01, root:check:copilotshifttoagreementprep01, root:check:copilotuielementanchor01, root:check:invitebasedmembership01, root:check:m95export01, root:check:op04, root:check:pay01a, root:check:pay01b, root:check:pay01c, root:check:pay01d, root:check:pay01e, root:check:paysafe01, root:check:projectdocumentationarchitectureandcodebaseindex01, root:check:rolebasedsimplenavigationandtaskhome01, root:check:uxcompanyagreementsmobileparity01, root:check:uxpremiumcriticalfixagreementsdetail01, root:check:uxroomagreements-p1, root:check:uxsuperadmincommercialflow01, root:smoke:copilotuielementanchor01, root:smoke:m98e4, root:smoke:rolebasedsimplenavigationandtaskhome01, root:smoke:uxroomagreements-p1, root:smoke:uxroomagreementstwo-controls | review | NEEDS_REVIEW |  | ME |  | Owner or chain unclear |  |
 | naturalCopilot.js | backend/src/routes/naturalCopilot.js | backend |  | review | NEEDS_REVIEW |  | NATURAL-COPILOT |  | Owner or chain unclear |  |
 | notifications.js | backend/src/routes/notifications.js | backend | mobile:check:m96b, mobile:check:m96bnotifications | review | NEEDS_REVIEW |  | NOTIFICATIONS |  | Owner or chain unclear |  |
 | observability.js | backend/src/routes/observability.js | backend | root:check:observabilitymonitoringalerting01 | review | NEEDS_REVIEW |  | OBSERVABILITY |  | Owner or chain unclear |  |
@@ -2243,6 +2260,7 @@ Repo: `servis-platform`
 | parent.js | backend/src/routes/parent.js | backend | mobile:check:m95d, mobile:check:m95e24b, root:check:cop04bfix03, root:check:cop04bfix08, root:check:uxparentpersonelliveerrorclarity01 | review | NEEDS_REVIEW |  | PARENT |  | Owner or chain unclear |  |
 | parentConsent.test.js | backend/src/routes/parentConsent.test.js | backend |  | review | NEEDS_REVIEW |  | PARENT-CONSENT-TEST |  | Owner or chain unclear |  |
 | passengerLinks.js | backend/src/routes/passengerLinks.js | backend |  | review | NEEDS_REVIEW |  | PASSENGER-LINKS |  | Owner or chain unclear |  |
+| passkeys.js | backend/src/routes/passkeys.js | backend |  | review | NEEDS_REVIEW |  | PASSKEYS |  | Owner or chain unclear |  |
 | penalties.js | backend/src/routes/penalties.js | backend |  | review | NEEDS_REVIEW |  | PENALTIES |  | Owner or chain unclear |  |
 | personelAccess.js | backend/src/routes/personelAccess.js | backend |  | review | NEEDS_REVIEW |  | PERSONEL-ACCESS |  | Owner or chain unclear |  |
 | personelShifts.js | backend/src/routes/personelShifts.js | backend |  | review | NEEDS_REVIEW |  | PERSONEL-SHIFTS |  | Owner or chain unclear |  |
@@ -2366,7 +2384,7 @@ Repo: `servis-platform`
 | hash.js | backend/src/telematics/hash.js | backend |  | review | NEEDS_REVIEW |  | HASH |  | Owner or chain unclear |  |
 | providers.js | backend/src/telematics/providers.js | backend |  | review | NEEDS_REVIEW |  | PROVIDERS |  | Owner or chain unclear |  |
 | service.js | backend/src/telematics/service.js | backend | backend:m63check, root:check:companybudgetandservicecost01, root:check:etaosrm01, root:check:op01 | review | NEEDS_REVIEW |  | SERVICE |  | Owner or chain unclear |  |
-| tr.js | backend/src/time/tr.js | backend | backend:check:changeimpactregistryv1, backend:check:checkownershipregistryv1, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m63check, backend:m82_1accept, backend:m82_2check, backend:spec16check, root:accept:accountingexportcontract01, root:check:accountingexportcontract01, root:check:ai03bsemanticvisiblelivematrix01, root:check:auditlogandapprovaltrace01, root:check:boardingchangerequestentry01, root:check:cop04afix02, root:check:cop04afix04, root:check:copilotroletaskmatrix01, root:check:etasanity01, root:check:livetrackingfinal01, root:check:lockedinvariantregistry01, root:check:uxcontractconversionopsbridgeclarity01, root:check:uxpanelstructure02, root:check:uxpanelstructure02b, root:smoke:accountingexportcontract01, root:smoke:uxroomagreementstwo-controls, root:verify:web-contract | review | NEEDS_REVIEW |  | TR |  | Owner or chain unclear |  |
+| tr.js | backend/src/time/tr.js | backend | backend:check:changeimpactregistryv1, backend:check:checkownershipregistryv1, backend:check:cont29-passkey-p1-contract, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m63check, backend:m82_1accept, backend:m82_2check, backend:spec16check, root:accept:accountingexportcontract01, root:check:accountingexportcontract01, root:check:ai03bsemanticvisiblelivematrix01, root:check:auditlogandapprovaltrace01, root:check:boardingchangerequestentry01, root:check:cop04afix02, root:check:cop04afix04, root:check:copilotroletaskmatrix01, root:check:docker-lifecycle-producer, root:check:etasanity01, root:check:livetrackingfinal01, root:check:lockedinvariantregistry01, root:check:uxcontractconversionopsbridgeclarity01, root:check:uxpanelstructure02, root:check:uxpanelstructure02b, root:smoke:accountingexportcontract01, root:smoke:uxroomagreementstwo-controls, root:verify:web-contract | review | NEEDS_REVIEW |  | TR |  | Owner or chain unclear |  |
 | responseCache.js | backend/src/utils/responseCache.js | backend |  | review | NEEDS_REVIEW |  | RESPONSE-CACHE |  | Owner or chain unclear |  |
 | validators.js | backend/src/validators.js | backend |  | review | NEEDS_REVIEW |  | VALIDATORS |  | Owner or chain unclear |  |
 | validators.test.js | backend/src/validators.test.js | backend |  | review | NEEDS_REVIEW |  | VALIDATORS-TEST |  | Owner or chain unclear |  |
@@ -2622,6 +2640,7 @@ Repo: `servis-platform`
 | router.costScenarioParams.cont242.test.js | web/src/router.costScenarioParams.cont242.test.js | web |  | review | NEEDS_REVIEW |  | ROUTER-COST-SCENARIO-PARAMS-CONT-242-TEST |  | Owner or chain unclear |  |
 | router.js | web/src/router.js | web | root:check:m98e4b | review | NEEDS_REVIEW |  | ROUTER |  | Owner or chain unclear |  |
 | sessionContext.js | web/src/state/sessionContext.js | web |  | review | NEEDS_REVIEW |  | SESSION-CONTEXT |  | Owner or chain unclear |  |
+| trustedDevicesPanel.test.js | web/src/trustedDevicesPanel.test.js | web |  | review | NEEDS_REVIEW |  | TRUSTED-DEVICES-PANEL-TEST |  | Owner or chain unclear |  |
 | agreementCopilotFacts.js | web/src/utils/agreementCopilotFacts.js | web |  | review | NEEDS_REVIEW |  | AGREEMENT-COPILOT-FACTS |  | Owner or chain unclear |  |
 | agreementCopilotRoute.integration.test.js | web/src/utils/agreementCopilotRoute.integration.test.js | web |  | review | NEEDS_REVIEW |  | AGREEMENT-COPILOT-ROUTE-INTEGRATION-TEST |  | Owner or chain unclear |  |
 | agreementCopilotRoute.js | web/src/utils/agreementCopilotRoute.js | web |  | review | NEEDS_REVIEW |  | AGREEMENT-COPILOT-ROUTE |  | Owner or chain unclear |  |
@@ -2630,6 +2649,7 @@ Repo: `servis-platform`
 | agreementPrefill.js | web/src/utils/agreementPrefill.js | web |  | review | NEEDS_REVIEW |  | AGREEMENT-PREFILL |  | Owner or chain unclear |  |
 | agreementUi.js | web/src/utils/agreementUi.js | web |  | review | NEEDS_REVIEW |  | AGREEMENT-UI |  | Owner or chain unclear |  |
 | apiContract.js | web/src/utils/apiContract.js | web |  | review | NEEDS_REVIEW |  | API-CONTRACT |  | Owner or chain unclear |  |
+| apiContract.test.js | web/src/utils/apiContract.test.js | web |  | review | NEEDS_REVIEW |  | API-CONTRACT-TEST |  | Owner or chain unclear |  |
 | apiFallback.js | web/src/utils/apiFallback.js | web |  | review | NEEDS_REVIEW |  | API-FALLBACK |  | Owner or chain unclear |  |
 | checkinTerminology.continuation81.test.js | web/src/utils/checkinTerminology.continuation81.test.js | web |  | review | NEEDS_REVIEW |  | CHECKIN-TERMINOLOGY-CONTINUATION-81-TEST |  | Owner or chain unclear |  |
 | checkinToken.js | web/src/utils/checkinToken.js | web |  | review | NEEDS_REVIEW |  | CHECKIN-TOKEN |  | Owner or chain unclear |  |
@@ -2660,6 +2680,8 @@ Repo: `servis-platform`
 | notificationV1.js | web/src/utils/notificationV1.js | web |  | review | NEEDS_REVIEW |  | NOTIFICATION-V-1 |  | Owner or chain unclear |  |
 | offerQualityRanking.js | web/src/utils/offerQualityRanking.js | web |  | review | NEEDS_REVIEW |  | OFFER-QUALITY-RANKING |  | Owner or chain unclear |  |
 | offlineQueue.js | web/src/utils/offlineQueue.js | web |  | review | NEEDS_REVIEW |  | OFFLINE-QUEUE |  | Owner or chain unclear |  |
+| passkey.js | web/src/utils/passkey.js | web | backend:check:cont29-passkey-p1-contract, backend:check:cont31-passkey-secure-enrollment, backend:check:cont32-passkey-step-up-p3a, backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | PASSKEY |  | Owner or chain unclear |  |
+| passkeyStepUp.js | web/src/utils/passkeyStepUp.js | web |  | review | NEEDS_REVIEW |  | PASSKEY-STEP-UP |  | Owner or chain unclear |  |
 | paths.js | web/src/utils/paths.js | web |  | review | NEEDS_REVIEW |  | PATHS |  | Owner or chain unclear |  |
 | planCenterOverlayLayer.js | web/src/utils/planCenterOverlayLayer.js | web |  | review | NEEDS_REVIEW |  | PLAN-CENTER-OVERLAY-LAYER |  | Owner or chain unclear |  |
 | providerScores.js | web/src/utils/providerScores.js | web |  | review | NEEDS_REVIEW |  | PROVIDER-SCORES |  | Owner or chain unclear |  |
