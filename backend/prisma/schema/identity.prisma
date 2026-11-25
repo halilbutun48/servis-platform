@@ -40,12 +40,12 @@ model User {
   webAuthnCredentials                WebAuthnCredential[]
   webAuthnChallenges                 WebAuthnChallenge[]
   passkeyStepUpProofs                PasskeyStepUpProof[]
-  passkeyEnrollmentApprovalsIssued   PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalIssuer")
-  passkeyEnrollmentApprovalsTargeted PasskeyEnrollmentApproval[] @relation("PasskeyEnrollmentApprovalTarget")
-  passkeyEnrollmentRequests          PasskeyEnrollmentRequest[]  @relation("PasskeyEnrollmentRequestTarget")
-  passkeyEnrollmentRequestsApproved  PasskeyEnrollmentRequest[]  @relation("PasskeyEnrollmentRequestApprover")
-  passkeyRecoveryRequests            PasskeyRecoveryRequest[]    @relation("PasskeyRecoveryRequestTarget")
-  passkeyRecoveryApprovals           PasskeyRecoveryRequest[]    @relation("PasskeyRecoveryRequestApprover")
+  passkeyEnrollmentApprovalsIssued   PasskeyEnrollmentApproval[]  @relation("PasskeyEnrollmentApprovalIssuer")
+  passkeyEnrollmentApprovalsTargeted PasskeyEnrollmentApproval[]  @relation("PasskeyEnrollmentApprovalTarget")
+  passkeyEnrollmentRequests          PasskeyEnrollmentRequest[]   @relation("PasskeyEnrollmentRequestTarget")
+  passkeyEnrollmentRequestsApproved  PasskeyEnrollmentRequest[]   @relation("PasskeyEnrollmentRequestApprover")
+  passkeyRecoveryRequests            PasskeyRecoveryRequest[]     @relation("PasskeyRecoveryRequestTarget")
+  passkeyRecoveryApprovals           PasskeyRecoveryRequest[]     @relation("PasskeyRecoveryRequestApprover")
   passkeyOwnerBootstrapGrants        PasskeyOwnerBootstrapGrant[]
 
   // ✅ M46.9: session invalidation (access token sv claim)
@@ -374,7 +374,7 @@ model PasskeyRecoveryRequest {
 }
 
 model PasskeyEnrollmentApproval {
-  id                  Int                     @id @default(autoincrement())
+  id                  Int                                 @id @default(autoincrement())
   targetUserId        Int
   issuerUserId        Int?
   issuerType          PasskeyEnrollmentApprovalIssuerType @default(USER_ADMIN)
@@ -384,15 +384,15 @@ model PasskeyEnrollmentApproval {
   expiresAt           DateTime
   consumedAt          DateTime?
   revokedAt           DateTime?
-  recoveryRequestId   Int?                    @unique
-  enrollmentRequestId Int?                    @unique
-  ownerGrantId        Int?                    @unique
-  createdAt           DateTime                @default(now())
+  recoveryRequestId   Int?                                @unique
+  enrollmentRequestId Int?                                @unique
+  ownerGrantId        Int?                                @unique
+  createdAt           DateTime                            @default(now())
 
-  targetUser        User                      @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
-  issuerUser        User?                     @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
-  recoveryRequest   PasskeyRecoveryRequest?   @relation(fields: [recoveryRequestId], references: [id], onDelete: SetNull)
-  enrollmentRequest PasskeyEnrollmentRequest? @relation(fields: [enrollmentRequestId], references: [id], onDelete: SetNull)
+  targetUser        User                        @relation("PasskeyEnrollmentApprovalTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  issuerUser        User?                       @relation("PasskeyEnrollmentApprovalIssuer", fields: [issuerUserId], references: [id], onDelete: Restrict)
+  recoveryRequest   PasskeyRecoveryRequest?     @relation(fields: [recoveryRequestId], references: [id], onDelete: SetNull)
+  enrollmentRequest PasskeyEnrollmentRequest?   @relation(fields: [enrollmentRequestId], references: [id], onDelete: SetNull)
   ownerGrant        PasskeyOwnerBootstrapGrant? @relation(fields: [ownerGrantId], references: [id], onDelete: SetNull)
 
   @@index([targetUserId, action, consumedAt, revokedAt, expiresAt], map: "PasskeyEnrollmentApproval_targetUserId_action_consumedAt_revoke")
@@ -402,20 +402,20 @@ model PasskeyEnrollmentApproval {
 // CONT-75: one-use offline owner authorization for isolated first-admin
 // bootstrap or last-admin recovery. The raw signed grant is never persisted.
 model PasskeyOwnerBootstrapGrant {
-  id                  Int                     @id @default(autoincrement())
-  grantId             String                  @unique
-  targetUserId        Int
-  action              PasskeyEnrollmentAction
-  roomId              Int?
-  companyId           Int?
-  requestId           Int
-  issuedAt            DateTime
-  expiresAt           DateTime
-  consumedAt          DateTime
+  id                   Int                     @id @default(autoincrement())
+  grantId              String                  @unique
+  targetUserId         Int
+  action               PasskeyEnrollmentAction
+  roomId               Int?
+  companyId            Int?
+  requestId            Int
+  issuedAt             DateTime
+  expiresAt            DateTime
+  consumedAt           DateTime
   signatureFingerprint String
-  createdAt           DateTime                @default(now())
+  createdAt            DateTime                @default(now())
 
-  targetUser User                      @relation(fields: [targetUserId], references: [id], onDelete: Cascade)
+  targetUser User                       @relation(fields: [targetUserId], references: [id], onDelete: Cascade)
   approval   PasskeyEnrollmentApproval?
 
   @@index([targetUserId, action, expiresAt])

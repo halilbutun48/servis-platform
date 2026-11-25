@@ -376,6 +376,25 @@ function copyDirectory(source, destination) {
   }
 }
 
+export function checkCanonicalPrismaSourceFormat() {
+  const workspace = fs.mkdtempSync(path.join(BACKEND_ROOT, ".prisma-format-check-"));
+  const prismaDir = path.join(workspace, "prisma");
+  try {
+    // Prisma's directory formatter also rewrites historical migration SQL.
+    // Format validation is therefore scoped to the canonical .prisma source
+    // files; migration byte/checksum integrity remains a separate gate.
+    for (const sourceFile of sourceFilesForRoot(CANONICAL_SCHEMA_ROOT)) {
+      const relative = path.relative(CANONICAL_SCHEMA_ROOT, sourceFile);
+      const destination = path.join(prismaDir, relative);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.copyFileSync(sourceFile, destination);
+    }
+    return runPrisma(["format", "--check", "--schema", prismaDir]);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
+}
+
 function createPre11Workspace() {
   const workspace = fs.mkdtempSync(path.join(BACKEND_ROOT, ".prisma-modular-pre11-"));
   const prismaDir = path.join(workspace, "prisma");
@@ -527,7 +546,7 @@ export async function runAcceptance() {
     const beforeDmmf = await dmmfFromGeneratedDir(pre.outputDir);
 
     const currentValidate = runPrisma(["validate", "--schema", CANONICAL_SCHEMA_ROOT]);
-    const currentFormat = runPrisma(["format", "--check", "--schema", CANONICAL_SCHEMA_ROOT]);
+    const currentFormat = checkCanonicalPrismaSourceFormat();
     const currentGenerate = run(process.execPath, [path.join(BACKEND_ROOT, "scripts", "prisma_cross_platform_client_hardening_01.mjs"), "generate"], { cwd: REPO_ROOT });
     if (currentGenerate.status !== 0) throw new Error(`current #10 canonical generation failed: ${currentGenerate.output.slice(-1600)}`);
     const afterCensus = collectSchemaCensus(CANONICAL_SCHEMA_ROOT);

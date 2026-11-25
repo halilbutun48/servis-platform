@@ -18,6 +18,7 @@ import {
 } from "./lib/prismaSchemaSource.js";
 import {
   MODULARIZATION_EVIDENCE_PATH,
+  checkCanonicalPrismaSourceFormat,
   collectSchemaCensus,
 } from "./prisma_schema_modularization_01.mjs";
 
@@ -100,7 +101,7 @@ async function main() {
   check("no competing Prisma schema SSOT", canonicalPrismaSchemaFiles(REPO_ROOT).length === moduleFiles.length + 1
     && sourceBlocks.length === census.modelNames.length + census.enumNames.length);
   check("canonical Prisma validation passes", run(process.execPath, [PRISMA_CLI, "validate", "--schema", CANONICAL_SCHEMA_PATH]).status === 0);
-  check("canonical Prisma format check passes", run(process.execPath, [PRISMA_CLI, "format", "--check", "--schema", CANONICAL_SCHEMA_PATH]).status === 0);
+  check("canonical Prisma format check passes", checkCanonicalPrismaSourceFormat().status === 0);
   check("generated client integrity matches schema", clientValidation.ok && identity.generatedClient.generatedSchemaSemanticSha256 === identity.schema.modelEnumSemanticSha256);
   check("current modularization evidence is current-head and complete", Boolean(report)
     && report.sourceHead === head
