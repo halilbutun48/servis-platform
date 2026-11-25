@@ -274,8 +274,13 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
   const location = String(prefill.location || "").trim().slice(0, 120);
   const headcount = String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4);
   const direction = String(prefill.direction || "").toLowerCase();
-  const returnType = direction === "round_trip" ? "RETURN_TO_START" : "RETURN_TO_START";
+  const returnType = direction === "round_trip" ? "RETURN_TO_START" : "END_AT_LAST";
+  const slotDirection = direction === "outbound" ? "OUTBOUND" : "INBOUND";
   const note = String(prefill.note || prefill.dateOrFrequency || "").trim().slice(0, 180);
+  const clocks = Array.isArray(prefill.clocks)
+    ? prefill.clocks.filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(value || ""))).slice(0, 4)
+    : [];
+  const hasTwoClocks = clocks.length >= 2;
   const currentHubLatValue = coordNum(currentHubLat);
   const currentHubLngValue = coordNum(currentHubLng);
 
@@ -287,8 +292,14 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
     orgReturnType: returnType,
     orgGatheringName: "Personel servis talep taslağı",
     draftNote: note,
+    packKey: hasTwoClocks ? "CUSTOM" : null,
+    customSlots: hasTwoClocks
+      ? [{ label: "Taslak saatleri", startHHMM: clocks[0], endHHMM: clocks[1], direction: slotDirection, pattern: "ONE_WAY" }]
+      : null,
     step: 0,
-    info: "Sefer Abi taslağı forma taşındı. Bilgileri kontrol et; bu aşamada kayıt veya gönderim yapılmadı.",
+    info: hasTwoClocks
+      ? "Sefer Abi taslağı ve iki doğrulanmış saat forma taşındı. Bilgileri kontrol et; bu aşamada kayıt veya gönderim yapılmadı."
+      : "Sefer Abi taslağı forma taşındı. Saat veya konum gibi eksik alanları kontrol et; bu aşamada kayıt veya gönderim yapılmadı.",
   };
 }
 

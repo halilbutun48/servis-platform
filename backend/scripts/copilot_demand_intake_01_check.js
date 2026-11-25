@@ -382,6 +382,7 @@ async function main() {
   must(String(companyPrep.noWriteAction), 'true', 'COMPANY prep has no-write contract');
   mustNot(JSON.stringify(companyPrep), 'sourceText', 'COMPANY response does not expose raw source text');
   must(String(companyPrep.formHandoff.available), 'false', 'form handoff requires explicit user request');
+  must(companyPrep.formHandoff.prefill.clocks.join(','), '08:00,18:00', 'COMPANY request preserves two validated clocks for form review');
 
   const multiTurnPrep = helperModule.buildCompanyDemandFormPrep({
     user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
@@ -392,6 +393,41 @@ async function main() {
   must(multiTurnPrep.collectedFields.headcount, '45', 'multi-turn COMPANY context preserves prior headcount');
   must(String(multiTurnPrep.formHandoff.available), 'true', 'explicit form handoff is available');
   must(multiTurnPrep.formHandoff.actionKind, 'OPEN_COMPANY_DEMAND_FORM', 'form handoff uses canonical action kind');
+
+  const correctionPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    priorMessages: [{ text: '45 personel için sabah 8 akşam 6 gidiş dönüş servis istiyorum' }],
+    text: '60 kişi olsun, tek yön ve saat 09:00 olsun.',
+  });
+  must(correctionPrep.collectedFields.headcount, '60', 'multi-turn correction replaces headcount');
+  must(correctionPrep.collectedFields.direction, 'inbound', 'multi-turn correction replaces direction');
+  must(correctionPrep.formHandoff.prefill.clocks.join(','), '09:00', 'multi-turn correction replaces schedule clocks');
+
+  const resetPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    priorMessages: [{ text: '45 personel için servis istiyorum' }],
+    text: 'Konuyu değiştiriyorum; 12 kişilik tek seferlik servis istiyorum.',
+  });
+  must(resetPrep.collectedFields.headcount, '12', 'topic change starts a fresh demand context');
+
+  const cancelledPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    priorMessages: [{ text: '45 personel için servis istiyorum' }],
+    text: 'Bu taslağı iptal et.',
+  });
+  must(String(cancelledPrep.cancelled), 'true', 'draft cancellation is explicit and side-effect free');
+  must(String(cancelledPrep.formHandoff.available), 'false', 'cancelled draft cannot open form');
+
+  const writeIntentPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Personel servisini hemen kaydet ve gönder.',
+  });
+  must(String(writeIntentPrep.writeIntentDetected), 'true', 'automatic save/send intent is detected');
+  must(String(writeIntentPrep.draftOnly), 'true', 'write intent remains draft-only');
 
   const deniedRole = helperModule.buildCompanyDemandFormPrep({
     user: { id: 702, role: 'DRIVER', companyId: 44, companyKind: 'COMPANY' },
@@ -411,12 +447,18 @@ async function main() {
   const copilotPanelSource = read('web/src/panels/shared/CopilotPanel.jsx');
   const workflowSource = read('web/src/panels/company/WorkflowPanel.jsx');
   const guidedModalSource = read('web/src/panels/company/GuidedPlanModal.jsx');
+  const guidedUtilsSource = read('web/src/panels/company/guidedPlanModalUtils.js');
   must(prepSource, 'buildCompanyDemandFormPrepResponse', 'service integrates COMPANY form-prep response');
   must(prepSource, 'noWriteAction: true', 'service response keeps no-write contract');
   must(copilotPanelSource, 'OPEN_COMPANY_DEMAND_FORM', 'Copilot exposes explicit form handoff action');
   must(copilotPanelSource, 'sessionStorage.setItem', 'Copilot handoff is session-scoped');
   must(workflowSource, 'readCompanyDemandFormPrep', 'existing COMPANY workflow consumes handoff');
   must(guidedModalSource, 'buildGuidedPlanModalDemandDraftPrefill', 'existing guided form owns demand prefill');
+  must(guidedModalSource, 'setCustomSlots(prefill.customSlots)', 'guided form receives validated clock prefill');
+  must(guidedUtilsSource, 'direction === "round_trip" ? "RETURN_TO_START" : "END_AT_LAST"', 'guided form preserves one-way return semantics');
+  must(guidedUtilsSource, 'direction === "outbound" ? "OUTBOUND" : "INBOUND"', 'guided form preserves direction semantics');
+  must(copilotPanelSource, 'clocks:', 'Copilot handoff keeps bounded clock values');
+  must(workflowSource, 'clocks:', 'workflow handoff validates bounded clock values');
 
   mustNoDiffExceptWithIdentity(
     ['backend/src/routes', 'backend/src/services', 'prisma'],

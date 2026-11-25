@@ -462,13 +462,16 @@ function extractClockValues(text) {
   const source = String(text || '');
   const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:['’]\s*(?:de|da)|de|da|saat(?:inde)?)?\b/giu;
   for (const match of source.matchAll(clockPattern)) {
-    const value = parseClockValue(match[1], match[2]);
-    if (!value) continue;
     const hour = Number(match[1]);
+    const nearbyContext = source.slice(Math.max(0, match.index - 16), match.index + match[0].length + 8);
+    const isAfternoonOrEvening = /(?:öğlen|oglen|akşam|aksam|gece)/iu.test(nearbyContext);
+    const adjustedHour = isAfternoonOrEvening && hour > 0 && hour < 12 ? hour + 12 : hour;
+    const value = parseClockValue(adjustedHour, match[2]);
+    if (!value) continue;
     // Do not treat a day/month/date fragment as a clock value.
-    if (hour > 23) continue;
+    if (adjustedHour > 23) continue;
     if (match.index > 0 && /[./-]/u.test(source[match.index - 1])) continue;
-    if (match[0].length <= 2 && !/(?:sabah|aksam|öğlen|oglen|saat)/iu.test(source.slice(Math.max(0, match.index - 12), match.index + match[0].length + 8))) continue;
+    if (match[0].length <= 2 && !/(?:sabah|aksam|akşam|öğlen|oglen|saat)/iu.test(nearbyContext)) continue;
     if (!values.includes(value)) values.push(value);
   }
   return values.slice(0, 4);
@@ -479,13 +482,18 @@ function extractNaturalDemandFields(text, context = {}) {
   const normalized = normalizeDemandIntakeText(source);
   const headcountMatch = normalized.match(/\b(\d{1,4})\s*(?:personel|kisi|calisan|ogrenci|yolcu|kisilik)\p{L}*\b/u)
     || normalized.match(/\b(?:personel|calisan|ogrenci|yolcu)\p{L}*(?:\s+sayisi)?\s*[:=]?\s*(\d{1,4})\b/u);
-  const headcount = headcountMatch ? headcountMatch[1] || headcountMatch[2] : '';
+  const correctionHeadcountMatch = normalized.match(/\b(\d{1,4})\s*(?:kişi|kisi|personel|çalışan|calisan|kişilik|kisilik)?\s*(?:olsun|yeter|yap(?:alım|alim)|güncelle(?:yelim|yelım)?|değiştir(?:elim|elim)?|degistirelim)\b/u);
+  const headcount = correctionHeadcountMatch?.[1] || (headcountMatch ? headcountMatch[1] || headcountMatch[2] : '');
   const locationMatch = source.match(/\b(?:konum(?:umuz)?|adres(?:imiz)?|bolge(?:miz)?|bölge(?:miz)?|merkez(?:imiz)?)\s*[:\-]\s*([^.!?\n]{2,96})/iu);
   const organizationMatch = source.match(/\b(?:sirket|şirket|firma|kurum|fabrika)\s*[:\-]\s*([^,.!?\n]{2,96})/iu);
   const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
   const date = source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
   const clocks = extractClockValues(source);
-  const direction = normalized.includes('gidis donus')
+  const direction = /\b(?:tek yön|tek yon|sadece sabah|sadece gidiş|sadece gidis)\b/u.test(normalized)
+    ? 'inbound'
+    : /\b(?:sadece akşam|sadece aksam|sadece dönüş|sadece donus)\b/u.test(normalized)
+      ? 'outbound'
+      : normalized.includes('gidis donus')
     || normalized.includes('getirip') && normalized.includes('gotur')
     || normalized.includes('sabah') && normalized.includes('aksam')
     ? 'round_trip'
@@ -507,16 +515,55 @@ function extractNaturalDemandFields(text, context = {}) {
   };
 }
 
+function shouldResetCompanyDemandConversation(text) {
+  return /\b(?:konu(?:yu)? değiştir|konu(?:yu)? degistir|başka bir talep|baska bir talep|yeni bir talep|şimdi başka|simdi baska)\b/iu.test(
+    normalizeDemandIntakeText(text),
+  );
+}
+
+function isCompanyDemandCancellation(text) {
+  return /\b(?:taslağı|taslagi|talebi|talebimi|formu|forma)?\s*(?:iptal et|iptal|vazgeç|vazgec|sil|kapat|devam etmeyelim)\b/iu.test(
+    normalizeDemandIntakeText(text),
+  );
+}
+
+function hasCompanyDemandWriteIntent(text) {
+  return /\b(?:kaydet|gönder|gonder|uygula|hemen oluştur|hemen olustur|talebi oluştur|talebi olustur|rfq|teklif gönder|teklif gonder|sözleşme|sozlesme|sevkiyat|ata)\b/iu.test(
+    normalizeDemandIntakeText(text),
+  );
+}
+
 export const COMPANY_DEMAND_FORM_PREP_VERSION = 'M19-COMPANY-DEMAND-FORM-PREP-01';
 
 export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [], ...context } = {}) {
+  const currentText = String(text || '').trim();
   const prior = (Array.isArray(priorMessages) ? priorMessages : [])
     .slice(-8)
     .map((item) => typeof item === 'string' ? item : item?.text || item?.content || '')
     .filter(Boolean);
-  const source = [...prior, String(text || '')].filter(Boolean).join(' ').trim();
+  const sourceMessages = shouldResetCompanyDemandConversation(currentText) ? [] : prior;
+  const source = [...sourceMessages, currentText].filter(Boolean).join(' ').trim();
+  const priorFields = extractNaturalDemandFields(sourceMessages.join(' '), context);
+  const currentFields = extractNaturalDemandFields(currentText, context);
+  const currentNormalized = normalizeDemandIntakeText(currentText);
+  const currentHasSchedule = Boolean(currentFields.dateOrFrequency || currentFields.clocks.length);
+  const currentHasDirection = Boolean(currentFields.direction);
+  const currentHasHeadcount = Boolean(currentFields.headcount);
+  const currentHasLocation = Boolean(currentFields.location);
+  const currentHasOrganization = Boolean(currentFields.organization);
+  const combinedFields = extractNaturalDemandFields(source, context);
   return Object.freeze({
-    ...extractNaturalDemandFields(source, context),
+    ...combinedFields,
+    organization: currentHasOrganization ? currentFields.organization : priorFields.organization || combinedFields.organization,
+    location: currentHasLocation ? currentFields.location : priorFields.location || combinedFields.location,
+    headcount: currentHasHeadcount ? currentFields.headcount : priorFields.headcount || combinedFields.headcount,
+    direction: currentHasDirection ? currentFields.direction : priorFields.direction || combinedFields.direction,
+    dateOrFrequency: currentHasSchedule ? currentFields.dateOrFrequency : priorFields.dateOrFrequency || combinedFields.dateOrFrequency,
+    scheduleNote: currentHasSchedule ? currentFields.scheduleNote : priorFields.scheduleNote || combinedFields.scheduleNote,
+    clocks: currentHasSchedule ? currentFields.clocks : priorFields.clocks,
+    correctionDetected: currentHasHeadcount || currentHasDirection || currentHasSchedule || currentHasLocation || currentHasOrganization,
+    topicReset: shouldResetCompanyDemandConversation(currentText),
+    currentText: currentNormalized,
     sourceText: source,
   });
 }
@@ -542,6 +589,41 @@ export function buildCompanyDemandFormPrep({
   const companyId = Number(user?.companyId || context.authorizedCompanyId || 0);
   if (role !== 'COMPANY' || !Number.isInteger(companyId) || companyId <= 0) return null;
 
+  const currentText = String(text || '').trim();
+  if (isCompanyDemandCancellation(currentText)) {
+    return Object.freeze({
+      version: COMPANY_DEMAND_FORM_PREP_VERSION,
+      draftOnly: true,
+      noWriteAction: true,
+      cancelled: true,
+      writeIntentDetected: false,
+      role: 'COMPANY',
+      companyKind: String(user?.companyKind || screenContext?.companyKind || ''),
+      demandType: 'UNCLASSIFIED',
+      demandTypeLabel: 'Talep taslağı',
+      intentType: 'CANCELLED',
+      confidence: 1,
+      collectedFields: Object.freeze({}),
+      missingFields: Object.freeze([]),
+      clarifyingQuestions: Object.freeze([]),
+      draftSummary: 'Talep taslağı iptal edildi; kayıt veya gönderim yapılmadı.',
+      safetyNotes: COPILOT_DEMAND_INTAKE_SAFETY_NOTES,
+      privacySummary: 'PII masked, raw secret exposure blocked',
+      nextSafeStep: 'Yeni bir talep başlatmak istersen yalnızca yeni bilgileri yazabilirsin.',
+      formHandoff: Object.freeze({
+        available: false,
+        actionKind: 'OPEN_COMPANY_DEMAND_FORM',
+        label: 'Mevcut talep formunu aç',
+        routeKey: 'COMPANY_WORKFLOW',
+        reason: 'İptal edilen taslak forma aktarılmadı.',
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: Object.freeze({}),
+      }),
+      authorizedScope: Object.freeze({ role: 'COMPANY', companyId }),
+    });
+  }
+
   const extracted = extractDemandIntakeFieldsFromText({ text, priorMessages, ...context });
   const detection = detectDemandIntakeIntent(extracted.sourceText);
   if (!hasCompanyDemandCue(extracted.sourceText, detection.demandType === 'UNCLASSIFIED' ? null : detection.demandType)) return null;
@@ -558,13 +640,15 @@ export function buildCompanyDemandFormPrep({
     dateOrFrequency: extracted.dateOrFrequency,
     notes: extracted.scheduleNote,
   });
-  const handoffAllowed = explicitCompanyFormHandoff(extracted.sourceText);
+  const handoffAllowed = explicitCompanyFormHandoff(currentText);
+  const writeIntentDetected = hasCompanyDemandWriteIntent(currentText);
   const formPrefill = Object.freeze({
     location: draft.collectedFields.location || '',
     headcount: draft.collectedFields.headcount || '',
     direction: draft.collectedFields.direction || '',
     dateOrFrequency: draft.collectedFields.dateOrFrequency || '',
     note: extracted.scheduleNote || '',
+    clocks: Array.isArray(extracted.clocks) ? extracted.clocks.slice(0, 4) : [],
   });
   const formHandoff = Object.freeze({
     available: handoffAllowed,
@@ -574,6 +658,7 @@ export function buildCompanyDemandFormPrep({
     reason: 'Taslak yalnızca mevcut yetkili planlama formuna taşınacak; kayıt veya gönderim yapılmayacak.',
     draftOnly: true,
     noWriteAction: true,
+    writeIntentDetected,
     prefill: formPrefill,
   });
 
@@ -594,6 +679,7 @@ export function buildCompanyDemandFormPrep({
     safetyNotes: draft.safetyNotes,
     privacySummary: draft.privacySummary,
     nextSafeStep: draft.nextSafeStep,
+    writeIntentDetected,
     formHandoff,
     authorizedScope: Object.freeze({ role: 'COMPANY', companyId }),
   });

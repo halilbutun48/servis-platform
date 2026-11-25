@@ -41,6 +41,9 @@ function readCompanyDemandFormPrep(scopeKey) {
         direction: String(prefill.direction || "").slice(0, 24),
         dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
         note: String(prefill.note || "").slice(0, 180),
+        clocks: Array.isArray(prefill.clocks)
+          ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
+          : [],
       },
     };
   } catch {

@@ -77,10 +77,16 @@ function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conv
     consentSignal: "KVKK uygunluk onayı",
   };
   const readableMissing = missing.map((field) => missingLabels[field] || field).join(", ");
-  const reply = missing.length
+  const reply = prep.cancelled
+    ? "Talep taslağını iptal ettim. Herhangi bir kayıt veya gönderim yapılmadı. Yeni bir talep yazarsan onu ayrı bir taslak olarak hazırlayabilirim."
+    : prep.writeIntentDetected
+      ? "Bu isteği otomatik olarak kaydetmiyor veya göndermiyorum. Bilgileri yalnızca taslak olarak hazırladım; mevcut formu açıp kontrol ettikten sonra yazma adımını sen başlatırsın."
+      : missing.length
     ? `Talebini taslak olarak anladım. ${prep.demandTypeLabel} için şu alanları henüz doğrulayamıyorum: ${readableMissing}. Bu bilgileri netleştirince taslağı gözden geçirmen için mevcut Planlama Merkezi formuna taşıyabilirim.`
     : `Talebini taslak olarak hazırladım. ${prep.demandTypeLabel} alanlarını mevcut Planlama Merkezi formuna aktarabilirim; formu açınca bilgileri kontrol edip değiştirebilirsin. Bu aşamada kayıt veya gönderim yapılmadı.`;
-  const nextAction = prep.formHandoff.available
+  const nextAction = prep.cancelled
+    ? "Yeni bir talep yazabilir veya mevcut Planlama Merkezi formunu kendin açabilirsin."
+    : prep.formHandoff.available
     ? "Mevcut talep formunu açıp taslağı kontrol et; kaydetme veya gönderme adımını yalnız sen başlatırsın."
     : "Taslağı sürdürmek için eksik alanları yanıtla. Forma geçmek istersen “mevcut forma aktar” yaz.";
 
@@ -122,8 +128,8 @@ function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conv
     noWriteAction: true,
     persisted: false,
     quickActions: prep.formHandoff.available ? [prep.formHandoff] : [],
-    suggestedChips: missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"],
-    contextualSuggestedChips: missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"],
+    suggestedChips: prep.cancelled ? [] : (missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"]),
+    contextualSuggestedChips: prep.cancelled ? [] : (missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"]),
     followUpPrompt: nextAction,
     semanticPlan: {
       ...(semanticPlan || {}),

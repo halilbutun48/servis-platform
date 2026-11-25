@@ -688,6 +688,8 @@ export default function GuidedPlanModal({
     setOrgReturnType(prefill.orgReturnType);
     setOrgGatheringName(prefill.orgGatheringName);
     setDraftNote(prefill.draftNote);
+    if (prefill.packKey) setPackKey(prefill.packKey);
+    if (prefill.customSlots) setCustomSlots(prefill.customSlots);
     setStep(prefill.step);
     setInfo(prefill.info);
     appliedLaunchNonceRef.current = nonce;
