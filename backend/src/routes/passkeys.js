@@ -10,6 +10,7 @@ import {
   cancelEnrollmentRequest,
   cancelRecoveryRequest,
   createEnrollmentRequest,
+  createCrossDeviceEnrollmentRequest,
   createRegistrationOptions,
   createRecoveryRequest,
   createSessionStepUpOptions,
@@ -86,6 +87,14 @@ passkeyRouter.post("/passkeys/recovery-requests", authRequired(), asyncHandler(a
 
 passkeyRouter.post("/passkeys/enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
   return res.json(await createEnrollmentRequest({
+    req,
+    currentPassword: req.body?.currentPassword,
+    idempotencyKey: req.body?.idempotencyKey,
+  }));
+}));
+
+passkeyRouter.post("/passkeys/cross-device-enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await createCrossDeviceEnrollmentRequest({
     req,
     currentPassword: req.body?.currentPassword,
     idempotencyKey: req.body?.idempotencyKey,

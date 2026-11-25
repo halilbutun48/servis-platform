@@ -14,6 +14,11 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /getPasskeyRegistrationOptions/);
   assert.match(panelSource, /createPasskeyEnrollmentRequest/);
   assert.match(panelSource, /İlk cihaz kaydı için onay iste/);
+  assert.match(panelSource, /createPasskeyCrossDeviceEnrollmentRequest/);
+  assert.match(panelSource, /trusted-device-cross-device-request/);
+  assert.match(panelSource, /Başka cihaz kayıt talebiniz mevcut güvenilir cihazınızın işlem bağlı Passkey onayını bekliyor/);
+  assert.match(panelSource, /Başka cihaz kaydını onayla/);
+  assert.match(panelSource, /CROSS_DEVICE_ENROLLMENT/);
   assert.match(panelSource, /INITIAL_ENROLLMENT/);
   assert.match(panelSource, /listPasskeyEnrollmentApprovals\(token\)/);
   assert.match(panelSource, /Yetkili kurum onayının süresi dolmuş/);
@@ -24,6 +29,7 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /getOptionalAdminPasskeyStepUpToken/);
   assert.match(apiSource, /issuePasskeyEnrollmentApproval[\s\S]*x-passkey-step-up-token/);
   assert.match(apiSource, /issuePasskeyRecoveryApproval[\s\S]*x-passkey-step-up-token/);
+  assert.match(apiSource, /cross-device-enrollment-requests/);
   assert.match(apiSource, /issuePasskeyOwnerBootstrapApproval[\s\S]*owner-bootstrap\/approvals/);
   assert.match(panelSource, /VITE_PASSKEY_OWNER_BOOTSTRAP_ENABLED/);
   assert.match(panelSource, /trusted-device-owner-bootstrap-grant/);

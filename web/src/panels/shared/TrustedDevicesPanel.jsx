@@ -3,6 +3,7 @@ import {
   getPasskeyRegistrationOptions,
   getPasskeyStepUpOptions,
   createPasskeyEnrollmentRequest,
+  createPasskeyCrossDeviceEnrollmentRequest,
   getPasskeyEnrollmentRequest,
   listPasskeyEnrollmentRequests,
   createPasskeyRecoveryRequest,
@@ -46,6 +47,8 @@ function humanizeError(error, fallback = "Güvenilir cihaz işlemi tamamlanamad�
     PASSKEY_ENROLLMENT_RATE_LIMITED: "Çok sayıda ilk cihaz talebi oluşturuldu. Lütfen daha sonra tekrar deneyin.",
     PASSKEY_ENROLLMENT_IDEMPOTENCY_REPLAY: "Bu ilk cihaz talebi daha önce oluşturuldu.",
     PASSKEY_ENROLLMENT_CONCURRENT_REQUEST: "Eşzamanlı ilk cihaz talebi oluştu. Mevcut talebi kullanın.",
+    PASSKEY_CROSS_DEVICE_EXISTING_DEVICE_REQUIRED: "Çapraz cihaz kaydı için önce mevcut güvenilir cihaz gerekir.",
+    PASSKEY_CROSS_DEVICE_REQUEST_ACTIVE: "Bu hesapta başka bir oturum için bekleyen cihaz talebi var.",
     PASSKEY_EXISTING_DEVICE_REQUIRED: "Yeni cihaz eklemek için mevcut güvenilir cihazınızı doğrulayın.",
     PASSKEY_STEP_UP_PROOF_INVALID: "Mevcut güvenilir cihaz doğrulaması geçersiz veya süresi dolmuş.",
     PASSKEY_REGISTRATION_INVALID: "Cihaz doğrulaması tamamlanamadı. İşlem yapılmadı; tekrar deneyebilirsiniz.",
@@ -124,6 +127,7 @@ export default function TrustedDevicesPanel() {
   const [revokePassword, setRevokePassword] = useState("");
   const [recoveryRequest, setRecoveryRequest] = useState(null);
   const [enrollmentRequest, setEnrollmentRequest] = useState(null);
+  const [crossDeviceRequest, setCrossDeviceRequest] = useState(null);
   const [recoveryToken, setRecoveryToken] = useState("");
   const [recoveryPassword, setRecoveryPassword] = useState("");
   const [recoveryRequests, setRecoveryRequests] = useState([]);
@@ -163,6 +167,14 @@ export default function TrustedDevicesPanel() {
         try { window.localStorage.removeItem(`seferpakt_passkey_enrollment_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
       }
       setEnrollmentRequest(ownEnrollment);
+      let ownCrossDevice = null;
+      try {
+        const storedId = window.localStorage.getItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`);
+        if (storedId) ownCrossDevice = (await getPasskeyEnrollmentRequest({ id: storedId, token }))?.request || null;
+      } catch {
+        try { window.localStorage.removeItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
+      }
+      setCrossDeviceRequest(ownCrossDevice);
       if (adminRecovery) {
         const enrollmentResult = await listPasskeyEnrollmentRequests(token).catch(() => ({ requests: [] }));
         setEnrollmentRequests(Array.isArray(enrollmentResult?.requests) ? enrollmentResult.requests : []);
@@ -199,6 +211,7 @@ export default function TrustedDevicesPanel() {
     return `${devices.length} güvenilir cihaz kayıtlı.`;
   }, [devices.length]);
   const pendingApproval = approvals.find((item) => item?.action === "RECOVERY")
+    || approvals.find((item) => item?.action === "CROSS_DEVICE_ENROLLMENT")
     || approvals.find((item) => item?.action === "INITIAL_ENROLLMENT")
     || null;
 
@@ -241,7 +254,8 @@ export default function TrustedDevicesPanel() {
       }
 
       let passkeyStepUpToken = null;
-      if (devices.length) {
+      const crossDeviceApproval = activeApproval?.action === "CROSS_DEVICE_ENROLLMENT";
+      if (devices.length && !crossDeviceApproval) {
         const stepUpPacket = await getPasskeyStepUpOptions({ token, action: "REGISTER_DEVICE" });
         const stepUpOptions = { ...stepUpPacket };
         const challengeId = stepUpOptions.challengeId;
@@ -265,6 +279,7 @@ export default function TrustedDevicesPanel() {
       setCurrentPassword("");
       setLabel("");
       setSuccess("Güvenilir cihazınız eklendi. Bu cihazla yapılabilecek işlemler mevcut yetki kurallarıyla sınırlıdır.");
+      try { window.localStorage.removeItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
       await loadDevices();
     } catch (nextError) {
       setError(humanizeError(nextError));
@@ -292,6 +307,30 @@ export default function TrustedDevicesPanel() {
       setSuccess("İlk cihaz kaydı için onay talebi oluşturuldu. Yetkili kurum yöneticisinin onayı bekleniyor.");
     } catch (nextError) {
       setError(humanizeError(nextError, "İlk cihaz onay talebi oluşturulamadı."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestCrossDeviceEnrollment() {
+    setError("");
+    setSuccess("");
+    if (!currentPassword) {
+      setError("Başka cihazda kayıt talebi oluşturmak için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const idempotencyKey = typeof crypto?.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `cross-device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const result = await createPasskeyCrossDeviceEnrollmentRequest({ token, currentPassword, idempotencyKey });
+      try { window.localStorage.setItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`, String(result.enrollmentRequestId)); } catch { /* status remains visible in this session */ }
+      setCrossDeviceRequest({ id: result.enrollmentRequestId, action: result.action, status: result.status, expiresAt: result.expiresAt, createdAt: result.createdAt });
+      setCurrentPassword("");
+      setSuccess("Başka cihaz için kayıt talebi oluşturuldu. Mevcut güvenilir cihazınızdan işlem bağlı Passkey onayı bekleniyor.");
+    } catch (nextError) {
+      setError(humanizeError(nextError, "Başka cihaz kayıt talebi oluşturulamadı."));
     } finally {
       setBusy(false);
     }
@@ -333,8 +372,10 @@ export default function TrustedDevicesPanel() {
     setBusy(true);
     try {
       const passkeyStepUpToken = await getOptionalAdminPasskeyStepUpToken();
-      await issuePasskeyEnrollmentApproval({ token, targetUserId: request.targetUserId, enrollmentRequestId: request.id, passkeyStepUpToken });
-      setSuccess("İlk cihaz talebi onaylandı. Hedef kullanıcı kendi ekranından kaydı tamamlayabilir.");
+      await issuePasskeyEnrollmentApproval({ token, targetUserId: request.targetUserId, enrollmentRequestId: request.id, action: request.action || "INITIAL_ENROLLMENT", passkeyStepUpToken });
+      setSuccess(request.action === "CROSS_DEVICE_ENROLLMENT"
+        ? "Başka cihaz kayıt talebi onaylandı. Hedef cihaz kendi oturumundan kaydı tamamlayabilir."
+        : "İlk cihaz talebi onaylandı. Hedef kullanıcı kendi ekranından kaydı tamamlayabilir.");
       await loadDevices();
     } catch (nextError) {
       setError(humanizeError(nextError, "İlk cihaz talebi onaylanamadı."));
@@ -398,6 +439,28 @@ export default function TrustedDevicesPanel() {
       setSuccess("İlk cihaz talebi iptal edildi.");
     } catch (nextError) {
       setError(humanizeError(nextError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelCrossDeviceEnrollment() {
+    if (!crossDeviceRequest?.id) return;
+    setError("");
+    setSuccess("");
+    if (!currentPassword) {
+      setError("Başka cihaz kayıt talebini iptal etmek için mevcut şifrenizi yazın.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await cancelPasskeyEnrollmentRequest({ id: crossDeviceRequest.id, currentPassword, token });
+      try { window.localStorage.removeItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
+      setCrossDeviceRequest((current) => ({ ...current, status: "CANCELED" }));
+      setCurrentPassword("");
+      setSuccess("Başka cihaz kayıt talebi iptal edildi.");
+    } catch (nextError) {
+      setError(humanizeError(nextError, "Başka cihaz kayıt talebi iptal edilemedi."));
     } finally {
       setBusy(false);
     }
@@ -564,6 +627,10 @@ export default function TrustedDevicesPanel() {
         <div className="muted" style={{ marginTop: 6, lineHeight: 1.5 }}>
           {pendingApproval?.action === "RECOVERY"
             ? "Kurum kurtarma onayıyla yeni cihaz eklerken mevcut güvenilir cihazınız da doğrulanır."
+            : pendingApproval?.action === "CROSS_DEVICE_ENROLLMENT"
+            ? "Başka cihaz kayıt talebiniz onaylandı. Bu cihazda parola ve yeni cihazın PIN/biyometrik doğrulaması birlikte gerekir."
+            : crossDeviceRequest?.status === "PENDING"
+            ? "Başka cihaz kayıt talebiniz mevcut güvenilir cihazınızın işlem bağlı Passkey onayını bekliyor."
             : devices.length
             ? "Yeni cihaz eklerken mevcut şifreniz ve mevcut güvenilir cihazınız birlikte doğrulanır."
             : "İlk cihaz kaydı, mevcut şifreniz ve yetkili kurum yöneticisinin kısa süreli onayı birlikte doğrulanınca açılır."}
@@ -585,6 +652,11 @@ export default function TrustedDevicesPanel() {
             Hesap kurtarma onayı bulundu. Yeni cihaz başarıyla doğrulanırsa önceki güvenilir cihazlar iptal edilir.
           </div>
         ) : null}
+        {crossDeviceRequest?.status === "PENDING" ? (
+          <div className="panelMeta" style={{ marginTop: 12 }} data-status="INFO">
+            Başka cihaz talebi beklemede. Onay gelince bu sayfayı yenileyip kaydı tamamlayabilirsiniz.
+          </div>
+        ) : null}
         <form onSubmit={register} style={{ display: "grid", gap: 10, marginTop: 12 }}>
           <label className="muted">Cihaz adı (isteğe bağlı)
             <input data-testid="trusted-device-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Örn. Ofis bilgisayarı" disabled={busy || !providerReady} />
@@ -603,7 +675,17 @@ export default function TrustedDevicesPanel() {
               İlk cihaz talebini iptal et
             </button>
           ) : null}
-          <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || (!devices.length && !pendingApproval)}>{busy ? "Doğrulanıyor..." : "Bu cihazı güvenilir olarak ekle"}</button>
+          {devices.length && !crossDeviceRequest?.status?.match?.(/^(PENDING|APPROVED)$/) ? (
+            <button type="button" className="btn" data-testid="trusted-device-cross-device-request" onClick={requestCrossDeviceEnrollment} disabled={busy || loading || !providerReady}>
+              Başka cihaz için kayıt onayı iste
+            </button>
+          ) : null}
+          {crossDeviceRequest?.status === "PENDING" || crossDeviceRequest?.status === "APPROVED" ? (
+            <button type="button" className="btn" data-testid="trusted-device-cross-device-cancel" onClick={cancelCrossDeviceEnrollment} disabled={busy || loading || !providerReady}>
+              Başka cihaz talebini iptal et
+            </button>
+          ) : null}
+          <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || (!devices.length && !pendingApproval) || (devices.length && crossDeviceRequest?.status === "PENDING")}>{busy ? "Doğrulanıyor..." : "Bu cihazı güvenilir olarak ekle"}</button>
         </form>
         {ownerBootstrapEligible ? (
           <div className="panelMeta" style={{ marginTop: 14 }} data-testid="trusted-device-owner-bootstrap">
@@ -670,8 +752,12 @@ export default function TrustedDevicesPanel() {
                   <div>{request.targetUser?.fullName || request.targetUser?.email || "Kullanıcı"} — {request.targetUser?.role || "hesap"}</div>
                   <div className="muted" style={{ marginTop: 4 }}>Tenant: ROOM {request.roomId ?? "-"} / COMPANY {request.companyId ?? "-"} • Son geçerlilik: {dateLabel(request.expiresAt)}</div>
                   <div className="saActions" style={{ marginTop: 8 }}>
-                    <button type="button" className="btn primary" onClick={() => approveEnrollment(request)} disabled={busy}>İlk cihaz kaydını onayla</button>
-                    <button type="button" className="btn" onClick={() => rejectEnrollment(request)} disabled={busy}>Reddet</button>
+                    <button type="button" className="btn primary" onClick={() => approveEnrollment(request)} disabled={busy}>
+                      {request.action === "CROSS_DEVICE_ENROLLMENT" ? "Başka cihaz kaydını onayla" : "İlk cihaz kaydını onayla"}
+                    </button>
+                    <button type="button" className="btn" onClick={() => rejectEnrollment(request)} disabled={busy}>
+                      {request.action === "CROSS_DEVICE_ENROLLMENT" ? "Talebi reddet" : "Reddet"}
+                    </button>
                   </div>
                 </div>
               ))}

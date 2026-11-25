@@ -217,6 +217,14 @@ export async function createPasskeyEnrollmentRequest({ currentPassword, idempote
   });
 }
 
+export async function createPasskeyCrossDeviceEnrollmentRequest({ currentPassword, idempotencyKey, token } = {}) {
+  return api("/api/auth/passkeys/cross-device-enrollment-requests", {
+    method: "POST",
+    token,
+    body: { currentPassword, idempotencyKey },
+  });
+}
+
 export async function listPasskeyEnrollmentRequests(token) {
   return api("/api/auth/passkeys/enrollment-requests", { method: "GET", token });
 }
@@ -233,12 +241,12 @@ export async function cancelPasskeyEnrollmentRequest({ id, currentPassword, toke
   });
 }
 
-export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, token, passkeyStepUpToken } = {}) {
+export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, action = "INITIAL_ENROLLMENT", token, passkeyStepUpToken } = {}) {
   return api("/api/auth/passkeys/enrollment-approvals", {
     method: "POST",
     token,
     headers: passkeyStepUpToken ? { "x-passkey-step-up-token": passkeyStepUpToken } : undefined,
-    body: { targetUserId, action: "INITIAL_ENROLLMENT", enrollmentRequestId },
+    body: { targetUserId, action, enrollmentRequestId },
   });
 }
 

@@ -293,6 +293,7 @@ model PasskeyStepUpProof {
 // the existing step-up proof of the issuing administrator.
 enum PasskeyEnrollmentAction {
   INITIAL_ENROLLMENT
+  CROSS_DEVICE_ENROLLMENT
   RECOVERY
 }
 
@@ -328,6 +329,8 @@ model PasskeyEnrollmentRequest {
   approvedByUserId Int?
   roomId           Int?
   companyId        Int?
+  action           PasskeyEnrollmentAction       @default(INITIAL_ENROLLMENT)
+  sessionBindingHash String?
   status           PasskeyEnrollmentRequestStatus @default(PENDING)
   idempotencyKey   String                         @unique
   expiresAt        DateTime
@@ -341,6 +344,8 @@ model PasskeyEnrollmentRequest {
   enrollmentApproval PasskeyEnrollmentApproval?
 
   @@index([targetUserId, status, expiresAt])
+  @@index([targetUserId, action, status, expiresAt])
+  @@index([sessionBindingHash, status, expiresAt])
   @@index([roomId, status, expiresAt])
   @@index([approvedByUserId, createdAt])
 }
