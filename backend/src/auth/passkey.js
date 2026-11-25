@@ -720,11 +720,12 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
   }
 
   const targetId = Number(targetUserId);
-  if (!Number.isInteger(targetId) || targetId <= 0 || targetId === Number(req.user.id)) {
+  const normalizedAction = normalizeEnrollmentAction(action);
+  const sameAccountCrossDeviceApproval = normalizedAction === PASSKEY_ENROLLMENT_ACTIONS.CROSS_DEVICE_ENROLLMENT
+    && targetId === Number(req.user.id);
+  if (!Number.isInteger(targetId) || targetId <= 0 || (targetId === Number(req.user.id) && !sameAccountCrossDeviceApproval)) {
     throw passkeyError(400, "PASSKEY_APPROVAL_TARGET_INVALID", "Güvenli cihaz onayı için farklı bir hedef kullanıcı gerekir.");
   }
-
-  const normalizedAction = normalizeEnrollmentAction(action);
   const target = await db.user.findUnique({
     where: { id: targetId },
     select: { id: true, role: true, roomId: true, companyId: true },
@@ -765,6 +766,12 @@ export async function issueEnrollmentApproval({ req, targetUserId, action, expir
       const requestAction = enrollmentRequest?.action || PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT;
       if (!enrollmentRequest || requestAction !== normalizedAction || !sameScope(target, enrollmentRequest)) {
         throw passkeyError(403, "PASSKEY_ENROLLMENT_REQUEST_INVALID", "Güvenilir cihaz talebi geçersiz, başka bir kuruma ait veya süresi dolmuş.");
+      }
+      if (sameAccountCrossDeviceApproval) {
+        const issuerActiveCount = await tx.webAuthnCredential.count({ where: { userId: req.user.id, revokedAt: null } });
+        if (issuerActiveCount === 0 || !enrollmentRequest.sessionBindingHash || enrollmentRequest.sessionBindingHash === sessionBindingHash(req)) {
+          throw passkeyError(403, "PASSKEY_CROSS_DEVICE_APPROVAL_REQUIRES_EXISTING_DEVICE_SESSION", "Başka cihaz talebi farklı bir oturumdaki mevcut güvenilir cihazdan onaylanmalıdır.");
+        }
       }
     }
     if (normalizedAction === PASSKEY_ENROLLMENT_ACTIONS.RECOVERY) {

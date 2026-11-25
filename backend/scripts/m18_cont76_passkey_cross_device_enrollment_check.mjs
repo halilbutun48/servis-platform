@@ -44,6 +44,7 @@ match("request_has_audit", passkey, /AUTH_PASSKEY_CROSS_DEVICE_ENROLLMENT_REQUES
 match("approval_requires_exact_action", passkey, /issueEnrollmentApproval[\s\S]*action: normalizedAction[\s\S]*enrollmentRequest/);
 match("approval_requires_existing_credential", passkey, /PASSKEY_ENROLLMENT_ACTIONS\.CROSS_DEVICE_ENROLLMENT[\s\S]*webAuthnCredential\.count[\s\S]*PASSKEY_CROSS_DEVICE_EXISTING_DEVICE_REQUIRED/);
 match("approval_rejects_self_approval", passkey, /targetId === Number\(req\.user\.id\)/);
+match("same_account_cross_approval_requires_distinct_session", passkey, /sameAccountCrossDeviceApproval[\s\S]*enrollmentRequest\.sessionBindingHash[\s\S]*sessionBindingHash\(req\)/);
 match("approval_requires_request_scope", passkey, /action: normalizedAction[\s\S]*sameScope\(target, enrollmentRequest\)/);
 
 match("registration_requires_cross_approval", passkey, /requestedAction === PASSKEY_ENROLLMENT_ACTIONS\.CROSS_DEVICE_ENROLLMENT[\s\S]*findEnrollmentApproval\([\s\S]*action: PASSKEY_ENROLLMENT_ACTIONS\.CROSS_DEVICE_ENROLLMENT/);
