@@ -688,6 +688,7 @@ export default function GuidedPlanModal({
     setOrgReturnType(prefill.orgReturnType);
     setOrgGatheringName(prefill.orgGatheringName);
     setDraftNote(prefill.draftNote);
+    if (prefill.daysSel) setDaysSel(prefill.daysSel);
     if (prefill.packKey) setPackKey(prefill.packKey);
     if (prefill.customSlots) setCustomSlots(prefill.customSlots);
     setStep(prefill.step);

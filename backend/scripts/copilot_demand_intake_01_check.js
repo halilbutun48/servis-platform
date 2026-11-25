@@ -383,6 +383,7 @@ async function main() {
   mustNot(JSON.stringify(companyPrep), 'sourceText', 'COMPANY response does not expose raw source text');
   must(String(companyPrep.formHandoff.available), 'false', 'form handoff requires explicit user request');
   must(companyPrep.formHandoff.prefill.clocks.join(','), '08:00,18:00', 'COMPANY request preserves two validated clocks for form review');
+  must(String(companyPrep.formHandoff.prefill.weekMask), '31', 'COMPANY request preserves weekday-only selection for form review');
 
   const multiTurnPrep = helperModule.buildCompanyDemandFormPrep({
     user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
@@ -403,6 +404,14 @@ async function main() {
   must(correctionPrep.collectedFields.headcount, '60', 'multi-turn correction replaces headcount');
   must(correctionPrep.collectedFields.direction, 'inbound', 'multi-turn correction replaces direction');
   must(correctionPrep.formHandoff.prefill.clocks.join(','), '09:00', 'multi-turn correction replaces schedule clocks');
+
+  const weekendCorrectionPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    priorMessages: [{ text: '45 personel için hafta içi sabah 8 akşam 6 servis istiyorum' }],
+    text: 'Cumartesi çalışmıyoruz.',
+  });
+  must(String(weekendCorrectionPrep.formHandoff.prefill.weekMask), '31', 'weekday correction preserves Monday-Friday form selection');
 
   const resetPrep = helperModule.buildCompanyDemandFormPrep({
     user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
@@ -459,6 +468,10 @@ async function main() {
   must(guidedUtilsSource, 'direction === "outbound" ? "OUTBOUND" : "INBOUND"', 'guided form preserves direction semantics');
   must(copilotPanelSource, 'clocks:', 'Copilot handoff keeps bounded clock values');
   must(workflowSource, 'clocks:', 'workflow handoff validates bounded clock values');
+  must(copilotPanelSource, 'weekMask:', 'Copilot handoff keeps bounded weekday mask');
+  must(workflowSource, 'weekMask:', 'workflow handoff validates bounded weekday mask');
+  must(guidedUtilsSource, 'selectedFromMask(weekMaskValue)', 'guided form converts weekday mask to selectable days');
+  must(guidedModalSource, 'setDaysSel(prefill.daysSel)', 'guided form applies weekday selection from demand handoff');
 
   mustNoDiffExceptWithIdentity(
     ['backend/src/routes', 'backend/src/services', 'prisma'],

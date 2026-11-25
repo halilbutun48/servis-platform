@@ -44,6 +44,9 @@ function readCompanyDemandFormPrep(scopeKey) {
         clocks: Array.isArray(prefill.clocks)
           ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
           : [],
+        weekMask: Number.isInteger(Number(prefill.weekMask)) && Number(prefill.weekMask) >= 1 && Number(prefill.weekMask) <= 127
+          ? Number(prefill.weekMask)
+          : null,
       },
     };
   } catch {

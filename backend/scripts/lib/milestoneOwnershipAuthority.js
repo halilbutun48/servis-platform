@@ -74,10 +74,18 @@ const authorityDescriptors = Object.freeze([
   }),
   Object.freeze({
     milestoneId: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
-    kind: "ACTIVE_NUMBERED_MILESTONE",
+    kind: "RETAINED_NUMBERED_MILESTONE",
     manifestFile: "m18CopilotUiElementAnchorOwnershipManifest.json",
     contractVersion: "MILESTONE_OWNERSHIP_V1",
     milestone: "#18",
+    active: false,
+  }),
+  Object.freeze({
+    milestoneId: "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+    kind: "ACTIVE_NUMBERED_MILESTONE",
+    manifestFile: "m19CopilotNaturalLanguageFormPrepOwnershipManifest.json",
+    contractVersion: "MILESTONE_OWNERSHIP_V1",
+    milestone: "#19",
     active: true,
   }),
 ]);
@@ -165,8 +173,10 @@ function assertNumberedMilestoneManifest({ descriptor, manifest }) {
   if (manifest.milestone !== descriptor.milestone) fail(`milestone number mismatch ${descriptor.manifestFile}`);
   if (manifest.baseImmutableTag !== PRE18_IMMUTABLE_CLOSURE_TAG) fail(`wrong immutable tag ${descriptor.manifestFile}`);
   if (manifest.baseImmutableHead !== PRE18_IMMUTABLE_CLOSURE_SHA) fail(`wrong immutable head ${descriptor.manifestFile}`);
-  const expectedStatus = descriptor.active ? "ACTIVE" : "IMMUTABLY_CLOSED";
-  if (manifest.status !== expectedStatus) fail(`wrong milestone status ${descriptor.manifestFile}`);
+  const expectedStatuses = descriptor.kind === "RETAINED_NUMBERED_MILESTONE"
+    ? ["ACTIVE", "IMMUTABLY_CLOSED"]
+    : [descriptor.active ? "ACTIVE" : "IMMUTABLY_CLOSED"];
+  if (!expectedStatuses.includes(manifest.status)) fail(`wrong milestone status ${descriptor.manifestFile}`);
   if (!Array.isArray(manifest.entries) || manifest.entries.length === 0) fail(`missing active entries ${descriptor.manifestFile}`);
 
   const seen = new Set();
@@ -245,11 +255,22 @@ export function readMilestoneOwnershipAuthority() {
 }
 
 export function activeMilestoneTouchedPaths(authority = readMilestoneOwnershipAuthority()) {
-  return Object.freeze(authority.activeMilestone.manifest.entries.filter((entry) => !isCanonicalDependencyReferenceEntry(entry)).map((entry) => Object.freeze({
+  const retainedEntries = authority.retainedMilestones.flatMap((retained) => retained.manifest.entries.map((entry) => ({
+    ...entry,
+    path: normalizePath(entry.path),
+    milestoneId: retained.descriptor.milestoneId,
+  })));
+  const activeEntries = authority.activeMilestone.manifest.entries.map((entry) => ({
     ...entry,
     path: normalizePath(entry.path),
     milestoneId: authority.activeMilestone.descriptor.milestoneId,
-  })));
+  }));
+  const merged = new Map();
+  for (const entry of retainedEntries) merged.set(entry.path, entry);
+  for (const entry of activeEntries) merged.set(entry.path, entry);
+  return Object.freeze([...merged.values()]
+    .filter((entry) => !isCanonicalDependencyReferenceEntry(entry))
+    .map((entry) => Object.freeze(entry)));
 }
 
 /**
@@ -267,11 +288,20 @@ export function activeMilestoneCurrentScopeTouchedPaths(authority = readMileston
 }
 
 export function activeMilestoneDependencyReferences(authority = readMilestoneOwnershipAuthority()) {
-  return Object.freeze(authority.activeMilestone.manifest.entries.filter(isCanonicalDependencyReferenceEntry).map((entry) => Object.freeze({
+  const retainedEntries = authority.retainedMilestones.flatMap((retained) => retained.manifest.entries.map((entry) => ({
+    ...entry,
+    path: normalizePath(entry.path),
+    milestoneId: retained.descriptor.milestoneId,
+  })));
+  const activeEntries = authority.activeMilestone.manifest.entries.map((entry) => ({
     ...entry,
     path: normalizePath(entry.path),
     milestoneId: authority.activeMilestone.descriptor.milestoneId,
-  })));
+  }));
+  const merged = new Map();
+  for (const entry of retainedEntries.filter(isCanonicalDependencyReferenceEntry)) merged.set(entry.path, entry);
+  for (const entry of activeEntries.filter(isCanonicalDependencyReferenceEntry)) merged.set(entry.path, entry);
+  return Object.freeze([...merged.values()].map((entry) => Object.freeze(entry)));
 }
 
 export function activeMilestoneCurrentHeadEntries(authority = readMilestoneOwnershipAuthority()) {

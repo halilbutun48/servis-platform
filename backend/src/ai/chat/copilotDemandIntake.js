@@ -457,6 +457,16 @@ function parseClockValue(hour, minute = '00') {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+function extractDemandWeekMask(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  if (/\b(?:hafta ici|hafta içi)\b/u.test(normalized)
+    || /\bcumartesi\b.*\b(?:calismiyoruz|çalışmıyoruz|calismaz|çalışmaz|yok|olmasin|olmasın)\b/iu.test(normalized)) {
+    return 31;
+  }
+  if (/\b(?:her gun|her gün|gunluk|günlük)\b/u.test(normalized)) return 127;
+  return 0;
+}
+
 function extractClockValues(text) {
   const values = [];
   const source = String(text || '');
@@ -489,6 +499,7 @@ function extractNaturalDemandFields(text, context = {}) {
   const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
   const date = source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
   const clocks = extractClockValues(source);
+  const weekMask = extractDemandWeekMask(source);
   const direction = /\b(?:tek yön|tek yon|sadece sabah|sadece gidiş|sadece gidis)\b/u.test(normalized)
     ? 'inbound'
     : /\b(?:sadece akşam|sadece aksam|sadece dönüş|sadece donus)\b/u.test(normalized)
@@ -502,7 +513,8 @@ function extractNaturalDemandFields(text, context = {}) {
       : normalized.includes('getir') || normalized.includes('sabah') || normalized.includes('gidis')
         ? 'inbound'
         : '';
-  const scheduleParts = [frequency, date, clocks.length ? `saatler: ${clocks.join(' / ')}` : ''].filter(Boolean);
+  const scheduleFrequency = frequency || (weekMask === 31 ? 'hafta ici' : weekMask === 127 ? 'her gun' : '');
+  const scheduleParts = [scheduleFrequency, date, clocks.length ? `saatler: ${clocks.join(' / ')}` : ''].filter(Boolean);
 
   return {
     organization: String(context.organization || organizationMatch?.[1] || '').trim(),
@@ -512,6 +524,7 @@ function extractNaturalDemandFields(text, context = {}) {
     dateOrFrequency: context.dateOrFrequency || scheduleParts.join(', '),
     scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
     clocks,
+    weekMask,
   };
 }
 
@@ -546,7 +559,7 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
   const priorFields = extractNaturalDemandFields(sourceMessages.join(' '), context);
   const currentFields = extractNaturalDemandFields(currentText, context);
   const currentNormalized = normalizeDemandIntakeText(currentText);
-  const currentHasSchedule = Boolean(currentFields.dateOrFrequency || currentFields.clocks.length);
+  const currentHasSchedule = Boolean(currentFields.dateOrFrequency || currentFields.clocks.length || currentFields.weekMask);
   const currentHasDirection = Boolean(currentFields.direction);
   const currentHasHeadcount = Boolean(currentFields.headcount);
   const currentHasLocation = Boolean(currentFields.location);
@@ -561,6 +574,7 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
     dateOrFrequency: currentHasSchedule ? currentFields.dateOrFrequency : priorFields.dateOrFrequency || combinedFields.dateOrFrequency,
     scheduleNote: currentHasSchedule ? currentFields.scheduleNote : priorFields.scheduleNote || combinedFields.scheduleNote,
     clocks: currentHasSchedule ? currentFields.clocks : priorFields.clocks,
+    weekMask: currentHasSchedule ? currentFields.weekMask : priorFields.weekMask,
     correctionDetected: currentHasHeadcount || currentHasDirection || currentHasSchedule || currentHasLocation || currentHasOrganization,
     topicReset: shouldResetCompanyDemandConversation(currentText),
     currentText: currentNormalized,
@@ -649,6 +663,9 @@ export function buildCompanyDemandFormPrep({
     dateOrFrequency: draft.collectedFields.dateOrFrequency || '',
     note: extracted.scheduleNote || '',
     clocks: Array.isArray(extracted.clocks) ? extracted.clocks.slice(0, 4) : [],
+    weekMask: Number.isInteger(extracted.weekMask) && extracted.weekMask >= 1 && extracted.weekMask <= 127
+      ? extracted.weekMask
+      : null,
   });
   const formHandoff = Object.freeze({
     available: handoffAllowed,

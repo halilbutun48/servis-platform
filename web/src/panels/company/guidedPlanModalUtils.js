@@ -280,6 +280,8 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
   const clocks = Array.isArray(prefill.clocks)
     ? prefill.clocks.filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(value || ""))).slice(0, 4)
     : [];
+  const weekMaskValue = Number(prefill.weekMask);
+  const hasWeekMask = Number.isInteger(weekMaskValue) && weekMaskValue >= 1 && weekMaskValue <= 127;
   const hasTwoClocks = clocks.length >= 2;
   const currentHubLatValue = coordNum(currentHubLat);
   const currentHubLngValue = coordNum(currentHubLng);
@@ -293,6 +295,7 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
     orgGatheringName: "Personel servis talep taslağı",
     draftNote: note,
     packKey: hasTwoClocks ? "CUSTOM" : null,
+    daysSel: hasWeekMask ? selectedFromMask(weekMaskValue) : null,
     customSlots: hasTwoClocks
       ? [{ label: "Taslak saatleri", startHHMM: clocks[0], endHHMM: clocks[1], direction: slotDirection, pattern: "ONE_WAY" }]
       : null,
