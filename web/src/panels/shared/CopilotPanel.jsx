@@ -50,6 +50,7 @@ const COPILOT_TERMINAL_TITLE = COPILOT_TERMINAL.title || "Sefer Abi";
 const DRAWER_STORAGE_KEY = "psv1:copilot:drawer:v4";
 const FULL_WORKSPACE_HANDOFF_KEY = "psv1:copilot:full-workspace-handoff:v1";
 const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
+const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
 
 function readFullWorkspaceHandoff(scopeKey = "") {
   if (!scopeKey || typeof window === "undefined") return null;
@@ -935,6 +936,53 @@ export default function CopilotPanel() {
         return;
       }
       navigate(normalizeCompanyPath(me, '/company'));
+      return;
+    }
+    if (String(action?.actionKind || '').toUpperCase() === 'OPEN_COMPANY_BUDGET_FORM') {
+      if (String(me?.role || '').toUpperCase() !== 'COMPANY' || !authScopeKey) {
+        setCopyMsg('Bu bütçe formu yalnızca yetkili COMPANY oturumunda açılabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const budgetAmountMinorValue = Number(prefill.budgetAmountMinor);
+      const budgetAmountMinor = Number.isSafeInteger(budgetAmountMinorValue) && budgetAmountMinorValue >= 0 && budgetAmountMinorValue <= 1e15
+        ? String(budgetAmountMinorValue)
+        : '';
+      const periodValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || '').trim()) ? String(value).trim() : '';
+      const currencyCode = String(prefill.currencyCode || '').trim().toUpperCase() === 'TRY' ? 'TRY' : '';
+      const warningThresholdValue = Number(prefill.warningThresholdBps);
+      const warningThresholdBps = Number.isSafeInteger(warningThresholdValue) && warningThresholdValue >= 0 && warningThresholdValue <= 10000
+        ? String(warningThresholdValue)
+        : '';
+      const payload = {
+        version: 'M19-COMPANY-BUDGET-FORM-PREP-01',
+        scopeKey: authScopeKey,
+        createdAt: new Date().toISOString(),
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: {
+          budgetAmountMinor,
+          periodStart: periodValue(prefill.periodStart),
+          periodEnd: periodValue(prefill.periodEnd),
+          currencyCode,
+          description: String(prefill.description || '').trim().slice(0, 240),
+          warningThresholdBps,
+        },
+      };
+      if (!payload.prefill.budgetAmountMinor && !payload.prefill.periodStart && !payload.prefill.periodEnd && !payload.prefill.description) {
+        setCopyMsg('Bütçe taslağında aktarılabilir doğrulanmış alan bulunamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(`${COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX}:${authScopeKey}`, JSON.stringify(payload));
+      } catch {
+        setCopyMsg('Bütçe taslağı bu oturumda hazırlanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      navigate(normalizeCompanyPath(me, '/company/financial-operations'));
       return;
     }
     if (String(action?.actionKind || '').toUpperCase() === 'CLEAR_FILTER') {

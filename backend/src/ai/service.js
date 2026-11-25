@@ -50,9 +50,90 @@ import { listPublicLeadReviewQueue } from "../services/publicLeadService.js";
 import { getRegionCapacitySnapshot } from "../ops/regionCapacity.js";
 import { buildRegionCapacityReply, resolveSuperAdminRegionCapacityRequest } from "./regionCapacitySemantic.js";
 import { buildSchoolParentAccessHistoryResponse } from "./chat/schoolParentAccessContext.js";
-import { buildCompanyDemandFormPrep } from "./chat/copilotDemandIntake.js";
+import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep } from "./chat/copilotDemandIntake.js";
 
 const INDEPENDENT_ROOM_FINANCE_VIEWS = new Set(["overview", "expenses"]);
+
+function buildCompanyBudgetFormPrepResponse({ user, screenContext, message, conversationState, semanticPlan } = {}) {
+  if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
+  const screenPath = String(screenContext?.path || "").split("?")[0];
+  if (!screenPath.startsWith("/company")) return null;
+
+  const prep = buildCompanyBudgetFormPrep({
+    user,
+    text: message,
+    priorMessages: conversationState?.recentMessages,
+    screenContext,
+  });
+  if (!prep) return null;
+
+  const missingLabels = {
+    budgetAmountMinor: "bütçe tutarı",
+    periodStart: "dönem başlangıcı",
+    periodEnd: "dönem bitişi",
+    currencyCode: "desteklenen para birimi",
+  };
+  const readableMissing = prep.missingFields.map((field) => missingLabels[field] || field).join(", ");
+  const reply = prep.writeIntentDetected
+    ? "Bu bütçe isteğini otomatik olarak kaydetmiyor, göndermiyor veya onaylamıyorum. Bilgileri yalnızca taslak olarak hazırladım; mevcut formu açıp kontrol ettikten sonra yazma adımını sen başlatırsın."
+    : prep.missingFields.length
+      ? `Bütçe taslağını hazırladım. ${readableMissing} bilgisi henüz net değil; mevcut forma tam aktarım yapmadan önce bunu netleştirelim.`
+      : "Bütçe taslağını hazırladım. Mevcut formu açınca tutarı, dönemi ve açıklamayı kontrol edip değiştirebilirsin; bu aşamada kayıt veya finansal hesaplama yapılmadı.";
+  const nextAction = prep.formHandoff.available
+    ? "Mevcut bütçe formunu açıp taslağı kontrol et; kaydetme veya gönderme adımını yalnız sen başlatırsın."
+    : prep.missingFields.length
+      ? "Eksik bütçe alanlarını yanıtla. Tamamlandığında mevcut bütçe formunu açabilirsin."
+      : "Forma geçmek istersen “bütçeyi forma aktar” yaz.";
+
+  return {
+    ok: true,
+    copilotVersion: "M19-COMPANY-BUDGET-FORM-PREP-01",
+    generatedAt: new Date().toISOString(),
+    intent: "CHAT_HELP",
+    intentLabel: "Bütçe taslağı hazırlığı",
+    entityType: "screen",
+    entityId: Number(screenContext?.id || 0) || 0,
+    entityLabel: screenContext?.label || "Finansal Operasyonlar",
+    provider: "local-copilot-budget-form-prep",
+    providerSummary: "company-budget-draft-to-existing-form",
+    mode: "RULE_BASED",
+    scope: {
+      role: "COMPANY",
+      companyKind: String(user?.companyKind || screenContext?.companyKind || ""),
+      companyId: user?.companyId ?? null,
+      summary: "Yalnızca sunucu oturumundaki yetkili COMPANY kapsamı kullanıldı; kullanıcı metni tenant yetkisi vermedi.",
+    },
+    reply,
+    summary: reply,
+    contextSummary: "Bütçe taslağı draft-only olarak hazırlandı; mevcut form açılmadan hiçbir bütçe kaydı veya finansal hesaplama yapılmadı.",
+    questionType: "COMPANY_BUDGET_FORM_PREP",
+    activeTopic: "COMPANY_BUDGET_PREP",
+    assistantIntent: "COMPANY_BUDGET_FORM_PREP",
+    responseSections: [
+      { title: "Taslak özeti", body: prep.draftSummary },
+      { title: "Sıradaki güvenli adım", body: nextAction },
+    ],
+    safetyNotes: prep.safetyNotes,
+    budgetDraft: prep,
+    formHandoff: prep.formHandoff,
+    roleBoundary: "Yalnızca yetkili COMPANY tenant kapsamı kullanıldı. Bütçe taslağı hazırlama yazma yetkisi vermez.",
+    readOnly: true,
+    writeAction: false,
+    draftOnly: true,
+    noWriteAction: true,
+    persisted: false,
+    quickActions: prep.formHandoff.available ? [prep.formHandoff] : [],
+    suggestedChips: prep.formHandoff.available ? ["Mevcut bütçe formunu aç"] : (prep.clarifyingQuestions || []),
+    contextualSuggestedChips: prep.formHandoff.available ? ["Mevcut bütçe formunu aç"] : (prep.clarifyingQuestions || []),
+    followUpPrompt: nextAction,
+    semanticPlan: {
+      ...(semanticPlan || {}),
+      family: "COMPANY_BUDGET_FORM_PREP",
+      intentFamily: "COMPANY_BUDGET_FORM_PREP",
+      authorizationDecision: { status: "ALLOW", authorizationStatus: "AUTHORIZED_COMPANY_SCOPE" },
+    },
+  };
+}
 
 function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conversationState, semanticPlan } = {}) {
   if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
@@ -4954,6 +5035,14 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         : canonicalAuthorization.deniedCandidateRefs,
     };
     if (canonicalAuthorization.status === "ALLOW" && !roleScopedTargetDenied) {
+      const companyBudgetFormPrepResponse = buildCompanyBudgetFormPrepResponse({
+        user,
+        screenContext,
+        message,
+        conversationState,
+        semanticPlan,
+      });
+      if (companyBudgetFormPrepResponse) return companyBudgetFormPrepResponse;
       const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
         user,
         screenContext,

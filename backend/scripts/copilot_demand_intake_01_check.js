@@ -438,6 +438,62 @@ async function main() {
   must(String(writeIntentPrep.writeIntentDetected), 'true', 'automatic save/send intent is detected');
   must(String(writeIntentPrep.draftOnly), 'true', 'write intent remains draft-only');
 
+  const companyBudgetUser = { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' };
+  const budgetContext = { user: companyBudgetUser, screenContext: { path: '/company/financial-operations', companyKind: 'COMPANY' } };
+  const budgetDraft = helperModule.buildCompanyBudgetFormPrep({
+    ...budgetContext,
+    text: '450 çalışanımız için üç vardiyalı servis bütçesi hazırlamak istiyorum.',
+  });
+  must(String(budgetDraft?.draftOnly), 'true', 'COMPANY budget prep is draft-only');
+  must(String(budgetDraft?.noWriteAction), 'true', 'COMPANY budget prep has no-write contract');
+  must(String(budgetDraft?.budgetAmountMinor), 'null', 'budget context without amount does not invent a financial value');
+  must(String(budgetDraft?.context?.headcount), '450', 'budget context extracts employee count as context only');
+  must(String(budgetDraft?.context?.shiftCount), '3', 'budget context extracts shift count as context only');
+  must(budgetDraft?.missingFields.join(' '), 'budgetAmountMinor', 'budget prep asks for missing amount');
+  mustNot(JSON.stringify(budgetDraft), 'sourceText', 'budget response does not expose raw source text');
+
+  const monthlyBudget = helperModule.buildCompanyBudgetFormPrep({
+    ...budgetContext,
+    text: 'Aylık servis bütçemiz 600 bin lira olsun.',
+  });
+  must(String(monthlyBudget?.budgetAmountMinor), '60000000', 'budget prep parses 600 thousand TRY into minor units');
+  must(monthlyBudget?.periodHint, 'MONTHLY', 'budget prep preserves monthly period hint');
+  must(monthlyBudget?.missingFields.join(' '), 'periodStart', 'budget prep asks for explicit period start');
+  must(monthlyBudget?.formHandoff.actionKind, 'OPEN_COMPANY_BUDGET_FORM', 'budget prep uses canonical budget form handoff');
+  must(String(monthlyBudget?.formHandoff.available), 'false', 'budget form handoff waits for required period fields');
+
+  const budgetCorrection = helperModule.buildCompanyBudgetFormPrep({
+    ...budgetContext,
+    priorMessages: [{ text: 'Aylık servis bütçemiz 600 bin lira olsun.' }],
+    text: 'Personel sayısını 480 yap, bütçe aynı kalsın.',
+  });
+  must(String(budgetCorrection?.budgetAmountMinor), '60000000', 'budget correction preserves prior amount');
+  must(String(budgetCorrection?.context?.headcount), '480', 'budget correction keeps employee count as context');
+
+  const budgetHandoff = helperModule.buildCompanyBudgetFormPrep({
+    ...budgetContext,
+    priorMessages: [{ text: 'Aylık servis bütçemiz 600 bin lira olsun.' }],
+    text: 'Dönem 2026-01-01 ile 2026-12-31 olsun, bütçeyi mevcut forma aktar.',
+  });
+  must(String(budgetHandoff?.formHandoff.available), 'true', 'budget handoff requires explicit form request and valid period');
+  must(budgetHandoff?.formHandoff.prefill.budgetAmountMinor, '60000000', 'budget handoff carries bounded amount');
+  must(budgetHandoff?.formHandoff.prefill.periodStart, '2026-01-01', 'budget handoff carries bounded period start');
+  must(budgetHandoff?.formHandoff.prefill.periodEnd, '2026-12-31', 'budget handoff carries bounded period end');
+
+  const foreignCurrencyBudget = helperModule.buildCompanyBudgetFormPrep({
+    ...budgetContext,
+    text: 'Aylık bütçemiz 10 bin euro olsun; bütçeyi forma aktar.',
+  });
+  must(String(foreignCurrencyBudget?.formHandoff.available), 'false', 'unsupported currency cannot reach budget form handoff');
+  must(foreignCurrencyBudget?.missingFields.join(' '), 'currencyCode', 'unsupported currency remains a clarification');
+
+  const deniedBudgetRole = helperModule.buildCompanyBudgetFormPrep({
+    user: { id: 702, role: 'DRIVER', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company/financial-operations', companyKind: 'COMPANY' },
+    text: 'Bütçeyi forma aktar.',
+  });
+  must(String(deniedBudgetRole === null), 'true', 'non-COMPANY role cannot enter budget form prep');
+
   const deniedRole = helperModule.buildCompanyDemandFormPrep({
     user: { id: 702, role: 'DRIVER', companyId: 44, companyKind: 'COMPANY' },
     screenContext: { path: '/company', companyKind: 'COMPANY' },
@@ -458,9 +514,19 @@ async function main() {
   const guidedModalSource = read('web/src/panels/company/GuidedPlanModal.jsx');
   const guidedUtilsSource = read('web/src/panels/company/guidedPlanModalUtils.js');
   must(prepSource, 'buildCompanyDemandFormPrepResponse', 'service integrates COMPANY form-prep response');
+  must(prepSource, 'buildCompanyBudgetFormPrepResponse', 'service integrates COMPANY budget form-prep response');
+  must(prepSource, 'COMPANY_BUDGET_FORM_PREP', 'service exposes budget form-prep topic');
   must(prepSource, 'noWriteAction: true', 'service response keeps no-write contract');
   must(copilotPanelSource, 'OPEN_COMPANY_DEMAND_FORM', 'Copilot exposes explicit form handoff action');
+  must(copilotPanelSource, 'OPEN_COMPANY_BUDGET_FORM', 'Copilot exposes explicit budget form handoff action');
+  must(copilotPanelSource, 'psv1:companyBudgetFormPrep:v1', 'budget handoff is session-scoped');
   must(copilotPanelSource, 'sessionStorage.setItem', 'Copilot handoff is session-scoped');
+  const financePanelSource = read('web/src/panels/shared/FinancialOperationsPanel.jsx');
+  must(financePanelSource, 'readCompanyBudgetFormPrep', 'canonical financial form consumes budget handoff');
+  must(financePanelSource, 'companyBudgetFormPrep', 'financial form uses budget handoff storage contract');
+  must(financePanelSource, 'Bütçe taslağı mevcut forma aktarıldı', 'financial form keeps user-review message');
+  const budgetDoc = read('docs/COMPANY_BUDGET_AND_SERVICE_COST_01.md');
+  must(budgetDoc, 'Budget plan lifecycle', 'budget handoff remains attached to canonical budget lifecycle');
   must(workflowSource, 'readCompanyDemandFormPrep', 'existing COMPANY workflow consumes handoff');
   must(guidedModalSource, 'buildGuidedPlanModalDemandDraftPrefill', 'existing guided form owns demand prefill');
   must(guidedModalSource, 'setCustomSlots(prefill.customSlots)', 'guided form receives validated clock prefill');

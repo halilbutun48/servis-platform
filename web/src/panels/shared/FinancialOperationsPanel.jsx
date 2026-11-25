@@ -5,6 +5,7 @@ import { api } from "../../api";
 import PanelChrome from "../../components/PanelChrome";
 import { getApiErrorInfo } from "../../utils/apiContract";
 import { humanizeUserFacingText } from "../../utils/terminology";
+import { copilotAuthScopeKey } from "../../utils/copilotSharedState";
 import {
   activateCompanyBudgetPlan,
   approveCompanyBudgetPlan,
@@ -245,6 +246,43 @@ function readCompanyBudgetPlanQueryInput() {
   const hashQuery = String(window.location.hash || "").split("?")[1] || "";
   const budgetPlanId = Number(new URLSearchParams(hashQuery).get("budgetPlanId") || 0);
   return Number.isSafeInteger(budgetPlanId) && budgetPlanId > 0 ? String(budgetPlanId) : "";
+}
+
+const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
+const COMPANY_BUDGET_FORM_PREP_MAX_AGE_MS = 15 * 60 * 1000;
+
+function readCompanyBudgetFormPrep(scopeKey = "") {
+  if (!scopeKey || typeof window === "undefined") return null;
+  const storageKey = `${COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX}:${scopeKey}`;
+  try {
+    const raw = window.sessionStorage.getItem(storageKey);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(storageKey);
+    const parsed = JSON.parse(raw);
+    const createdAt = Date.parse(String(parsed?.createdAt || ""));
+    if (parsed?.version !== "M19-COMPANY-BUDGET-FORM-PREP-01"
+      || parsed?.scopeKey !== scopeKey
+      || parsed?.draftOnly !== true
+      || parsed?.noWriteAction !== true
+      || !Number.isFinite(createdAt)
+      || Date.now() - createdAt < 0
+      || Date.now() - createdAt > COMPANY_BUDGET_FORM_PREP_MAX_AGE_MS) return null;
+    const prefill = parsed?.prefill && typeof parsed.prefill === "object" ? parsed.prefill : {};
+    const amount = Number(prefill.budgetAmountMinor);
+    const warning = Number(prefill.warningThresholdBps);
+    const normalizedDate = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || "").trim()) ? String(value).trim() : "";
+    return {
+      budgetAmountMinor: Number.isSafeInteger(amount) && amount >= 0 && amount <= 1e15 ? String(amount) : "",
+      periodStart: normalizedDate(prefill.periodStart),
+      periodEnd: normalizedDate(prefill.periodEnd),
+      currencyCode: String(prefill.currencyCode || "").trim().toUpperCase() === "TRY" ? "TRY" : "",
+      description: String(prefill.description || "").trim().slice(0, 240),
+      warningThresholdBps: Number.isSafeInteger(warning) && warning >= 0 && warning <= 10000 ? String(warning) : "",
+    };
+  } catch {
+    try { window.sessionStorage.removeItem(storageKey); } catch { /* best effort */ }
+    return null;
+  }
 }
 
 function readCompanyIncomeInvoiceQueryInput() {
@@ -2416,6 +2454,7 @@ function buildDeniedText(scope, me) {
 
 function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = false }) {
   const { token, me } = useSession();
+  const authScopeKey = copilotAuthScopeKey(token, me);
   const [roomCostFocus, setRoomCostFocus] = useState(() => readRoomCostFocus({ usePersistedRoomSelection: scope === "ROOM" }));
   const [, setServiceCostContext] = useState(() => roomServiceContextFromFocus(readRoomCostFocus({ usePersistedRoomSelection: scope === "ROOM" })));
   const roomCostFocusRef = useRef(roomCostFocus);
@@ -2424,6 +2463,7 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
   const canView = useMemo(() => allowedForScope(scope, me), [scope, me]);
   const canManageRoomCosts = scope === "ROOM" && normalizeText(me?.role) === "ROOM";
   const [form, setForm] = useState(() => initialForm());
+  const [budgetPrepHandoff, setBudgetPrepHandoff] = useState(null);
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState("");
@@ -2453,6 +2493,11 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
   useEffect(() => {
     roomCostFocusRef.current = roomCostFocus;
   }, [roomCostFocus]);
+  useEffect(() => {
+    if (scope !== "COMPANY" || !authScopeKey || String(me?.role || "").toUpperCase() !== "COMPANY") return;
+    const next = readCompanyBudgetFormPrep(authScopeKey);
+    if (next) setBudgetPrepHandoff(next);
+  }, [authScopeKey, me?.role, scope]);
   const effectiveRoomCostFocus = useMemo(() => {
     if (
       scope === "ROOM"
@@ -3098,6 +3143,23 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
     }
     setRefreshTick((current) => current + 1);
   }
+
+  useEffect(() => {
+    if (scope !== "COMPANY" || !budgetPrepHandoff) return;
+    setForm((prev) => {
+      if (!companyPlanFormIsBlank(prev)) return prev;
+      return {
+        ...prev,
+        budgetAmountMinor: budgetPrepHandoff.budgetAmountMinor || prev.budgetAmountMinor,
+        periodStart: budgetPrepHandoff.periodStart || prev.periodStart,
+        periodEnd: budgetPrepHandoff.periodEnd || prev.periodEnd,
+        currencyCode: budgetPrepHandoff.currencyCode || prev.currencyCode,
+        description: budgetPrepHandoff.description || prev.description,
+        warningThresholdBps: budgetPrepHandoff.warningThresholdBps || prev.warningThresholdBps,
+      };
+    });
+    setActionOk("Bütçe taslağı mevcut forma aktarıldı. Kaydetmeden önce alanları kontrol et.");
+  }, [budgetPrepHandoff, scope]);
 
   useEffect(() => {
     if (scope !== "COMPANY") return;

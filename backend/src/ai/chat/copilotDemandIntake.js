@@ -702,6 +702,254 @@ export function buildCompanyDemandFormPrep({
   });
 }
 
+export const COMPANY_BUDGET_FORM_PREP_VERSION = 'M19-COMPANY-BUDGET-FORM-PREP-01';
+
+const COMPANY_BUDGET_FORM_PREP_SAFETY_NOTES = Object.freeze([
+  'Yalnızca mevcut COMPANY bütçe formu için draft-only hazırlık yapılır.',
+  'Bütçe kaydı, gönderimi, onayı veya aktivasyonu otomatik yapılmaz.',
+  'Kişi sayısı ve vardiya bilgisi yalnız bağlam notu olarak tutulur; finansal tutar hesaplanmaz.',
+  'Para birimi ve dönem desteklenmiyorsa değer uydurulmaz; kullanıcıdan netleştirme istenir.',
+  'Yetki sunucu oturumundaki COMPANY ve companyId kapsamından alınır.',
+]);
+
+const TURKISH_NUMBER_WORDS = Object.freeze({
+  sifir: 0,
+  bir: 1,
+  iki: 2,
+  uc: 3,
+  dort: 4,
+  bes: 5,
+  alti: 6,
+  yedi: 7,
+  sekiz: 8,
+  dokuz: 9,
+  on: 10,
+  yirmi: 20,
+  otuz: 30,
+  kirk: 40,
+  elli: 50,
+  altmis: 60,
+  yetmis: 70,
+  seksen: 80,
+  doksan: 90,
+});
+
+function parseTurkishWholeNumber(value) {
+  const text = normalizeDemandIntakeText(value);
+  const digitMatch = text.match(/\d[\d.,\s]*/u);
+  if (digitMatch) {
+    const digits = digitMatch[0].replace(/[^\d]/g, '');
+    if (digits) return Number.parseInt(digits, 10);
+  }
+  const words = text.split(/\s+/u).filter(Boolean);
+  if (!words.length) return null;
+  let total = 0;
+  for (const word of words) {
+    if (!Object.prototype.hasOwnProperty.call(TURKISH_NUMBER_WORDS, word)) return null;
+    total += TURKISH_NUMBER_WORDS[word];
+  }
+  return total > 0 ? total : 0;
+}
+
+function parseBudgetMajorNumber(rawValue, multiplier = 1) {
+  const raw = String(rawValue || '').trim().replace(/\s+/g, '');
+  if (!raw) return null;
+  let normalized = raw;
+  if (raw.includes(',') && raw.includes('.')) {
+    normalized = raw.lastIndexOf(',') > raw.lastIndexOf('.')
+      ? raw.replace(/\./g, '').replace(',', '.')
+      : raw.replace(/,/g, '');
+  } else if (raw.includes(',')) {
+    const parts = raw.split(',');
+    normalized = parts[parts.length - 1].length <= 2 ? raw.replace(',', '.') : raw.replace(/,/g, '');
+  } else if ((raw.match(/\./g) || []).length > 1 || /\.\d{3}$/u.test(raw)) {
+    normalized = raw.replace(/\./g, '');
+  }
+  const major = Number(normalized);
+  if (!Number.isFinite(major) || major < 0) return null;
+  const result = Math.round(major * multiplier * 100);
+  return Number.isSafeInteger(result) && result >= 0 && result <= 1e15 ? result : null;
+}
+
+function extractBudgetAmountMinor(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  const amountPattern = /(?:b(?:u|ü)t(?:c|ç)e(?:m(?:iz)?|yi|ce)?|ayl(?:i|ı)k servis b(?:u|ü)t(?:c|ç)em(?:iz)?|servis b(?:u|ü)t(?:c|ç)esi)?\s*(?:de|da|olarak|olsun|tutar(?:i|ı)?|:)?\s*(\d[\d.,\s]*|bir|iki|uc|dort|be[sş]|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)\s*(bin|milyon)?\s*(tl|lira|liras(?:i|ı)|₺|try)?/iu;
+  const direct = normalized.match(amountPattern);
+  if (!direct) return null;
+  const hasBudgetContext = /\b(?:butce\w*|maliyet\w*|harcama plan\w*)\b/u.test(normalized);
+  if (!direct[3] && !hasBudgetContext) return null;
+  if (!direct[3]) {
+    const budgetIndex = normalized.search(/\b(?:butce\w*|maliyet\w*|harcama plan\w*)\b/u);
+    if (budgetIndex < 0 || direct.index < budgetIndex || direct.index - budgetIndex > 80) return null;
+  }
+  const rawNumber = direct[1];
+  const unit = normalizeDemandIntakeText(direct[2] || '');
+  const numeric = /^\d/u.test(rawNumber)
+    ? parseBudgetMajorNumber(rawNumber, unit === 'bin' ? 1000 : unit === 'milyon' ? 1000000 : 1)
+    : parseBudgetMajorNumber(String(parseTurkishWholeNumber(rawNumber)), unit === 'bin' ? 1000 : unit === 'milyon' ? 1000000 : 1);
+  return numeric;
+}
+
+function extractBudgetCurrencyCode(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  if (/\b(?:euro|eur|avro)\b/u.test(normalized)) return { code: '', unsupported: 'EUR' };
+  if (/\b(?:dolar|usd|amerikan dolari)\b/u.test(normalized)) return { code: '', unsupported: 'USD' };
+  if (/\b(?:tl|lira|liras[iı])\b/u.test(normalized) || normalized.includes('₺')) return { code: 'TRY', unsupported: '' };
+  return { code: 'TRY', unsupported: '' };
+}
+
+function extractBudgetPeriod(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  const startEnd = normalized.match(/(\d{4}-\d{2}-\d{2}|\d{2}[./-]\d{2}[./-]\d{4})\s*(?:ile|\/|-)\s*(\d{4}-\d{2}-\d{2}|\d{2}[./-]\d{2}[./-]\d{4})/u);
+  const normalizeDate = (value) => {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/u);
+    if (match) return value;
+    const parts = String(value || '').split(/[./-]/u);
+    if (parts.length !== 3 || parts[2].length !== 4) return '';
+    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+  };
+  if (startEnd) return { periodStart: normalizeDate(startEnd[1]), periodEnd: normalizeDate(startEnd[2]), periodHint: 'CUSTOM' };
+  if (/\bayl(?:i|ı)k\b/u.test(normalized)) return { periodStart: '', periodEnd: '', periodHint: 'MONTHLY' };
+  if (/\by(?:i|ı)ll(?:i|ı)k\b/u.test(normalized)) return { periodStart: '', periodEnd: '', periodHint: 'YEARLY' };
+  return { periodStart: '', periodEnd: '', periodHint: '' };
+}
+
+function extractBudgetContext(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  const headcountMatch = normalized.match(/(\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)\s*(?:calisan|personel|kisi)/u)
+    || normalized.match(/(?:calisan|personel|kisi)\s*(?:sayisi|sayisini|sayida)?\s*(\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)/u);
+  const shiftMatch = normalized.match(/(\d+|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)\s*vardiya/u)
+    || (normalized.includes('uc vardiya') ? ['3'] : null);
+  const headcount = headcountMatch ? parseTurkishWholeNumber(headcountMatch[1]) : null;
+  const shiftCount = shiftMatch ? parseTurkishWholeNumber(shiftMatch[1]) : null;
+  return {
+    headcount: Number.isSafeInteger(headcount) && headcount > 0 && headcount <= 100000 ? headcount : null,
+    shiftCount: Number.isSafeInteger(shiftCount) && shiftCount > 0 && shiftCount <= 100 ? shiftCount : null,
+  };
+}
+
+function hasCompanyBudgetCue(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  return /\b(?:butce\w*|maliyet\w*|harcama plan\w*)\b/u.test(normalized)
+    || normalized.includes('servis butce');
+}
+
+function explicitCompanyBudgetFormHandoff(text) {
+  return /\b(?:b(?:u|ü)t(?:c|ç)e(?:yi)?\s+forma\s+aktar|b(?:u|ü)t(?:c|ç)e\s+formunu\s+ac|mevcut\s+b(?:u|ü)t(?:c|ç)e\s+formunu\s+ac|finans(?:al)?\s+operasyon(?:lar)?\s+formunu\s+ac|mevcut\s+forma\s+aktar)\b/iu.test(normalizeDemandIntakeText(text));
+}
+
+function hasCompanyBudgetWriteIntent(text) {
+  return /\b(?:kaydet|g(?:ö|o)nder|onayla|aktifleştir|aktiflestir|arşivle|arsivle|uygula|hemen oluştur|hemen olustur)\b/iu.test(normalizeDemandIntakeText(text));
+}
+
+function buildBudgetDescription({ headcount, shiftCount, periodHint, unsupportedCurrency }) {
+  const parts = ['Sefer hizmeti bütçe taslağı'];
+  if (Number.isInteger(headcount)) parts.push(`${headcount} çalışan`);
+  if (Number.isInteger(shiftCount)) parts.push(`${shiftCount} vardiya`);
+  if (periodHint === 'MONTHLY') parts.push('aylık dönem');
+  if (periodHint === 'YEARLY') parts.push('yıllık dönem');
+  if (unsupportedCurrency) parts.push(`${unsupportedCurrency} para birimi kullanıcı tarafından belirtildi; sistem para birimiyle eşleşme bekleniyor`);
+  return parts.join(' · ').slice(0, 240);
+}
+
+export function buildCompanyBudgetFormPrep({
+  user = null,
+  text = '',
+  priorMessages = [],
+  screenContext = null,
+  ...context
+} = {}) {
+  const role = String(user?.role || context.role || '').toUpperCase();
+  const companyId = Number(user?.companyId || context.authorizedCompanyId || 0);
+  if (role !== 'COMPANY' || !Number.isInteger(companyId) || companyId <= 0) return null;
+
+  const currentText = String(text || '').trim();
+  const prior = (Array.isArray(priorMessages) ? priorMessages : [])
+    .slice(-8)
+    .map((item) => typeof item === 'string' ? item : item?.text || item?.content || '')
+    .filter(Boolean);
+  const sourceMessages = shouldResetCompanyDemandConversation(currentText) ? [] : prior;
+  const source = [...sourceMessages, currentText].filter(Boolean).join(' ').trim();
+  if (!hasCompanyBudgetCue(source)) return null;
+
+  const currentAmount = extractBudgetAmountMinor(currentText);
+  const sourceAmount = extractBudgetAmountMinor(source);
+  const budgetAmountMinor = currentAmount ?? sourceAmount;
+  const currentCurrency = extractBudgetCurrencyCode(currentText);
+  const sourceCurrency = extractBudgetCurrencyCode(source);
+  const currency = currentAmount !== null ? currentCurrency : sourceCurrency;
+  const currentPeriod = extractBudgetPeriod(currentText);
+  const sourcePeriod = extractBudgetPeriod(source);
+  const period = currentPeriod.periodStart || currentPeriod.periodEnd || currentPeriod.periodHint
+    ? currentPeriod
+    : sourcePeriod;
+  const currentContext = extractBudgetContext(currentText);
+  const sourceContext = extractBudgetContext(source);
+  const headcount = currentContext.headcount ?? sourceContext.headcount;
+  const shiftCount = currentContext.shiftCount ?? sourceContext.shiftCount;
+  const warningMatch = normalizeDemandIntakeText(currentText).match(/(?:uyar(?:i|ı)|esik|eşik)\s*(?:oran(?:i|ı)?|yüzde|yuzde)?\s*:?\s*(\d{1,3})\s*%?/u)
+    || normalizeDemandIntakeText(source).match(/(?:uyar(?:i|ı)|esik|eşik)\s*(?:oran(?:i|ı)?|yüzde|yuzde)?\s*:?\s*(\d{1,3})\s*%?/u);
+  const warningThresholdBps = warningMatch ? Math.min(10000, Number.parseInt(warningMatch[1], 10) * 100) : null;
+  const handoffAllowed = explicitCompanyBudgetFormHandoff(currentText);
+  const writeIntentDetected = hasCompanyBudgetWriteIntent(currentText);
+  const missingFields = [];
+  if (budgetAmountMinor === null) missingFields.push('budgetAmountMinor');
+  if (!period.periodStart) missingFields.push('periodStart');
+  if (!period.periodEnd) missingFields.push('periodEnd');
+  if (currency.unsupported) missingFields.push('currencyCode');
+  const formPrefill = Object.freeze({
+    budgetAmountMinor: budgetAmountMinor === null ? '' : String(budgetAmountMinor),
+    periodStart: period.periodStart || '',
+    periodEnd: period.periodEnd || '',
+    currencyCode: currency.code || '',
+    description: buildBudgetDescription({ headcount, shiftCount, periodHint: period.periodHint, unsupportedCurrency: currency.unsupported }),
+    warningThresholdBps: warningThresholdBps === null ? '' : String(warningThresholdBps),
+  });
+  const readableMissing = Object.freeze(missingFields.map((field) => ({
+    budgetAmountMinor: 'bütçe tutarı',
+    periodStart: 'dönem başlangıcı',
+    periodEnd: 'dönem bitişi',
+    currencyCode: 'desteklenen para birimi',
+  }[field] || field)));
+  const formHandoff = Object.freeze({
+    available: handoffAllowed && !currency.unsupported,
+    actionKind: 'OPEN_COMPANY_BUDGET_FORM',
+    label: 'Mevcut bütçe formunu aç',
+    routeKey: '/company/financial-operations',
+    reason: 'Taslak yalnızca mevcut yetkili bütçe formuna taşınacak; kayıt, gönderim veya finansal hesaplama yapılmayacak.',
+    draftOnly: true,
+    noWriteAction: true,
+    writeIntentDetected,
+    prefill: formPrefill,
+  });
+  return Object.freeze({
+    version: COMPANY_BUDGET_FORM_PREP_VERSION,
+    draftOnly: true,
+    noWriteAction: true,
+    role: 'COMPANY',
+    companyKind: String(user?.companyKind || screenContext?.companyKind || ''),
+    authorizedScope: Object.freeze({ role: 'COMPANY', companyId }),
+    intentType: writeIntentDetected ? 'WRITE_INTENT_BLOCKED' : 'BUDGET_DRAFT_ONLY',
+    budgetAmountMinor: budgetAmountMinor === null ? null : budgetAmountMinor,
+    currencyCode: currency.code || null,
+    unsupportedCurrency: currency.unsupported || null,
+    periodStart: period.periodStart || null,
+    periodEnd: period.periodEnd || null,
+    periodHint: period.periodHint || null,
+    context: Object.freeze({ headcount, shiftCount }),
+    missingFields: Object.freeze(missingFields),
+    clarifyingQuestions: Object.freeze(readableMissing.map((field) => `${field} bilgisini netleştirebilir misin?`)),
+    writeIntentDetected,
+    formHandoff,
+    draftSummary: missingFields.length
+      ? `Bütçe taslağını hazırladım; ${readableMissing.join(', ')} bilgisi netleşmeden mevcut forma tam aktarım yapmayacağım.`
+      : 'Bütçe taslağı hazırlandı; mevcut formu açıp tüm alanları kontrol etmeden hiçbir kayıt işlemi yapılmayacak.',
+    safetyNotes: COMPANY_BUDGET_FORM_PREP_SAFETY_NOTES,
+    privacySummary: 'PII masked, raw secret exposure blocked',
+    nextSafeStep: missingFields.length ? 'Eksik bütçe alanlarını netleştir.' : 'Mevcut bütçe formunu açıp kullanıcı kontrolüyle devam et.',
+  });
+}
+
 export function detectDemandIntakeIntent(input) {
   const sourceText = collectDemandIntakeText(input);
   const demandTypeDefinition = resolveDemandTypeDefinition(

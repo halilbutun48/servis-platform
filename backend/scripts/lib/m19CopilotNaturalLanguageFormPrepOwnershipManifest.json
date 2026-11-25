@@ -32,31 +32,31 @@
       "path": "backend/scripts/copilot_demand_intake_01_check.js",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
-      "acceptanceEvidence": "M19_PACKAGE_03_TARGETED_SOURCE_ACCEPTANCE",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
       "currentSourceEvidence": "backend/scripts/copilot_demand_intake_01_check.js",
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "537A956C71FEC8569A7FF4398E352BF5EAF6D44A18120A937BB8A718FE4D5482",
-      "normalizedSha256": "537A956C71FEC8569A7FF4398E352BF5EAF6D44A18120A937BB8A718FE4D5482"
+      "rawSha256": "CCBE8C4599CD7E60D7F55F853B577B33B58D0ADF9A2FDA3CF96627E0DA3C6B0D",
+      "normalizedSha256": "CCBE8C4599CD7E60D7F55F853B577B33B58D0ADF9A2FDA3CF96627E0DA3C6B0D"
     },
     {
       "path": "backend/src/ai/chat/copilotDemandIntake.js",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
-      "acceptanceEvidence": "M19_PACKAGE_03_TARGETED_SOURCE_ACCEPTANCE",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
       "currentSourceEvidence": "backend/scripts/copilot_demand_intake_01_check.js",
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
-      "rawSha256": "FFD8B7DCE654290E3989BDD6F7E3CC55B39EED54ACFBE1F07679C9D7A4F25F62",
-      "normalizedSha256": "FFD8B7DCE654290E3989BDD6F7E3CC55B39EED54ACFBE1F07679C9D7A4F25F62"
+      "rawSha256": "6839029E23A6B46E0C305E22DD178240B4B44F53609F7A2CB07B816AF826F786",
+      "normalizedSha256": "6839029E23A6B46E0C305E22DD178240B4B44F53609F7A2CB07B816AF826F786"
     },
     {
       "path": "backend/src/ai/service.js",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
-      "acceptanceEvidence": "M19_PACKAGE_03_TARGETED_SOURCE_ACCEPTANCE",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
       "currentSourceEvidence": "backend/scripts/copilot_demand_intake_01_check.js",
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
@@ -65,8 +65,8 @@
       "historicalOwner": "PRE_18_SEMANTIC_DATA_TRUTHFULNESS_AND_LIFECYCLE_CONSISTENCY_CLOSURE_01",
       "historicalRawSha256": "E9AA14AC17433AAA0C30FB8CE9C3E965E26C1C864A9AB84AD7711485B26DE11D",
       "historicalNormalizedSha256": "E9AA14AC17433AAA0C30FB8CE9C3E965E26C1C864A9AB84AD7711485B26DE11D",
-      "rawSha256": "F5BFFC2D8E5E576239EE332E24E0A5076AB8727B355A739AF09ECF3672CE39BC",
-      "normalizedSha256": "F5BFFC2D8E5E576239EE332E24E0A5076AB8727B355A739AF09ECF3672CE39BC"
+      "rawSha256": "1B9D5D17181A6F6852ED2ACA3A41CE8CD86039398C9404F1B31125FDFCE4BEB1",
+      "normalizedSha256": "1B9D5D17181A6F6852ED2ACA3A41CE8CD86039398C9404F1B31125FDFCE4BEB1"
     },
     {
       "path": "web/src/panels/company/GuidedPlanModal.jsx",
@@ -108,7 +108,7 @@
       "path": "web/src/panels/shared/CopilotPanel.jsx",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
-      "acceptanceEvidence": "M19_PACKAGE_03_TARGETED_SOURCE_ACCEPTANCE",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
       "currentSourceEvidence": "backend/scripts/copilot_demand_intake_01_check.js",
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
@@ -118,8 +118,24 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
       "historicalNormalizedSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
-      "rawSha256": "C16C6871E09A73DF4DABC132A0CBAD1EEA49ADF1531873EF21F704DA99DEF429",
-      "normalizedSha256": "C16C6871E09A73DF4DABC132A0CBAD1EEA49ADF1531873EF21F704DA99DEF429"
+      "rawSha256": "27B39CEEC56F47B5710E96A8340E4A31E28C72B6AC764E4AEEB8ACC7109ABDAE",
+      "normalizedSha256": "27B39CEEC56F47B5710E96A8340E4A31E28C72B6AC764E4AEEB8ACC7109ABDAE"
+    },
+    {
+      "path": "web/src/panels/shared/FinancialOperationsPanel.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/copilot_demand_intake_01_check.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_SEMANTIC_DATA_TRUTHFULNESS_AND_LIFECYCLE_CONSISTENCY_CLOSURE_01",
+      "historicalRawSha256": "C7280293EA0028A53D0F6F4972040E752E64022C550706556FD6C1804C1F8C8C",
+      "historicalNormalizedSha256": "C7280293EA0028A53D0F6F4972040E752E64022C550706556FD6C1804C1F8C8C",
+      "rawSha256": "617CB667F0F707D4B8052B40CE65BF7340C14B9608E86C754029761D959E8D4B",
+      "normalizedSha256": "617CB667F0F707D4B8052B40CE65BF7340C14B9608E86C754029761D959E8D4B"
     },
     {
       "path": "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md",
