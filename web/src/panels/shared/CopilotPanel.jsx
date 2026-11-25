@@ -51,6 +51,7 @@ const DRAWER_STORAGE_KEY = "psv1:copilot:drawer:v4";
 const FULL_WORKSPACE_HANDOFF_KEY = "psv1:copilot:full-workspace-handoff:v1";
 const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
+const ROOM_COST_FORM_PREP_STORAGE_PREFIX = "psv1:roomCostFormPrep:v1";
 
 function readFullWorkspaceHandoff(scopeKey = "") {
   if (!scopeKey || typeof window === "undefined") return null;
@@ -897,6 +898,53 @@ export default function CopilotPanel() {
 
 
   function openGuideAction(action) {
+    if (String(action?.actionKind || '').toUpperCase() === 'OPEN_ROOM_COST_FORM') {
+      if (String(me?.role || '').toUpperCase() !== 'ROOM' || !authScopeKey || Number(me?.roomId || 0) <= 0) {
+        setCopyMsg('Bu gider formu yalnızca yetkili ROOM oturumunda açılabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const amountMinorValue = Number(prefill.amountMinor);
+      const amountMinor = Number.isSafeInteger(amountMinorValue) && amountMinorValue > 0 && amountMinorValue <= 1e15
+        ? amountMinorValue
+        : null;
+      const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || '').trim()) ? String(value).trim() : '';
+      const safeId = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+      const payload = {
+        version: 'M19-ROOM-COST-FORM-PREP-01',
+        roomId: Number(me.roomId),
+        createdAt: Date.now(),
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: {
+          categoryKey: String(prefill.categoryKey || '').trim().toUpperCase().slice(0, 64),
+          amountMinor,
+          currencyCode: String(prefill.currencyCode || '').trim().toUpperCase().match(/^[A-Z]{3}$/u)?.[0] || 'TRY',
+          occurrenceKind: String(prefill.occurrenceKind || '').toUpperCase() === 'PERIODIC' ? 'PERIODIC' : 'ONE_OFF',
+          periodStart: dateValue(prefill.periodStart),
+          periodEnd: dateValue(prefill.periodEnd),
+          vehicleId: safeId(prefill.vehicleId),
+          driverId: safeId(prefill.driverId),
+          evidenceRef: String(prefill.evidenceRef || '').trim().slice(0, 180),
+          description: String(prefill.description || 'Sefer Abi maliyet taslağı').trim().slice(0, 180),
+        },
+      };
+      if (!payload.prefill.categoryKey && !payload.prefill.amountMinor && !payload.prefill.vehicleId && !payload.prefill.driverId) {
+        setCopyMsg('Gider taslağında aktarılabilir doğrulanmış alan bulunamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(`${ROOM_COST_FORM_PREP_STORAGE_PREFIX}:${Number(me.roomId)}`, JSON.stringify(payload));
+      } catch {
+        setCopyMsg('Gider taslağı bu oturumda hazırlanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      navigate('/room/financial-operations?view=expenses');
+      return;
+    }
     if (String(action?.actionKind || '').toUpperCase() === 'OPEN_COMPANY_DEMAND_FORM') {
       if (String(me?.role || '').toUpperCase() !== 'COMPANY' || !authScopeKey) {
         setCopyMsg('Bu form yalnızca yetkili COMPANY oturumunda açılabilir.');

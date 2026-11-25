@@ -50,7 +50,7 @@ import { listPublicLeadReviewQueue } from "../services/publicLeadService.js";
 import { getRegionCapacitySnapshot } from "../ops/regionCapacity.js";
 import { buildRegionCapacityReply, resolveSuperAdminRegionCapacityRequest } from "./regionCapacitySemantic.js";
 import { buildSchoolParentAccessHistoryResponse } from "./chat/schoolParentAccessContext.js";
-import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep } from "./chat/copilotDemandIntake.js";
+import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep, buildRoomCostFormHandoff } from "./chat/copilotDemandIntake.js";
 
 const INDEPENDENT_ROOM_FINANCE_VIEWS = new Set(["overview", "expenses"]);
 
@@ -1416,6 +1416,14 @@ async function buildRoomCostAssistantResponse({
   const safeSummary = salaryDenied
     ? 'Yetkili finansal erişim olmadan ayrıntı gösterilmedi.'
     : reply.answerTr;
+  const formHandoff = salaryDenied
+    ? null
+    : buildRoomCostFormHandoff({ user, message, conversationState: reply.conversationState });
+  const nextSafeStep = salaryDenied
+    ? 'Yetkili bir finans ekranında ilerle.'
+    : formHandoff
+      ? 'Mevcut gider formunu açıp taslağı kontrol et; kayıt veya onay adımını yalnız sen başlatırsın.'
+      : (reply.guidedTarget ? `“${reply.guidedTarget.targetKey}” hedefini kontrol et.` : 'Eksik bilgileri netleştir.');
   return {
     ok: true,
     intent: 'CHAT_HELP',
@@ -1433,6 +1441,8 @@ async function buildRoomCostAssistantResponse({
     semanticPlan: responseSemanticPlan,
     guidedTarget: reply.guidedTarget || null,
     roomCostConversationState: reply.conversationState,
+    formHandoff,
+    quickActions: formHandoff ? [formHandoff] : [],
     suggestedChips: salaryDenied ? [] : reply.suggestedQuestions,
     contextualSuggestedChips: salaryDenied ? [] : reply.suggestedQuestions,
     confirmationRequired: salaryDenied ? false : reply.conversationState?.confirmationRequired === true,
@@ -1443,12 +1453,8 @@ async function buildRoomCostAssistantResponse({
     reasoning: salaryDenied
       ? 'Yetkili erişim sonucu olmadan hassas finansal ayrıntı, hedef veya taslak alanları üretilmedi.'
       : 'ROOM Gider Yönetimi sözleşmesi üretim canonical servisinde çalıştırıldı; iş yazımı yapılmadı.',
-    nextAction: salaryDenied
-      ? 'Yetkili bir finans ekranında ilerle.'
-      : (reply.guidedTarget ? `“${reply.guidedTarget.targetKey}” hedefini kontrol et.` : 'Eksik bilgileri netleştir.'),
-    safeNextStep: salaryDenied
-      ? 'Yetkili bir finans ekranında ilerle.'
-      : (reply.guidedTarget ? `“${reply.guidedTarget.targetKey}” hedefini kontrol et.` : 'Eksik bilgileri netleştir.'),
+    nextAction: nextSafeStep,
+    safeNextStep: nextSafeStep,
   };
 }
 

@@ -950,6 +950,65 @@ export function buildCompanyBudgetFormPrep({
   });
 }
 
+export const ROOM_COST_FORM_PREP_VERSION = 'M19-ROOM-COST-FORM-PREP-01';
+
+function explicitRoomCostFormHandoff(text) {
+  return /(?:\b(?:gider|maliyet)\b.*\b(?:form\w*|ekran\w*)\b.*\b(?:aktar|göster|goster|aç|ac)\b)|(?:\b(?:form\w*|ekran\w*)\b.*\b(?:aktar|göster|goster|aç|ac)\b.*\b(?:gider|maliyet)\b)/iu.test(
+    normalizeDemandIntakeText(text),
+  );
+}
+
+function safeRoomCostDate(value) {
+  const date = String(value || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/u.test(date) ? date : '';
+}
+
+function safeRoomCostId(value) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+export function buildRoomCostFormHandoff({ user = null, message = '', conversationState = null } = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'ROOM') return null;
+  const roomId = safeRoomCostId(user?.roomId);
+  if (!roomId || !explicitRoomCostFormHandoff(message)) return null;
+  if (conversationState?.subject !== 'ROOM_COST_DRAFT' || safeRoomCostId(conversationState?.roomId) !== roomId) return null;
+
+  const draft = conversationState?.draft && typeof conversationState.draft === 'object' ? conversationState.draft : {};
+  const period = draft.period && typeof draft.period === 'object' ? draft.period : {};
+  const amountMinor = Number(draft.amountMinor);
+  const prefill = Object.freeze({
+    categoryKey: String(draft.category || '').trim().toUpperCase().slice(0, 64),
+    amountMinor: Number.isSafeInteger(amountMinor) && amountMinor > 0 && amountMinor <= 1e15 ? amountMinor : null,
+    currencyCode: /^[A-Z]{3}$/u.test(String(draft.currencyCode || '').trim().toUpperCase()) ? String(draft.currencyCode).trim().toUpperCase() : '',
+    occurrenceKind: safeRoomCostDate(period.start) || safeRoomCostDate(period.end) ? 'PERIODIC' : 'ONE_OFF',
+    periodStart: safeRoomCostDate(period.start),
+    periodEnd: safeRoomCostDate(period.end),
+    vehicleId: safeRoomCostId(draft.vehicleId),
+    driverId: safeRoomCostId(draft.driverId),
+    evidenceRef: String(draft.evidenceRef || '').trim().slice(0, 180),
+    description: 'Sefer Abi maliyet taslağı',
+  });
+  const hasSafePrefill = Boolean(
+    prefill.categoryKey || prefill.amountMinor || prefill.vehicleId || prefill.driverId
+      || prefill.periodStart || prefill.periodEnd || prefill.evidenceRef,
+  );
+  if (!hasSafePrefill) return null;
+
+  return Object.freeze({
+    available: true,
+    actionKind: 'OPEN_ROOM_COST_FORM',
+    label: 'Mevcut gider formunu aç',
+    routeKey: '/room/financial-operations',
+    reason: 'Taslak yalnızca yetkili ROOM Gider Yönetimi formuna taşınacak; kayıt veya onay yapılmayacak.',
+    version: ROOM_COST_FORM_PREP_VERSION,
+    roomId,
+    draftOnly: true,
+    noWriteAction: true,
+    prefill,
+  });
+}
+
 export function detectDemandIntakeIntent(input) {
   const sourceText = collectDemandIntakeText(input);
   const demandTypeDefinition = resolveDemandTypeDefinition(

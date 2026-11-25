@@ -208,6 +208,18 @@ function initialForm(vehicleId, driverId, recordKind = "ACTUAL", occurredAt = to
   };
 }
 
+const ROOM_COST_FORM_PREP_STORAGE_PREFIX = "psv1:roomCostFormPrep:v1";
+
+function safeRoomCostPrepAmount(value) {
+  const amount = Number(value);
+  return Number.isSafeInteger(amount) && amount > 0 && amount <= 1e15 ? amount : null;
+}
+
+function roomCostPrepAmountMajor(value) {
+  const amount = safeRoomCostPrepAmount(value);
+  return amount === null ? "" : String(amount / 100).replace(".", ",");
+}
+
 function formatMinor(value, currencyCode = "TRY") {
   if (value === null || value === undefined || String(value).trim() === "") return "Belirsiz";
   const amount = Number(value);
@@ -787,6 +799,46 @@ export default function RoomCostLedgerPanel({ token, roomId, focusVehicleId, foc
     setEntryPage(1);
     setSelectedEntry(null);
   }, [contextKey, createFreshForm, driverId, focusCostCategory, focusEntryTargetId, focusExpenseFilter, focusField, focusOfferId, focusPeriodEnd, focusPeriodStart, focusShiftId, focusedOccurrenceDate, formDriverId, formVehicleId, normalizedRecordKind, roomContextKey, vehicleId]);
+
+  useEffect(() => {
+    if (!roomContextKey || typeof window === "undefined") return;
+    const storageKey = `${ROOM_COST_FORM_PREP_STORAGE_PREFIX}:${roomContextKey}`;
+    let payload = null;
+    try {
+      payload = JSON.parse(window.sessionStorage.getItem(storageKey) || "null");
+      window.sessionStorage.removeItem(storageKey);
+    } catch {
+      payload = null;
+    }
+    if (!payload || payload.roomId !== Number(roomContextKey) || payload.draftOnly !== true || payload.noWriteAction !== true) return;
+    if (!Number.isFinite(Number(payload.createdAt)) || Date.now() - Number(payload.createdAt) > 15 * 60 * 1000) return;
+    const prefill = payload.prefill && typeof payload.prefill === "object" ? payload.prefill : {};
+    const periodStart = /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.periodStart || "")) ? String(prefill.periodStart) : "";
+    const periodEnd = /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.periodEnd || "")) ? String(prefill.periodEnd) : "";
+    const vehicleIdValue = positiveId(prefill.vehicleId);
+    const driverIdValue = positiveId(prefill.driverId);
+    const base = createFreshForm({ periodStart, periodEnd });
+    setForm({
+      ...base,
+      categoryKey: String(prefill.categoryKey || "").trim().toUpperCase().slice(0, 64),
+      amountMajor: roomCostPrepAmountMajor(prefill.amountMinor),
+      currencyCode: /^[A-Z]{3}$/u.test(String(prefill.currencyCode || "").trim().toUpperCase()) ? String(prefill.currencyCode).trim().toUpperCase() : base.currencyCode,
+      occurrenceKind: String(prefill.occurrenceKind || "").toUpperCase() === "PERIODIC" ? "PERIODIC" : "ONE_OFF",
+      periodStart,
+      periodEnd,
+      vehicleId: vehicleIdValue ? String(vehicleIdValue) : base.vehicleId,
+      driverId: driverIdValue ? String(driverIdValue) : base.driverId,
+      evidenceRef: String(prefill.evidenceRef || "").trim().slice(0, 180),
+      description: String(prefill.description || "Sefer Abi maliyet taslağı").trim().slice(0, 180),
+    });
+    setDraftItem(null);
+    setEditingDraft(false);
+    setBatchMode(false);
+    setSingleMode(true);
+    setComposerOpen(true);
+    setComposerFocusField(prefill.amountMinor ? "amount" : "category");
+    setNotice("Sefer Abi taslağı forma aktarıldı; kayıt veya onay yapılmadı.");
+  }, [createFreshForm, roomContextKey]);
 
   useEffect(() => {
     if (!composerOpen) return undefined;
