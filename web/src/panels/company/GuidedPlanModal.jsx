@@ -30,6 +30,7 @@ import {
   buildGuidedPlanModalDraftStorageKey,
   buildGuidedPlanModalResetState,
   buildGuidedPlanModalRouteRefreshPrefill,
+  buildGuidedPlanModalDemandDraftPrefill,
   buildGuidedDraftCopilotSelection,
   coordNum,
   createAdditionalCustomSlot,
@@ -114,6 +115,7 @@ export default function GuidedPlanModal({
   const school = me?.companyKind === "SCHOOL";
   const appliedLaunchNonceRef = useRef(0);
   const routeRefreshMode = String(launchContext?.mode || "").toUpperCase() === "ROUTE_REFRESH";
+  const companyDemandDraftMode = String(launchContext?.mode || "").toUpperCase() === "COPILOT_DEMAND_DRAFT";
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -664,6 +666,49 @@ export default function GuidedPlanModal({
     setInfo(prefill.info);
     appliedLaunchNonceRef.current = nonce;
   }, [open, hubLoaded, launchNonce, launchContext, routeRefreshMode, hubLat, hubLng]);
+
+  useEffect(() => {
+    if (!open || !hubLoaded || !companyDemandDraftMode) return;
+    const nonce = Number(launchNonce || 0);
+    if (!nonce || appliedLaunchNonceRef.current === nonce) return;
+    if (!isPristineGuidedPlanDraft) {
+      setInfo("Mevcut taslak korunuyor. Sefer Abi taslağını mevcut formdaki alanlarla karşılaştırıp kendin seçebilirsin.");
+      appliedLaunchNonceRef.current = nonce;
+      return;
+    }
+    const prefill = buildGuidedPlanModalDemandDraftPrefill({
+      launchContext,
+      currentHubLat: hubLat,
+      currentHubLng: hubLng,
+    });
+    setAddr(prefill.addr);
+    setHubLat(prefill.hubLat || hubLat);
+    setHubLng(prefill.hubLng || hubLng);
+    setOrgEstimatedPax(prefill.orgEstimatedPax);
+    setOrgReturnType(prefill.orgReturnType);
+    setOrgGatheringName(prefill.orgGatheringName);
+    setDraftNote(prefill.draftNote);
+    setStep(prefill.step);
+    setInfo(prefill.info);
+    appliedLaunchNonceRef.current = nonce;
+  }, [
+    open,
+    hubLoaded,
+    launchNonce,
+    launchContext,
+    companyDemandDraftMode,
+    isPristineGuidedPlanDraft,
+    hubLat,
+    hubLng,
+    setAddr,
+    setHubLat,
+    setHubLng,
+    setOrgEstimatedPax,
+    setOrgReturnType,
+    setOrgGatheringName,
+    setDraftNote,
+    setStep,
+  ]);
 
   useEffect(() => {
     if (!open) return;

@@ -267,6 +267,31 @@ export function buildGuidedPlanModalRouteRefreshPrefill({ launchContext, current
   };
 }
 
+export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentHubLat, currentHubLng }) {
+  const prefill = launchContext?.prefill && typeof launchContext.prefill === "object"
+    ? launchContext.prefill
+    : {};
+  const location = String(prefill.location || "").trim().slice(0, 120);
+  const headcount = String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4);
+  const direction = String(prefill.direction || "").toLowerCase();
+  const returnType = direction === "round_trip" ? "RETURN_TO_START" : "RETURN_TO_START";
+  const note = String(prefill.note || prefill.dateOrFrequency || "").trim().slice(0, 180);
+  const currentHubLatValue = coordNum(currentHubLat);
+  const currentHubLngValue = coordNum(currentHubLng);
+
+  return {
+    addr: location,
+    hubLat: currentHubLatValue != null ? String(currentHubLatValue) : null,
+    hubLng: currentHubLngValue != null ? String(currentHubLngValue) : null,
+    orgEstimatedPax: headcount,
+    orgReturnType: returnType,
+    orgGatheringName: "Personel servis talep taslağı",
+    draftNote: note,
+    step: 0,
+    info: "Sefer Abi taslağı forma taşındı. Bilgileri kontrol et; bu aşamada kayıt veya gönderim yapılmadı.",
+  };
+}
+
 export function updateStoredPeopleKvkkFields(companyKey, shiftIds, patch) {
   try {
     const ids = Array.isArray(shiftIds) ? shiftIds : [];

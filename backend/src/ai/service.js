@@ -50,8 +50,89 @@ import { listPublicLeadReviewQueue } from "../services/publicLeadService.js";
 import { getRegionCapacitySnapshot } from "../ops/regionCapacity.js";
 import { buildRegionCapacityReply, resolveSuperAdminRegionCapacityRequest } from "./regionCapacitySemantic.js";
 import { buildSchoolParentAccessHistoryResponse } from "./chat/schoolParentAccessContext.js";
+import { buildCompanyDemandFormPrep } from "./chat/copilotDemandIntake.js";
 
 const INDEPENDENT_ROOM_FINANCE_VIEWS = new Set(["overview", "expenses"]);
+
+function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conversationState, semanticPlan } = {}) {
+  if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
+  const screenPath = String(screenContext?.path || "").split("?")[0];
+  if (!screenPath.startsWith("/company")) return null;
+
+  const prep = buildCompanyDemandFormPrep({
+    user,
+    text: message,
+    priorMessages: conversationState?.recentMessages,
+    screenContext,
+  });
+  if (!prep) return null;
+
+  const missing = Array.isArray(prep.missingFields) ? prep.missingFields : [];
+  const missingLabels = {
+    organization: "yetkili şirket bağlamı",
+    location: "başlangıç / servis konumu",
+    headcount: "kişi sayısı",
+    direction: "gidiş yönü",
+    dateOrFrequency: "tarih veya sıklık",
+    consentSignal: "KVKK uygunluk onayı",
+  };
+  const readableMissing = missing.map((field) => missingLabels[field] || field).join(", ");
+  const reply = missing.length
+    ? `Talebini taslak olarak anladım. ${prep.demandTypeLabel} için şu alanları henüz doğrulayamıyorum: ${readableMissing}. Bu bilgileri netleştirince taslağı gözden geçirmen için mevcut Planlama Merkezi formuna taşıyabilirim.`
+    : `Talebini taslak olarak hazırladım. ${prep.demandTypeLabel} alanlarını mevcut Planlama Merkezi formuna aktarabilirim; formu açınca bilgileri kontrol edip değiştirebilirsin. Bu aşamada kayıt veya gönderim yapılmadı.`;
+  const nextAction = prep.formHandoff.available
+    ? "Mevcut talep formunu açıp taslağı kontrol et; kaydetme veya gönderme adımını yalnız sen başlatırsın."
+    : "Taslağı sürdürmek için eksik alanları yanıtla. Forma geçmek istersen “mevcut forma aktar” yaz.";
+
+  return {
+    ok: true,
+    copilotVersion: "M19-COMPANY-DEMAND-FORM-PREP-01",
+    generatedAt: new Date().toISOString(),
+    intent: "CHAT_HELP",
+    intentLabel: "Talep taslağı hazırlığı",
+    entityType: "screen",
+    entityId: Number(screenContext?.id || 0) || 0,
+    entityLabel: screenContext?.label || "Planlama Merkezi",
+    provider: "local-copilot-demand-intake",
+    providerSummary: "company-demand-draft-to-existing-form",
+    mode: "RULE_BASED",
+    scope: {
+      role: "COMPANY",
+      companyKind: String(user?.companyKind || screenContext?.companyKind || ""),
+      companyId: user?.companyId ?? null,
+      summary: "Yalnızca sunucu oturumundaki yetkili COMPANY kapsamı kullanıldı; kullanıcı metni tenant yetkisi vermedi.",
+    },
+    reply,
+    summary: reply,
+    contextSummary: "Talep draft-only olarak hazırlandı; mevcut form açılmadan hiçbir iş kaydı veya gönderim yapılmadı.",
+    questionType: "COMPANY_DEMAND_FORM_PREP",
+    activeTopic: "COMPANY_DEMAND_INTAKE",
+    assistantIntent: "COMPANY_DEMAND_FORM_PREP",
+    responseSections: [
+      { title: "Taslak özeti", body: prep.draftSummary },
+      { title: "Sıradaki güvenli adım", body: nextAction },
+    ],
+    safetyNotes: prep.safetyNotes,
+    demandDraft: prep,
+    formHandoff: prep.formHandoff,
+    roleBoundary: "Yalnızca yetkili COMPANY tenant kapsamı kullanıldı. Taslak hazırlama yazma yetkisi vermez.",
+    readOnly: true,
+    writeAction: false,
+    draftOnly: true,
+    noWriteAction: true,
+    persisted: false,
+    quickActions: prep.formHandoff.available ? [prep.formHandoff] : [],
+    suggestedChips: missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"],
+    contextualSuggestedChips: missing.length ? prep.clarifyingQuestions : ["Mevcut forma aktar"],
+    followUpPrompt: nextAction,
+    semanticPlan: {
+      ...(semanticPlan || {}),
+      family: "COMPANY_DEMAND_FORM_PREP",
+      intentFamily: "COMPANY_DEMAND_FORM_PREP",
+      authorizationDecision: { status: "ALLOW", authorizationStatus: "AUTHORIZED_COMPANY_SCOPE" },
+    },
+  };
+}
 
 export { buildCrossRoleSynchronizationResponse };
 
@@ -4866,6 +4947,16 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         ? (canonicalRequestResult.request?.candidateEntityRefs || [])
         : canonicalAuthorization.deniedCandidateRefs,
     };
+    if (canonicalAuthorization.status === "ALLOW" && !roleScopedTargetDenied) {
+      const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
+        user,
+        screenContext,
+        message,
+        conversationState,
+        semanticPlan,
+      });
+      if (companyDemandFormPrepResponse) return companyDemandFormPrepResponse;
+    }
     if (canonicalAuthorization.status === "ALLOW"
       && !roleScopedTargetDenied
       && (isCompanySelectedInvoiceFinanceQuestion({ user, screenContext, message })

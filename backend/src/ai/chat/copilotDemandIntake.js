@@ -325,6 +325,11 @@ export function maskDemandIntakeSensitiveValue(value) {
 function normalizeDirectionValue(value) {
   const text = normalizeDemandIntakeText(value);
   if (!text) return '';
+  if (
+    text.includes('gidis donus')
+    || text.includes('getir') && (text.includes('gotur') || text.includes('aksam'))
+    || text.includes('sabah') && text.includes('aksam')
+  ) return 'round_trip';
   if (text.includes('inbound') || text.includes('sabah') || text.includes('giris') || text.includes('gidis')) return 'inbound';
   if (text.includes('outbound') || text.includes('aksam') || text.includes('cikis') || text.includes('donus')) return 'outbound';
   return maskDemandIntakeSensitiveValue(value);
@@ -350,6 +355,17 @@ function normalizeNumericValue(value) {
   return String(Number.parseInt(digits, 10));
 }
 
+function normalizeSafeScheduleValue(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return '';
+  if (isLikelyEmail(text) || isSensitiveTokenLike(text)) return '[REDACTED]';
+  const normalized = normalizeDemandIntakeText(text);
+  const looksLikeSchedule = /\b(?:hafta|gun|saat|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar)\b/u.test(normalized)
+    || /\b\d{1,2}(?:[:.]\d{2})?\s*(?:de|da|saat)?\b/u.test(normalized)
+    || /\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u.test(normalized);
+  return looksLikeSchedule ? text.slice(0, 160) : maskDemandIntakeSensitiveValue(text);
+}
+
 function normalizeDemandTypeField(field, value) {
   const text = String(value ?? '').trim();
   if (!text) return '';
@@ -365,7 +381,8 @@ function normalizeDemandTypeField(field, value) {
   if (field === 'consentSignal') return normalizeConsentSignalValue(text);
   if (field === 'headcount' || field === 'currentCapacity' || field === 'capacityTarget') return normalizeNumericValue(text);
   if (field === 'contactName' || field === 'contactPhone' || field === 'contactEmail' || field === 'requesterRole') return '[REDACTED]';
-  if (field === 'effectiveDate' || field === 'dateOrFrequency' || field === 'changeReason') return maskDemandIntakeSensitiveValue(text);
+  if (field === 'dateOrFrequency' || field === 'effectiveDate' || field === 'notes') return normalizeSafeScheduleValue(text);
+  if (field === 'changeReason') return maskDemandIntakeSensitiveValue(text);
   if (normalized.includes('phone') || normalized.includes('email') || normalized.includes('token') || normalized.includes('secret') || normalized.includes('password') || normalized.includes('cookie')) {
     return '[REDACTED]';
   }
@@ -431,6 +448,155 @@ function getRequiredFieldsForDemandType(demandTypeId) {
 function getOptionalFieldsForDemandType(demandTypeId) {
   const definition = COPILOT_DEMAND_INTAKE_SUPPORTED_DEMAND_TYPES.find((item) => item.id === demandTypeId);
   return definition ? [...definition.optionalFields] : [...COPILOT_DEMAND_INTAKE_OPTIONAL_FIELDS];
+}
+
+function parseClockValue(hour, minute = '00') {
+  const h = Number(hour);
+  const m = Number(minute || 0);
+  if (!Number.isInteger(h) || h < 0 || h > 23 || !Number.isInteger(m) || m < 0 || m > 59) return '';
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function extractClockValues(text) {
+  const values = [];
+  const source = String(text || '');
+  const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:['’]\s*(?:de|da)|de|da|saat(?:inde)?)?\b/giu;
+  for (const match of source.matchAll(clockPattern)) {
+    const value = parseClockValue(match[1], match[2]);
+    if (!value) continue;
+    const hour = Number(match[1]);
+    // Do not treat a day/month/date fragment as a clock value.
+    if (hour > 23) continue;
+    if (match.index > 0 && /[./-]/u.test(source[match.index - 1])) continue;
+    if (match[0].length <= 2 && !/(?:sabah|aksam|öğlen|oglen|saat)/iu.test(source.slice(Math.max(0, match.index - 12), match.index + match[0].length + 8))) continue;
+    if (!values.includes(value)) values.push(value);
+  }
+  return values.slice(0, 4);
+}
+
+function extractNaturalDemandFields(text, context = {}) {
+  const source = String(text || '').trim();
+  const normalized = normalizeDemandIntakeText(source);
+  const headcountMatch = normalized.match(/\b(\d{1,4})\s*(?:personel|kisi|calisan|ogrenci|yolcu|kisilik)\p{L}*\b/u)
+    || normalized.match(/\b(?:personel|calisan|ogrenci|yolcu)\p{L}*(?:\s+sayisi)?\s*[:=]?\s*(\d{1,4})\b/u);
+  const headcount = headcountMatch ? headcountMatch[1] || headcountMatch[2] : '';
+  const locationMatch = source.match(/\b(?:konum(?:umuz)?|adres(?:imiz)?|bolge(?:miz)?|bölge(?:miz)?|merkez(?:imiz)?)\s*[:\-]\s*([^.!?\n]{2,96})/iu);
+  const organizationMatch = source.match(/\b(?:sirket|şirket|firma|kurum|fabrika)\s*[:\-]\s*([^,.!?\n]{2,96})/iu);
+  const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
+  const date = source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
+  const clocks = extractClockValues(source);
+  const direction = normalized.includes('gidis donus')
+    || normalized.includes('getirip') && normalized.includes('gotur')
+    || normalized.includes('sabah') && normalized.includes('aksam')
+    ? 'round_trip'
+    : normalized.includes('donus') || normalized.includes('aksam')
+      ? 'outbound'
+      : normalized.includes('getir') || normalized.includes('sabah') || normalized.includes('gidis')
+        ? 'inbound'
+        : '';
+  const scheduleParts = [frequency, date, clocks.length ? `saatler: ${clocks.join(' / ')}` : ''].filter(Boolean);
+
+  return {
+    organization: String(context.organization || organizationMatch?.[1] || '').trim(),
+    location: String(context.location || locationMatch?.[1] || '').trim(),
+    headcount: context.headcount || headcount,
+    direction: context.direction || direction,
+    dateOrFrequency: context.dateOrFrequency || scheduleParts.join(', '),
+    scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
+    clocks,
+  };
+}
+
+export const COMPANY_DEMAND_FORM_PREP_VERSION = 'M19-COMPANY-DEMAND-FORM-PREP-01';
+
+export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [], ...context } = {}) {
+  const prior = (Array.isArray(priorMessages) ? priorMessages : [])
+    .slice(-8)
+    .map((item) => typeof item === 'string' ? item : item?.text || item?.content || '')
+    .filter(Boolean);
+  const source = [...prior, String(text || '')].filter(Boolean).join(' ').trim();
+  return Object.freeze({
+    ...extractNaturalDemandFields(source, context),
+    sourceText: source,
+  });
+}
+
+function hasCompanyDemandCue(text, demandType) {
+  const normalized = normalizeTypedText(text);
+  return Boolean(demandType)
+    || /\b(?:servis|personel|calisan|fabrika|tasima|tasimacilik|vardiya|guzergah|rota|kapasite|formu|talep)\b/u.test(normalized);
+}
+
+function explicitCompanyFormHandoff(text) {
+  return /\b(?:formu\s+ac|formu\s+goster|forma\s+aktar|mevcut\s+forma|formdan\s+devam|taslagi\s+forma|taslagi\s+goster)\b/iu.test(normalizeDemandIntakeText(text));
+}
+
+export function buildCompanyDemandFormPrep({
+  user = null,
+  text = '',
+  priorMessages = [],
+  screenContext = null,
+  ...context
+} = {}) {
+  const role = String(user?.role || context.role || '').toUpperCase();
+  const companyId = Number(user?.companyId || context.authorizedCompanyId || 0);
+  if (role !== 'COMPANY' || !Number.isInteger(companyId) || companyId <= 0) return null;
+
+  const extracted = extractDemandIntakeFieldsFromText({ text, priorMessages, ...context });
+  const detection = detectDemandIntakeIntent(extracted.sourceText);
+  if (!hasCompanyDemandCue(extracted.sourceText, detection.demandType === 'UNCLASSIFIED' ? null : detection.demandType)) return null;
+
+  const draft = buildDemandIntakeDraft({
+    ...context,
+    text: extracted.sourceText,
+    role: 'COMPANY',
+    requesterRole: 'COMPANY',
+    organization: 'Yetkili şirket',
+    location: extracted.location,
+    headcount: extracted.headcount,
+    direction: extracted.direction,
+    dateOrFrequency: extracted.dateOrFrequency,
+    notes: extracted.scheduleNote,
+  });
+  const handoffAllowed = explicitCompanyFormHandoff(extracted.sourceText);
+  const formPrefill = Object.freeze({
+    location: draft.collectedFields.location || '',
+    headcount: draft.collectedFields.headcount || '',
+    direction: draft.collectedFields.direction || '',
+    dateOrFrequency: draft.collectedFields.dateOrFrequency || '',
+    note: extracted.scheduleNote || '',
+  });
+  const formHandoff = Object.freeze({
+    available: handoffAllowed,
+    actionKind: 'OPEN_COMPANY_DEMAND_FORM',
+    label: 'Mevcut talep formunu aç',
+    routeKey: 'COMPANY_WORKFLOW',
+    reason: 'Taslak yalnızca mevcut yetkili planlama formuna taşınacak; kayıt veya gönderim yapılmayacak.',
+    draftOnly: true,
+    noWriteAction: true,
+    prefill: formPrefill,
+  });
+
+  return Object.freeze({
+    version: COMPANY_DEMAND_FORM_PREP_VERSION,
+    draftOnly: true,
+    noWriteAction: true,
+    role: 'COMPANY',
+    companyKind: String(user?.companyKind || screenContext?.companyKind || ''),
+    demandType: draft.demandType,
+    demandTypeLabel: draft.demandTypeLabel,
+    intentType: draft.intentType,
+    confidence: draft.confidence,
+    collectedFields: draft.collectedFields,
+    missingFields: draft.missingFields,
+    clarifyingQuestions: draft.clarifyingQuestions,
+    draftSummary: draft.draftSummary,
+    safetyNotes: draft.safetyNotes,
+    privacySummary: draft.privacySummary,
+    nextSafeStep: draft.nextSafeStep,
+    formHandoff,
+    authorizedScope: Object.freeze({ role: 'COMPANY', companyId }),
+  });
 }
 
 export function detectDemandIntakeIntent(input) {

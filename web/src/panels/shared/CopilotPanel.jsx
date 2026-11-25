@@ -49,6 +49,7 @@ import {
 const COPILOT_TERMINAL_TITLE = COPILOT_TERMINAL.title || "Sefer Abi";
 const DRAWER_STORAGE_KEY = "psv1:copilot:drawer:v4";
 const FULL_WORKSPACE_HANDOFF_KEY = "psv1:copilot:full-workspace-handoff:v1";
+const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 
 function readFullWorkspaceHandoff(scopeKey = "") {
   if (!scopeKey || typeof window === "undefined") return null;
@@ -895,6 +896,41 @@ export default function CopilotPanel() {
 
 
   function openGuideAction(action) {
+    if (String(action?.actionKind || '').toUpperCase() === 'OPEN_COMPANY_DEMAND_FORM') {
+      if (String(me?.role || '').toUpperCase() !== 'COMPANY' || !authScopeKey) {
+        setCopyMsg('Bu form yalnızca yetkili COMPANY oturumunda açılabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const payload = {
+        version: 'M19-COMPANY-DEMAND-FORM-PREP-01',
+        createdAt: Date.now(),
+        draftOnly: action?.draftOnly === true,
+        noWriteAction: action?.noWriteAction === true,
+        prefill: {
+          location: String(prefill.location || '').slice(0, 120),
+          headcount: String(prefill.headcount || '').replace(/[^0-9]/g, '').slice(0, 4),
+          direction: String(prefill.direction || '').slice(0, 24),
+          dateOrFrequency: String(prefill.dateOrFrequency || '').slice(0, 120),
+          note: String(prefill.note || '').slice(0, 180),
+        },
+      };
+      if (!payload.draftOnly || !payload.noWriteAction) {
+        setCopyMsg('Bu taslak güvenli form aktarımı için doğrulanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(`${COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX}:${authScopeKey}`, JSON.stringify(payload));
+      } catch {
+        setCopyMsg('Taslak aktarımı bu oturumda hazırlanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      navigate(normalizeCompanyPath(me, '/company'));
+      return;
+    }
     if (String(action?.actionKind || '').toUpperCase() === 'CLEAR_FILTER') {
       const targetKey = String(action?.targetKey || '').trim();
       const target = typeof document !== 'undefined'

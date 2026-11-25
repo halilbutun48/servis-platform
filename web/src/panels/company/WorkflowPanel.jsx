@@ -13,10 +13,40 @@ import PanelChrome from "../../components/PanelChrome";
 import OfferQualityRankingCard from "../shared/OfferQualityRankingCard";
 import { formatOfferAmountMinor } from "../shared/offerAmountPresentation";
 import { loadGuidedDraftCandidates } from "./guidedPlanModalActions";
+import { copilotAuthScopeKey } from "../../utils/copilotSharedState";
 
 const GUIDED_RESUME_KEY = "psv1:guidedResume:v1";
 const GEOREVIEW_OPEN_MODE_KEY = "psv1:georeview:openMode:v1";
+const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 const GuidedPlanModal = lazy(() => import("./GuidedPlanModal"));
+
+function readCompanyDemandFormPrep(scopeKey) {
+  if (!scopeKey || typeof window === "undefined") return null;
+  try {
+    const key = `${COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX}:${scopeKey}`;
+    const parsed = JSON.parse(window.sessionStorage.getItem(key) || "null");
+    window.sessionStorage.removeItem(key);
+    if (!parsed || String(parsed.version || "") !== "M19-COMPANY-DEMAND-FORM-PREP-01") return null;
+    if (Date.now() - Number(parsed.createdAt || 0) > 15 * 60 * 1000) return null;
+    if (parsed.draftOnly !== true || parsed.noWriteAction !== true) return null;
+    const prefill = parsed.prefill && typeof parsed.prefill === "object" ? parsed.prefill : {};
+    return {
+      mode: "COPILOT_DEMAND_DRAFT",
+      version: parsed.version,
+      draftOnly: true,
+      noWriteAction: true,
+      prefill: {
+        location: String(prefill.location || "").slice(0, 120),
+        headcount: String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4),
+        direction: String(prefill.direction || "").slice(0, 24),
+        dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
+        note: String(prefill.note || "").slice(0, 180),
+      },
+    };
+  } catch {
+    return null;
+  }
+}
 
 function readGuidedResume(basePath) {
   try {
@@ -374,6 +404,7 @@ export default function WorkflowPanel() {
   const [guidedOpen, setGuidedOpen] = useState(false);
   const [guidedResumeStep, setGuidedResumeStep] = useState(null);
   const [guidedResumeNonce, setGuidedResumeNonce] = useState(0);
+  const [guidedLaunchContext, setGuidedLaunchContext] = useState(null);
   const [guidedDraftAvailability, setGuidedDraftAvailability] = useState({
     status: "UNKNOWN",
     count: 0,
@@ -656,6 +687,18 @@ export default function WorkflowPanel() {
   }
 
   const workflowBasePath = companyPath(me, "");
+
+  const authScopeKey = copilotAuthScopeKey(token, me);
+
+  useEffect(() => {
+    if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) return;
+    const next = readCompanyDemandFormPrep(authScopeKey);
+    if (!next) return;
+    setGuidedLaunchContext(next);
+    setGuidedResumeStep(0);
+    setGuidedResumeNonce(Date.now());
+    setGuidedOpen(true);
+  }, [authScopeKey, me?.role]);
 
   useEffect(() => {
     const basePath = workflowBasePath;
@@ -1000,9 +1043,14 @@ export default function WorkflowPanel() {
         <Suspense fallback={null}>
           <GuidedPlanModal
             open={guidedOpen}
-            onClose={() => setGuidedOpen(false)}
+            onClose={() => {
+              setGuidedOpen(false);
+              setGuidedLaunchContext(null);
+            }}
             resumeStep={guidedResumeStep}
             resumeNonce={guidedResumeNonce}
+            launchContext={guidedLaunchContext}
+            launchNonce={guidedResumeNonce}
             rooms={rooms}
             roomsSupported={roomsSupported}
             onReloadRooms={loadRooms}

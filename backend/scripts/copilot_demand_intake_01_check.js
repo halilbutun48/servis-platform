@@ -251,6 +251,9 @@ async function main() {
   must(demandIntakeHelperSource, 'maskDemandIntakeSensitiveValue', 'helper exposes sensitive value masker');
   must(demandIntakeHelperSource, 'detectDemandIntakeIntent', 'helper exposes intent detector');
   must(demandIntakeHelperSource, 'buildDemandIntakeDraft', 'helper exposes draft builder');
+  must(demandIntakeHelperSource, 'extractDemandIntakeFieldsFromText', 'helper exposes natural-language field extractor');
+  must(demandIntakeHelperSource, 'buildCompanyDemandFormPrep', 'helper exposes COMPANY form-prep builder');
+  must(demandIntakeHelperSource, 'M19-COMPANY-DEMAND-FORM-PREP-01', 'helper exposes M19 form-prep version');
   must(demandIntakeHelperSource, 'getDemandIntakeMissingFields', 'helper exposes missing field helper');
   must(demandIntakeHelperSource, 'buildDemandIntakeClarifyingQuestions', 'helper exposes clarifying question helper');
   must(demandIntakeHelperSource, 'composeDemandIntakeAnswer', 'helper exposes answer composer');
@@ -365,6 +368,55 @@ async function main() {
   must(composed.collectedFields.contactPhone, '[REDACTED]', 'composed answer redacts phone');
   must(composed.blockedActions.join(' '), 'route apply', 'composed answer keeps blocked action list');
   must(composed.neverAutomate.join(' '), 'otomatik', 'composed answer keeps never-automate list');
+
+  const companyPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: "Fabrikamızdaki 45 personeli hafta içi sabah 8'de işe getirip akşam 6'da geri götürecek servis istiyorum.",
+  });
+  must(companyPrep.demandType, 'PERSONEL_SERVICE', 'COMPANY natural request detects personnel service');
+  must(companyPrep.collectedFields.headcount, '45', 'COMPANY natural request extracts headcount');
+  must(companyPrep.collectedFields.direction, 'round_trip', 'COMPANY natural request preserves round-trip direction');
+  must(companyPrep.collectedFields.dateOrFrequency, 'hafta ici', 'COMPANY natural request extracts weekday frequency');
+  must(String(companyPrep.draftOnly), 'true', 'COMPANY prep is draft-only');
+  must(String(companyPrep.noWriteAction), 'true', 'COMPANY prep has no-write contract');
+  mustNot(JSON.stringify(companyPrep), 'sourceText', 'COMPANY response does not expose raw source text');
+  must(String(companyPrep.formHandoff.available), 'false', 'form handoff requires explicit user request');
+
+  const multiTurnPrep = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 701, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    priorMessages: [{ text: '45 personel için servis istiyorum' }],
+    text: 'Hafta içi olsun, mevcut forma aktar.',
+  });
+  must(multiTurnPrep.collectedFields.headcount, '45', 'multi-turn COMPANY context preserves prior headcount');
+  must(String(multiTurnPrep.formHandoff.available), 'true', 'explicit form handoff is available');
+  must(multiTurnPrep.formHandoff.actionKind, 'OPEN_COMPANY_DEMAND_FORM', 'form handoff uses canonical action kind');
+
+  const deniedRole = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 702, role: 'DRIVER', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Personel servisi için formu aç',
+  });
+  must(String(deniedRole === null), 'true', 'non-COMPANY role cannot enter demand form prep');
+
+  const deniedTenant = helperModule.buildCompanyDemandFormPrep({
+    user: { id: 703, role: 'COMPANY', companyId: null, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Personel servisi için formu aç',
+  });
+  must(String(deniedTenant === null), 'true', 'missing server-owned company scope is denied');
+
+  const prepSource = read('backend/src/ai/service.js');
+  const copilotPanelSource = read('web/src/panels/shared/CopilotPanel.jsx');
+  const workflowSource = read('web/src/panels/company/WorkflowPanel.jsx');
+  const guidedModalSource = read('web/src/panels/company/GuidedPlanModal.jsx');
+  must(prepSource, 'buildCompanyDemandFormPrepResponse', 'service integrates COMPANY form-prep response');
+  must(prepSource, 'noWriteAction: true', 'service response keeps no-write contract');
+  must(copilotPanelSource, 'OPEN_COMPANY_DEMAND_FORM', 'Copilot exposes explicit form handoff action');
+  must(copilotPanelSource, 'sessionStorage.setItem', 'Copilot handoff is session-scoped');
+  must(workflowSource, 'readCompanyDemandFormPrep', 'existing COMPANY workflow consumes handoff');
+  must(guidedModalSource, 'buildGuidedPlanModalDemandDraftPrefill', 'existing guided form owns demand prefill');
 
   mustNoDiffExceptWithIdentity(
     ['backend/src/routes', 'backend/src/services', 'prisma'],
