@@ -304,6 +304,18 @@ export async function verifyPasskeyStepUp({ challengeId, response, token } = {})
   });
 }
 
+export async function getPasskeySessionStepUpOptions(token) {
+  return api("/api/auth/passkeys/session-step-up/options", { method: "POST", token, body: {} });
+}
+
+export async function verifyPasskeySessionStepUp({ challengeId, response, token } = {}) {
+  return api("/api/auth/passkeys/session-step-up/verify", {
+    method: "POST",
+    token,
+    body: { challengeId, response },
+  });
+}
+
 export async function googleLogin(credential, { inviteToken, deviceId, testProfile } = {}) {
   const res = await fetch("/api/auth/google", {
     cache: "no-store",

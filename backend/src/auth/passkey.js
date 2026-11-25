@@ -9,6 +9,8 @@ import {
 import { prisma } from "../prisma.js";
 import { ENV } from "../env.js";
 import { signToken, verifyToken } from "./jwt.js";
+import { issueAccessToken } from "./accessToken.js";
+import { isPasskeyStepUpEnabled } from "./securityPolicy.js";
 import { randomUUID } from "node:crypto";
 import { verifyOwnerBootstrapGrant } from "./passkeyOwnerGrant.js";
 
@@ -37,6 +39,7 @@ export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
   ENROLLMENT_APPROVAL_ISSUE: "ENROLLMENT_APPROVAL_ISSUE",
   DEVICE_REVOKE: "DEVICE_REVOKE",
 });
+export const PASSKEY_SESSION_STEP_UP_ACTION = "SESSION_STEP_UP";
 
 function passkeyError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
@@ -202,6 +205,11 @@ async function hasActiveApprovalSource({ req, approval, action, db = prisma }) {
 function requireExistingStepUp(req, passkeyAction = null) {
   const until = Number(req.auth?.stepUpUntil || 0);
   const passkeyVerified = passkeyAction && req.passkeyStepUpAction === passkeyAction;
+  const sessionPasskeyOnly = String(req.auth?.stepUpProvider || "").toLowerCase() === "passkey"
+    && String(req.auth?.stepUpScope || "").toLowerCase() === "session";
+  if (sessionPasskeyOnly && !passkeyVerified) {
+    throw passkeyError(403, "PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED", "Bu kritik güvenlik onayı için işlem bağlı Passkey doğrulaması gerekli.");
+  }
   if (!passkeyVerified && (!Number.isFinite(until) || until < Date.now())) {
     throw passkeyError(403, "PASSKEY_ADMIN_APPROVAL_REAUTH_REQUIRED", "Bu güvenlik onayı için mevcut ek doğrulama oturumu gerekli.");
   }
@@ -1173,6 +1181,19 @@ export async function createStepUpOptions({ req, action, db = prisma }) {
   return { ...options, challengeId: pending.challengeId, action: normalizedAction, expiresAt: pending.expiresAt };
 }
 
+function assertPasskeySessionStepUpEnabled() {
+  if (!isPasskeyStepUpEnabled()) {
+    throw passkeyError(503, "PASSKEY_STEP_UP_NOT_READY", "Passkey ek doğrulaması bu ortamda henüz etkin değil.");
+  }
+  return assertPasskeyEnabled();
+}
+
+export async function createSessionStepUpOptions({ req, db = prisma }) {
+  assertPasskeySessionStepUpEnabled();
+  assertPasskeyRole(req.user);
+  return createStepUpOptions({ req, action: PASSKEY_SESSION_STEP_UP_ACTION, db });
+}
+
 export async function verifyStepUp({ req, response, challengeId, db = prisma }) {
   const challenge = await consumeChallenge({ req, challengeId, kind: PASSKEY_CHALLENGE_KINDS.STEP_UP, db });
   const credentialId = String(response?.id || "").trim();
@@ -1248,4 +1269,34 @@ export async function verifyStepUp({ req, response, challengeId, db = prisma }) 
   }, { expiresIn, jwtid: jti });
   await recordPasskeyAudit({ req, action: "AUTH_PASSKEY_STEP_UP_OK", meta: { action: challenge.action, credentialRecordId: stored.id }, db });
   return { ok: true, action: challenge.action, passkeyStepUpToken, expiresIn };
+}
+
+export async function verifySessionStepUp({ req, response, challengeId, db = prisma }) {
+  assertPasskeySessionStepUpEnabled();
+  assertPasskeyRole(req.user);
+  const verified = await verifyStepUp({ req, response, challengeId, db });
+  if (verified.action !== PASSKEY_SESSION_STEP_UP_ACTION) {
+    throw passkeyError(400, "PASSKEY_SESSION_STEP_UP_ACTION_INVALID", "Oturum ek doğrulama işlemi geçersiz.");
+  }
+
+  await consumePasskeyStepUpProof({
+    req,
+    token: verified.passkeyStepUpToken,
+    action: PASSKEY_SESSION_STEP_UP_ACTION,
+    db,
+  });
+
+  const stepUpUntil = Date.now() + verified.expiresIn * 1000;
+  const token = issueAccessToken(req.user, {
+    stepUpUntil,
+    stepUpProvider: "passkey",
+    stepUpScope: "session",
+  });
+  await recordPasskeyAudit({
+    req,
+    action: "AUTH_PASSKEY_SESSION_STEP_UP_OK",
+    meta: { stepUpUntil, scope: "session" },
+    db,
+  });
+  return { ok: true, token, stepUpUntil, stepUpProvider: "passkey", stepUpScope: "session" };
 }

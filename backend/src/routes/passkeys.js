@@ -12,6 +12,7 @@ import {
   createEnrollmentRequest,
   createRegistrationOptions,
   createRecoveryRequest,
+  createSessionStepUpOptions,
   createStepUpOptions,
   getEnrollmentRequest,
   getRecoveryRequest,
@@ -23,6 +24,7 @@ import {
   listCredentials,
   revokeCredential,
   verifyRegistration,
+  verifySessionStepUp,
   verifyStepUp,
 } from "../auth/passkey.js";
 
@@ -168,6 +170,19 @@ passkeyRouter.post("/passkeys/step-up/verify", authRequired(), asyncHandler(asyn
   assertPasskeyRole(req.user);
   const response = req.body?.response || req.body?.credential || req.body;
   return res.json(await verifyStepUp({
+    req,
+    response,
+    challengeId: req.body?.challengeId,
+  }));
+}));
+
+passkeyRouter.post("/passkeys/session-step-up/options", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await createSessionStepUpOptions({ req }));
+}));
+
+passkeyRouter.post("/passkeys/session-step-up/verify", authRequired(), asyncHandler(async (req, res) => {
+  const response = req.body?.response || req.body?.credential || req.body;
+  return res.json(await verifySessionStepUp({
     req,
     response,
     challengeId: req.body?.challengeId,

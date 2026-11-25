@@ -4,13 +4,13 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { prisma } from "../prisma.js";
-import { signToken } from "../auth/jwt.js";
 import { authRequired } from "../auth/middleware.js";
 import { httpError, sendErrorResponse } from "../errors/http.js";
 import { clearDriverPinFailureState, getDriverPinLockState, registerDriverPinFailure, validateNewDriverPin } from "../auth/driverAccessGuard.js";
 import { generateSecretBase32, buildOtpauthUrl, verifyTotp, normalizeTotpToken } from "../auth/totp.js";
 import { decryptSecretValue, encryptSecretValue } from "../auth/secretVault.js";
-import { getAccessTokenExpiresInForUser, getStepUpProvider, isGreenpackBypassAllowed, isProductionLike, isStepUpEnabled, isStepUpRole, isTotpStepUpEnabled } from "../auth/securityPolicy.js";
+import { getStepUpProvider, isGreenpackBypassAllowed, isProductionLike, isPasskeyStepUpEnabled, isStepUpEnabled, isStepUpRole, isTotpStepUpEnabled } from "../auth/securityPolicy.js";
+import { issueAccessToken } from "../auth/accessToken.js";
 import { loginSchema, refreshSchema, logoutSchema } from "../validators.js";
 import { ENV } from "../env.js";
 import { clearPasswordChangeRequired, isPasswordChangeRequired } from "../auth/passwordChangeRequirementStore.js";
@@ -80,17 +80,6 @@ async function enforceMaxRefreshSessions(userId) {
   } catch {
     // fail-open
   }
-}
-
-function accessExpiresInForUser(user) {
-  return getAccessTokenExpiresInForUser(user);
-}
-
-function issueAccessToken(user, extra = {}) {
-  const sv = Number(user?.sessionVersion ?? 1);
-  const payload = { userId: user.id, role: user.role, sv, ...extra };
-  const expiresIn = accessExpiresInForUser(user);
-  return signToken(payload, expiresIn ? { expiresIn } : {});
 }
 
 function normalizeDriverCode(value) {
@@ -508,6 +497,11 @@ authRouter.get("/totp/status", authRequired(), async (req, res) => {
   const enabled = !!(user.totpSecretBase32 && user.totpEnabledAt);
   const pending = !!user.totpPendingSecretBase32;
   const stepUpUntil = Number(req.auth?.stepUpUntil || 0);
+  const stepUpActive = Number.isFinite(stepUpUntil) && stepUpUntil >= Date.now();
+  const passkeySessionStepUp = String(req.auth?.stepUpProvider || "").toLowerCase() === "passkey"
+    && String(req.auth?.stepUpScope || "").toLowerCase() === "session"
+    && stepUpActive;
+  const totpSessionStepUp = !passkeySessionStepUp && enabled && stepUpActive;
   return res.json({
     ok: true,
     required,
@@ -515,13 +509,15 @@ authRouter.get("/totp/status", authRequired(), async (req, res) => {
     pending,
     provider,
     providerReady,
+    passkeyStepUpEnabled: isPasskeyStepUpEnabled(),
     providerMessage: provider === "sms"
       ? "SMS doğrulama henüz bağlı değil."
       : provider === "totp" && !providerReady
         ? "TOTP step-up henüz bağlı değil."
         : null,
     stepUpEnabled: isStepUpEnabled(),
-    stepUpSatisfied: enabled && Number.isFinite(stepUpUntil) && stepUpUntil >= Date.now(),
+    stepUpSatisfied: totpSessionStepUp || passkeySessionStepUp,
+    stepUpMethod: passkeySessionStepUp ? "passkey" : (totpSessionStepUp ? "totp" : null),
     stepUpUntil: Number.isFinite(stepUpUntil) ? stepUpUntil : 0,
     issuer: ENV.STEP_UP_TOTP_ISSUER,
   });
@@ -603,7 +599,7 @@ authRouter.post("/totp/verify", authRequired(), async (req, res) => {
   }
 
   const stepUpUntil = Date.now() + Number(ENV.STEP_UP_TOTP_WINDOW_SEC || 43200) * 1000;
-  const token = issueAccessToken(fresh, { stepUpUntil });
+  const token = issueAccessToken(fresh, { stepUpUntil, stepUpProvider: "totp", stepUpScope: "session" });
   await prisma.user.update({ where: { id: user.id }, data: { totpLastVerifiedAt: new Date() } });
   await recordLoginAudit({ req, email: user.email, user: fresh, action: "AUTH_STEP_UP_OK", reason: null, meta: { stepUpUntil } });
   return res.json({ ok: true, token, stepUpUntil });
