@@ -2,12 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const root = process.cwd();
 const composePath = path.join(root, "infra/docker-compose.clean-demo.yml");
 const deployPath = path.join(root, "tools/deploy_clean_demo.ps1");
 const cleanupPath = path.join(root, "tools/cleanup_clean_demo_temp.ps1");
+const lifecycleRegistryPath = path.join(os.tmpdir(), "seferpakt-docker-lifecycle-v1");
+
+function registeredContainerNames() {
+  if (!fs.existsSync(lifecycleRegistryPath)) return new Set();
+  const names = new Set();
+  for (const entry of fs.readdirSync(lifecycleRegistryPath, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+    try {
+      const record = JSON.parse(fs.readFileSync(path.join(lifecycleRegistryPath, entry.name), "utf8"));
+      if (record?.schemaVersion === 1 && record?.lifecycle === "codex-disposable-v1") {
+        for (const name of Array.isArray(record.containerNames) ? record.containerNames : []) names.add(String(name));
+      }
+    } catch {
+      // An unreadable record cannot authorize cleanup; live inventory remains fail-closed.
+    }
+  }
+  return names;
+}
 
 function serviceBlock(compose, service) {
   const match = compose.match(new RegExp(`\\n  ${service}:\\n([\\s\\S]*?)(?=\\n  [A-Za-z0-9_-]+:\\n|\\nvolumes:\\n|\\nnetworks:\\n|$)`));
@@ -61,7 +80,7 @@ test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {
   assert.doesNotMatch(cleanup, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans|docker\s+rm\s+-f|docker\s+stop|docker\s+volume\s+rm|docker\s+network\s+rm/i);
 });
 
-test("live disposable inventory reports legacy resources and rejects incomplete new contract labels", (t) => {
+test("live disposable inventory keeps unregistered legacy resources fail-closed and rejects incomplete registered contract labels", (t) => {
   let raw;
   try {
     raw = execFileSync("docker", ["ps", "-aq"], { encoding: "utf8" });
@@ -99,13 +118,21 @@ test("live disposable inventory reports legacy resources and rejects incomplete 
     "com.seferpakt.job-state",
     "com.seferpakt.cleanup-approved",
   ];
-  const currentContract = inspected.filter((item) => item.Config?.Labels?.["com.seferpakt.lifecycle"] === "codex-disposable-v1");
+  const registered = registeredContainerNames();
+  const currentContract = inspected.filter((item) => {
+    const labels = item.Config?.Labels || {};
+    const name = String(item.Name || "").replace(/^\//u, "");
+    const hasAllLabels = required.every((label) => String(labels[label] || "").trim());
+    return labels["com.seferpakt.lifecycle"] === "codex-disposable-v1"
+      && (registered.has(name) || hasAllLabels);
+  });
   const incomplete = currentContract.filter((item) => required.some((label) => !String(item.Config?.Labels?.[label] || "").trim()));
   assert.equal(incomplete.length, 0, `new disposable containers missing lifecycle labels: ${incomplete.map((item) => item.Name).join(", ")}`);
   const legacy = inspected.filter((item) => item.Config?.Labels?.["com.seferpakt.lifecycle"] !== "codex-disposable-v1");
+  const unregistered = inspected.filter((item) => !currentContract.includes(item));
   console.log(`DOCKER_DISPOSABLE_CONTAINERS=${inspected.length}`);
   console.log(`DOCKER_DISPOSABLE_CURRENT_CONTRACT=${currentContract.length}`);
-  console.log(`DOCKER_DISPOSABLE_LEGACY_REQUIRES_REVIEW=${legacy.length}`);
+  console.log(`DOCKER_DISPOSABLE_LEGACY_REQUIRES_REVIEW=${legacy.length + unregistered.length}`);
 });
 
 test("canonical deployment yalnız API/frontend'i no-deps ile günceller ve yıkıcı komut içermez", () => {
