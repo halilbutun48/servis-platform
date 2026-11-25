@@ -98,6 +98,7 @@ import { buildRoomQuoteFloorPresentation, buildRoomQuoteRiskPresentation } from 
 import FinanceRiskBadge from "./FinanceRiskBadge.jsx";
 import { roomMarketOfferQuoteReady } from "./roomOfferQuoteReadiness.js";
 import { buildRoomQuoteContextFocus, buildRoomQuoteRequestContext } from "./roomQuoteRequestContext";
+import { roomQuoteFloorFormInputsFromQuery } from "./roomQuoteFloorFormPrep.js";
 import { buildRoomScenarioExpectedProfit, normalizeRoomScenarioQuoteBinding, roomQuoteFormForSelectedScenario } from "./roomScenarioQuoteBinding.js";
 import {
   listComputableRoomServiceCandidates,
@@ -2207,12 +2208,7 @@ function readRoomDecisionQueryInputs() {
   if (typeof window === "undefined") return {};
   const hashQuery = String(window.location.hash || "").split("?")[1] || "";
   const query = new URLSearchParams(hashQuery);
-  return {
-    manualBaselineOperationalCostMinor: String(query.get("manualBaselineOperationalCostMinor") || "").trim(),
-    targetContributionBps: String(query.get("targetContributionBps") || "").trim(),
-    riskReserveBps: String(query.get("riskReserveBps") || "").trim(),
-    quoteScenarioAmountMinor: String(query.get("quoteScenarioAmountMinor") || "").trim(),
-  };
+  return roomQuoteFloorFormInputsFromQuery(query);
 }
 
 function initialForm() {

@@ -160,6 +160,51 @@ test("offer explanation can read the canonical finance preview without creating 
   assert.equal(result.evidence.calculationSource, "SERVER_OWNED_DECISION_LAYER");
 });
 
+test("ROOM teklif tabanı sorusu maliyet dayanağını açıklar ve yazma kapısını kapalı tutar", () => {
+  const result = buildRoomFinancialDecisionExplanation({
+    user: roomUser,
+    message: "Bu servis için teklif tabanım kaç TL ve hangi maliyetlere dayanıyor?",
+    screenContext: context(),
+    decisionLayer: {
+      newOfferDecision: {
+        status: "READY_FOR_REVIEW",
+        baselineOperationalCostMinor: 410000,
+        riskAdjustedCostMinor: 430500,
+        targetContributionBps: 2000,
+        riskReserveBps: 500,
+        quoteFloorMinor: 538125,
+        offerSubmissionAllowed: false,
+      },
+    },
+  });
+
+  assert.equal(result?.status, "READY_FOR_REVIEW");
+  assert.match(result.resultText, /5\.381,25\s*TL/iu);
+  assert.match(result.resultText, /maliyet tabanı.*4\.100,00\s*TL/iu);
+  assert.equal(result.evidence.offerSubmissionAllowed, false);
+  assert.equal(result.writeAction, false);
+});
+
+test("ROOM eksik teklif girdisinde fiyat uydurmaz ve konuya uygun eksik soruyu sorar", () => {
+  const result = buildRoomFinancialDecisionExplanation({
+    user: roomUser,
+    message: "Bu servis için teklif tabanım kaç TL ve hangi maliyetlere dayanıyor?",
+    screenContext: context(),
+    decisionLayer: {
+      newOfferDecision: {
+        status: "NOT_PROVEN",
+        missingFields: ["manualBaselineOperationalCostMinor", "targetContributionBps"],
+        blockers: ["FUEL_EVIDENCE_MISSING"],
+      },
+    },
+  });
+
+  assert.equal(result?.status, "NOT_PROVEN");
+  assert.match(result.resultText, /fiyat uydurmuyorum/iu);
+  assert.match(result.resultText, /eksik girdilerden hangisini tamamlayalım|maliyet\/gider tabanı/iu);
+  assert.equal(result.writeAction, false);
+});
+
 test("bu ay does not silently reuse a December context for October", () => {
   const result = buildRoomFinancialDecisionExplanation({
     user: roomUser,

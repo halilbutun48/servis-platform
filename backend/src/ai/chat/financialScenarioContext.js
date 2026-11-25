@@ -142,6 +142,24 @@ function questionKind(message, questionIntent) {
   return null;
 }
 
+function missingQuoteFloorQuestion({ offerDecision = {}, financePreview = null } = {}) {
+  const missing = [
+    ...(Array.isArray(offerDecision?.missingFields) ? offerDecision.missingFields : []),
+    ...(Array.isArray(financePreview?.quoteFloor?.missingFields) ? financePreview.quoteFloor.missingFields : []),
+    ...(Array.isArray(offerDecision?.blockers) ? offerDecision.blockers : []),
+  ].map((value) => String(value || '').toLowerCase());
+  const prompts = [];
+  if (missing.some((value) => /baseline|cost|maliyet|gider/.test(value))) prompts.push('doğrulanmış maliyet/gider tabanı');
+  if (missing.some((value) => /route|period|distance|vehicle|rota|dönem|mesafe|araç/.test(value))) prompts.push('rota, araç ve hizmet dönemi');
+  if (missing.some((value) => /fuel|yakıt|kilometre/.test(value))) prompts.push('yakıt ve kilometre kanıtı');
+  if (missing.some((value) => /target|contribution|katkı/.test(value))) prompts.push('hedef katkı oranı');
+  if (missing.some((value) => /risk|reserve|rezerv/.test(value))) prompts.push('risk rezervi oranı');
+  const uniquePrompts = [...new Set(prompts)];
+  if (uniquePrompts.length === 1) return `Teklif tabanını tamamlamak için ${uniquePrompts[0]} bilgisini paylaşır mısın?`;
+  if (uniquePrompts.length > 1) return `Teklif tabanını tamamlamak için önce şu eksik girdilerden hangisini tamamlayalım: ${uniquePrompts.join(', ')}?`;
+  return 'Teklif tabanını tamamlamak için doğrulanmış maliyet tabanı, hedef katkı ve risk rezervi bilgisini tamamlayalım mı?';
+}
+
 export function isRoomFinancialDecisionQuestion({ user = {}, message = "", screenContext = null } = {}) {
   const path = text(screenContext?.path).split("?")[0];
   return text(user?.role).toUpperCase() === "ROOM"
@@ -556,7 +574,8 @@ export function buildRoomFinancialDecisionExplanation({
     : routeAdvice?.independent === true
       ? routeAdvicePrefix + "Bu rota için doğrulanabilir tam maliyet ve teklif tabanı oluşmadı; "
         + (routeAdvice.missingCostQuestion || "eksik kritik girdiyi tamamlamadan fiyat uydurmuyorum.")
-      : confirmedGrossCostText + " Yeni anlaşma teklif tabanı için doğrulanabilir maliyet, hedef katkı veya risk girdisi bulunmadı; fiyat uydurmuyorum.";
+      : confirmedGrossCostText + " Yeni anlaşma teklif tabanı için doğrulanabilir maliyet, hedef katkı veya risk girdisi bulunmadı; fiyat uydurmuyorum. "
+        + missingQuoteFloorQuestion({ offerDecision, financePreview });
   return {
     handled: true,
     status: offerReady && quoteFloor !== null ? "READY_FOR_REVIEW" : "NOT_PROVEN",
@@ -583,6 +602,9 @@ export function buildRoomFinancialDecisionExplanation({
       sourceEntryIds,
       calculationSource: "SERVER_OWNED_DECISION_LAYER",
       offerSubmissionAllowed: false,
+      missingQuoteFloorQuestion: offerReady && quoteFloor !== null
+        ? null
+        : missingQuoteFloorQuestion({ offerDecision, financePreview }),
     },
     quickAction: actionFor(kind, facts),
     readOnly: true,

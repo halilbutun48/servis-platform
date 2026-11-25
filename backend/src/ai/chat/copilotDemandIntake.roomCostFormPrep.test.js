@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildRoomCostFormHandoff } from './copilotDemandIntake.js';
+import {
+  buildRoomCostFormHandoff,
+  buildRoomQuoteFloorFormHandoff,
+} from './copilotDemandIntake.js';
 
 const roomUser = { role: 'ROOM', roomId: 41 };
 const roomDraft = {
@@ -71,6 +74,69 @@ test('ROOM maliyet aktarımı yetkisiz role kapanır', () => {
       user: { role: 'COMPANY', roomId: 41 },
       message: 'Maliyet taslağını gider formunda göster',
       conversationState: roomDraft,
+    }),
+    null,
+  );
+});
+
+test('ROOM teklif tabanı açık aktarım isteğinde aynı kanonik değerleri forma taslak taşır', () => {
+  const handoff = buildRoomQuoteFloorFormHandoff({
+    user: roomUser,
+    message: 'Teklif tabanını forma aktar',
+    quoteFloor: {
+      baselineOperationalCostMinor: 100000,
+      targetContributionBps: 2000,
+      riskReserveBps: 500,
+      quoteFloorMinor: 131250,
+      scenarioOfferMinor: 150000,
+      currencyCode: 'TRY',
+    },
+    serviceContext: { vehicleId: 88, driverId: 91, shiftId: 211, agreementId: 202 },
+  });
+
+  assert.equal(handoff?.actionKind, 'OPEN_ROOM_QUOTE_FLOOR_FORM');
+  assert.equal(handoff?.draftOnly, true);
+  assert.equal(handoff?.noWriteAction, true);
+  assert.deepEqual(handoff?.prefill, {
+    manualBaselineOperationalCostMinor: 100000,
+    targetContributionBps: 2000,
+    riskReserveBps: 500,
+    quoteScenarioAmountMinor: 150000,
+    quoteFloorMinor: 131250,
+    currencyCode: 'TRY',
+    vehicleId: 88,
+    driverId: 91,
+    shiftId: 211,
+    agreementId: 202,
+  });
+});
+
+test('ROOM teklif tabanı göster isteği forma aktarım eylemi üretmez', () => {
+  assert.equal(
+    buildRoomQuoteFloorFormHandoff({
+      user: roomUser,
+      message: 'Teklif tabanını göster',
+      quoteFloor: { baselineOperationalCostMinor: 100000, targetContributionBps: 2000, riskReserveBps: 500, quoteFloorMinor: 131250 },
+    }),
+    null,
+  );
+});
+
+test('ROOM eksik teklif tabanı form aktarımını kapatır ve farklı tenantı kabul etmez', () => {
+  assert.equal(
+    buildRoomQuoteFloorFormHandoff({
+      user: roomUser,
+      message: 'Teklif tabanını forma aktar',
+      quoteFloor: { baselineOperationalCostMinor: 100000, targetContributionBps: null, riskReserveBps: 500, quoteFloorMinor: null },
+    }),
+    null,
+  );
+  assert.equal(
+    buildRoomQuoteFloorFormHandoff({
+      user: { role: 'ROOM', roomId: 42 },
+      message: 'Teklif tabanını forma aktar',
+      quoteFloor: { baselineOperationalCostMinor: 100000, targetContributionBps: 2000, riskReserveBps: 500, quoteFloorMinor: 131250 },
+      serviceContext: { roomId: 41 },
     }),
     null,
   );

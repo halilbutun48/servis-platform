@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildCommercialReferenceText,
+  buildQuoteFloorCalculationBreakdown,
   buildRoomCanonicalRoutePlanningInputs,
   mergeRoomCanonicalPlanningInputs,
   buildRoomQuoteFloorInputsForSelectedContext,
@@ -14,6 +15,30 @@ import {
   isCostScenarioPreviewTruthQuestion,
   isCostScenarioPreviewMissingDataQuestion,
 } from "./seferAbiCostAnalysisAssistant.js";
+
+test("ROOM teklif tabanı açıklaması kanonik operasyon maliyet kalemlerini gösterir", () => {
+  const breakdown = buildQuoteFloorCalculationBreakdown({
+    quoteFloor: {
+      baselineOperationalCostMinor: 410000,
+      targetContributionBps: 2000,
+      riskReserveBps: 500,
+      quoteFloorMinor: 538125,
+    },
+    costModel: {
+      components: [
+        { labelTr: "Yakıt", amountMinor: 120000, includedInBaseline: true },
+        { labelTr: "Sürücü işçilik maliyeti", amountMinor: 290000, includedInBaseline: true },
+        { labelTr: "Rota ücretleri", amountMinor: 0, includedInBaseline: true },
+      ],
+    },
+    currencyCode: "TRY",
+  });
+
+  assert.match(breakdown, /Yakıt ₺1\.200,00/iu);
+  assert.match(breakdown, /Sürücü işçilik maliyeti ₺2\.900,00/iu);
+  assert.doesNotMatch(breakdown, /Rota ücretleri/iu);
+  assert.match(breakdown, /Minimum teklif tabanı: ₺5\.381,25/iu);
+});
 
 test("Maliyet Senaryosu önizlemesi ödeme veya kesin kâr olarak yorumlanmaz", () => {
   assert.equal(isCostScenarioPreviewTruthQuestion({

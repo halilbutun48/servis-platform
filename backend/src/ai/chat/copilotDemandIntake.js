@@ -1009,6 +1009,76 @@ export function buildRoomCostFormHandoff({ user = null, message = '', conversati
   });
 }
 
+export const ROOM_QUOTE_FLOOR_FORM_PREP_VERSION = 'M19-ROOM-QUOTE-FLOOR-FORM-PREP-01';
+
+function explicitRoomQuoteFloorFormHandoff(text) {
+  return /\bteklif\s+taban\p{L}*\b[^.!?\n]{0,80}\bform\p{L}*\b[^.!?\n]{0,40}\baktar\p{L}*\b/iu.test(
+    normalizeDemandIntakeText(text),
+  );
+}
+
+function safeRoomQuoteMinor(value, { positive = false } = {}) {
+  const amount = Number(value);
+  if (!Number.isSafeInteger(amount) || amount < (positive ? 1 : 0) || amount > 1e15) return null;
+  return amount;
+}
+
+function safeRoomQuoteBps(value, { maximum = 100000 } = {}) {
+  const basisPoints = Number(value);
+  if (!Number.isSafeInteger(basisPoints) || basisPoints < 0 || basisPoints > maximum) return null;
+  return basisPoints;
+}
+
+export function buildRoomQuoteFloorFormHandoff({
+  user = null,
+  message = '',
+  quoteFloor = null,
+  serviceContext = null,
+} = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'ROOM') return null;
+  const roomId = safeRoomCostId(user?.roomId);
+  if (!roomId || !explicitRoomQuoteFloorFormHandoff(message)) return null;
+  const contextRoomId = safeRoomCostId(serviceContext?.roomId);
+  if (contextRoomId && contextRoomId !== roomId) return null;
+
+  const baselineOperationalCostMinor = safeRoomQuoteMinor(quoteFloor?.baselineOperationalCostMinor, { positive: true });
+  const targetContributionBps = safeRoomQuoteBps(quoteFloor?.targetContributionBps, { maximum: 9999 });
+  const riskReserveBps = safeRoomQuoteBps(quoteFloor?.riskReserveBps);
+  const quoteFloorMinor = safeRoomQuoteMinor(quoteFloor?.quoteFloorMinor, { positive: true });
+  if (baselineOperationalCostMinor === null
+    || targetContributionBps === null
+    || riskReserveBps === null
+    || quoteFloorMinor === null) return null;
+
+  const prefill = Object.freeze({
+    manualBaselineOperationalCostMinor: baselineOperationalCostMinor,
+    targetContributionBps,
+    riskReserveBps,
+    quoteScenarioAmountMinor: safeRoomQuoteMinor(quoteFloor?.scenarioOfferMinor),
+    quoteFloorMinor,
+    currencyCode: /^[A-Z]{3}$/u.test(String(quoteFloor?.currencyCode || '').trim().toUpperCase())
+      ? String(quoteFloor.currencyCode).trim().toUpperCase()
+      : 'TRY',
+    vehicleId: safeRoomCostId(serviceContext?.vehicleId),
+    driverId: safeRoomCostId(serviceContext?.driverId),
+    shiftId: safeRoomCostId(serviceContext?.shiftId),
+    agreementId: safeRoomCostId(serviceContext?.agreementId),
+  });
+
+  return Object.freeze({
+    available: true,
+    actionKind: 'OPEN_ROOM_QUOTE_FLOOR_FORM',
+    label: 'Teklif tabanını forma aktar',
+    routeKey: '/room/financial-operations',
+    reason: 'Kanonik teklif tabanı değerleri yetkili ROOM Teklif Değerlendir formuna taslak olarak taşınacak; gider, teklif veya onay kaydı yapılmayacak.',
+    version: ROOM_QUOTE_FLOOR_FORM_PREP_VERSION,
+    roomId,
+    draftOnly: true,
+    noWriteAction: true,
+    prefill,
+  });
+}
+
 export function detectDemandIntakeIntent(input) {
   const sourceText = collectDemandIntakeText(input);
   const demandTypeDefinition = resolveDemandTypeDefinition(

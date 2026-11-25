@@ -44,6 +44,7 @@ import {
   filterServiceCostEntriesForContext,
 } from "../../finance/roomServiceCostContext.js";
 import { buildRoomFinancialDecisionExplanation } from "./financialScenarioContext.js";
+import { buildRoomQuoteFloorFormHandoff } from "./copilotDemandIntake.js";
 
 export const SEFER_ABI_COST_ANALYSIS_ASSISTANT_VERSION = "SEFER-ABI-COST-ANALYSIS-ASSISTANT-01";
 
@@ -529,14 +530,19 @@ function formatBasisPointsPercentage(value) {
   return `${(basisPoints / 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}%`;
 }
 
-export function buildQuoteFloorCalculationBreakdown({ quoteFloor = null, currencyCode = "TRY" } = {}) {
+export function buildQuoteFloorCalculationBreakdown({ quoteFloor = null, costModel = null, currencyCode = "TRY" } = {}) {
   const baselineOperationalCostMinor = integer(quoteFloor?.baselineOperationalCostMinor);
   const targetContributionBps = finiteNumber(quoteFloor?.targetContributionBps);
   const riskReserveBps = finiteNumber(quoteFloor?.riskReserveBps);
   const quoteFloorMinor = integer(quoteFloor?.quoteFloorMinor);
   if ([baselineOperationalCostMinor, targetContributionBps, riskReserveBps, quoteFloorMinor].some((value) => value === null)) return "";
+  const componentText = (Array.isArray(costModel?.components) ? costModel.components : [])
+    .filter((component) => component?.includedInBaseline === true && integer(component?.amountMinor) > 0)
+    .map((component) => `${String(component?.labelTr || "Maliyet kalemi").trim()} ${formatMoneyMinor(component.amountMinor, currencyCode)}`)
+    .join(", ");
   return [
     `Operasyon maliyeti: ${formatMoneyMinor(baselineOperationalCostMinor, currencyCode)}`,
+    componentText ? `Maliyet kalemleri: ${componentText}` : "Maliyet kalemleri kanonik operasyon maliyeti toplamında tutuluyor",
     `Katkı payı: ${formatBasisPointsPercentage(targetContributionBps)}`,
     `Risk rezervi: ${formatBasisPointsPercentage(riskReserveBps)}`,
     `Minimum teklif tabanı: ${formatMoneyMinor(quoteFloorMinor, currencyCode)}`,
@@ -3710,11 +3716,13 @@ export async function buildSeferAbiCostAnalysisResponse({
   const partialProfitabilityQualifier = completeness.costLevel === "PARTIAL"
     ? " Bu fark tam kârlılık sonucu değildir; eksik maliyet kalemleri sonucu artırabilir."
     : "";
-  const quoteFloorCalculationFollowUp = canonicalQuoteFloorQuestion
-    && (request.isFollowUp || DEICTIC_FINANCIAL_FOLLOW_UP_PATTERN.test(normalizeText(message)));
+  const quoteFloorBasisCue = /(?:hangi\s+maliyet|maliyet\p{L}*\s+dayan|kaynak\p{L}*|nasıl\s+hesap|nasil\s+hesap|detay\p{L}*|ayrıntı\p{L}*)/iu.test(String(message || ""));
+  const quoteFloorCalculationFollowUp = (canonicalQuoteFloorQuestion || request.questionIntent === "OFFER_PROFITABILITY")
+    && (request.isFollowUp || DEICTIC_FINANCIAL_FOLLOW_UP_PATTERN.test(normalizeText(message)) || quoteFloorBasisCue);
   const quoteFloorCalculationBreakdown = quoteFloorCalculationFollowUp
     ? buildQuoteFloorCalculationBreakdown({
       quoteFloor: canonicalFinancial?.financePreview?.quoteFloor,
+      costModel: canonicalFinancial?.financePreview?.operationalCostModel,
       currencyCode: canonicalFinancial?.financePreview?.currencyCode || "TRY",
     })
     : "";
@@ -4128,6 +4136,32 @@ export async function buildSeferAbiCostAnalysisResponse({
     lastIndependentScenarioOverrides: independentRouteQuoteAdvice ? { ...scenarioOverrides } : null,
     lastGeneratedAt: generatedAt,
   };
+  const quoteFloorFormHandoff = effectiveScope === "ROOM"
+    ? buildRoomQuoteFloorFormHandoff({
+      user,
+      message,
+      quoteFloor: {
+        ...(canonicalQuoteFloor || {}),
+        ...(canonicalNewOffer || {}),
+        baselineOperationalCostMinor: canonicalNewOffer?.baselineOperationalCostMinor
+          ?? canonicalQuoteFloor?.baselineOperationalCostMinor,
+        targetContributionBps: canonicalNewOffer?.targetContributionBps
+          ?? canonicalQuoteFloor?.targetContributionBps,
+        riskReserveBps: canonicalNewOffer?.riskReserveBps
+          ?? canonicalQuoteFloor?.riskReserveBps,
+        quoteFloorMinor: canonicalNewOffer?.quoteFloorMinor
+          ?? canonicalQuoteFloor?.quoteFloorMinor,
+        currencyCode: canonicalFinancial?.financePreview?.currencyCode || "TRY",
+      },
+      serviceContext: {
+        roomId: screenFacts?.roomId ?? user?.roomId,
+        vehicleId: screenFacts?.selectedVehicleId,
+        driverId: screenFacts?.selectedDriverId,
+        shiftId: selectedContext.focusShiftId,
+        agreementId: selectedContext.focusAgreementId,
+      },
+    })
+    : null;
   return {
     ...baseResponse,
     provider: "local-sefer-abi-cost-analysis",
@@ -4146,7 +4180,8 @@ export async function buildSeferAbiCostAnalysisResponse({
     costQuestionIntent: request.questionIntent,
     intentSignals: request.matchedSignals,
     responseSections: sections,
-    quickActions,
+    quickActions: [quoteFloorFormHandoff, ...quickActions].filter(Boolean),
+    formHandoff: quoteFloorFormHandoff,
     followUpPrompt: "Aynı bağlamda devam etmek için maliyet, senaryo veya eksik veri sorusunu yazabilirsin.",
     evidenceConfidence: confidenceText,
     roleBoundary: "Bu yanıt yalnızca yetkili kapsamındaki kanonik veriyi okur; kayıt, teklif, rota veya bütçe değiştirmez.",

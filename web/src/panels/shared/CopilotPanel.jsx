@@ -33,6 +33,7 @@ import { getCopilotScreenOptions } from "../../copilot/screenRegistry";
 import { resolveCopilotScreenContext } from "../../copilot/screenRegistry";
 import { canUseRouteBoundCopilotContext, routeContextKey, useCopilotRouteContext } from "../../copilot/routeContext";
 import { humanizeUserFacingText } from "../../utils/terminology";
+import { roomQuoteFloorFormPrefillToQuery } from "./roomQuoteFloorFormPrep.js";
 import {
   canUseEntityChat,
   defaultChatEntityType,
@@ -898,6 +899,36 @@ export default function CopilotPanel() {
 
 
   function openGuideAction(action) {
+    if (String(action?.actionKind || '').toUpperCase() === 'OPEN_ROOM_QUOTE_FLOOR_FORM') {
+      if (String(me?.role || '').toUpperCase() !== 'ROOM' || !authScopeKey || Number(me?.roomId || 0) <= 0) {
+        setCopyMsg('Bu teklif tabanı formu yalnızca yetkili ROOM oturumunda açılabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const params = roomQuoteFloorFormPrefillToQuery(prefill);
+      if (!params.get('manualBaselineOperationalCostMinor')
+        || !params.get('targetContributionBps')
+        || !params.get('riskReserveBps')) {
+        setCopyMsg('Teklif tabanı taslağında aktarılabilir kanonik değer bulunamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const safeId = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+      const routeIds = {
+        focusVehicleId: safeId(prefill.vehicleId),
+        focusDriverId: safeId(prefill.driverId),
+        focusShiftId: safeId(prefill.shiftId),
+        focusAgreementId: safeId(prefill.agreementId),
+      };
+      Object.entries(routeIds).forEach(([key, value]) => {
+        if (value) params.set(key, String(value));
+      });
+      params.set('view', 'quote-profitability');
+      params.set('contextSource', 'sefer-abi-quote-floor-draft');
+      navigate(`/room/financial-operations?${params.toString()}`);
+      return;
+    }
     if (String(action?.actionKind || '').toUpperCase() === 'OPEN_ROOM_COST_FORM') {
       if (String(me?.role || '').toUpperCase() !== 'ROOM' || !authScopeKey || Number(me?.roomId || 0) <= 0) {
         setCopyMsg('Bu gider formu yalnızca yetkili ROOM oturumunda açılabilir.');

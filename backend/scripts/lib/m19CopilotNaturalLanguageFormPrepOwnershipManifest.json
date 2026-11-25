@@ -49,8 +49,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
-      "rawSha256": "77DA3AC3FFED14C74E45E0FBFE24B86ECBF999B858513474351C75D6F457CF86",
-      "normalizedSha256": "77DA3AC3FFED14C74E45E0FBFE24B86ECBF999B858513474351C75D6F457CF86"
+      "rawSha256": "B77A89D0EEA83744C37A53B85A85673629C98F656145F6A0C79F5138D805BED4",
+      "normalizedSha256": "B77A89D0EEA83744C37A53B85A85673629C98F656145F6A0C79F5138D805BED4"
     },
     {
       "path": "backend/src/ai/service.js",
@@ -118,8 +118,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
       "historicalNormalizedSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
-      "rawSha256": "F7275D886487CAE9CC1E79F2D8C90C6444B196B59918A4777DA3E6D54DCA280A",
-      "normalizedSha256": "F7275D886487CAE9CC1E79F2D8C90C6444B196B59918A4777DA3E6D54DCA280A"
+      "rawSha256": "4F4F2869F71FD049AB92AD33C872EBBE104A40C931627EA4D9EE9C6D599AC5B1",
+      "normalizedSha256": "4F4F2869F71FD049AB92AD33C872EBBE104A40C931627EA4D9EE9C6D599AC5B1"
     },
     {
       "path": "web/src/panels/shared/RoomCostLedgerPanel.jsx",
@@ -142,8 +142,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_TEST",
       "currentHeadScope": true,
-      "rawSha256": "5169D6AF5EEDEF7863D3AB84E25ADB919EB53BBC7715AC2DFF5C0DF28803C4BC",
-      "normalizedSha256": "5169D6AF5EEDEF7863D3AB84E25ADB919EB53BBC7715AC2DFF5C0DF28803C4BC"
+      "rawSha256": "9EFFA4816212A28C216C7802E353160C3F4D5A54A62A4EC4BD0B626AC14A4469",
+      "normalizedSha256": "9EFFA4816212A28C216C7802E353160C3F4D5A54A62A4EC4BD0B626AC14A4469"
     },
     {
       "path": "web/src/panels/shared/FinancialOperationsPanel.jsx",
@@ -158,8 +158,80 @@
       "historicalOwner": "PRE_18_SEMANTIC_DATA_TRUTHFULNESS_AND_LIFECYCLE_CONSISTENCY_CLOSURE_01",
       "historicalRawSha256": "C7280293EA0028A53D0F6F4972040E752E64022C550706556FD6C1804C1F8C8C",
       "historicalNormalizedSha256": "C7280293EA0028A53D0F6F4972040E752E64022C550706556FD6C1804C1F8C8C",
-      "rawSha256": "617CB667F0F707D4B8052B40CE65BF7340C14B9608E86C754029761D959E8D4B",
-      "normalizedSha256": "617CB667F0F707D4B8052B40CE65BF7340C14B9608E86C754029761D959E8D4B"
+      "rawSha256": "7D1365BF10F0845F815CFF81AA24C86CBD512E401FE48C15C67739BA3A39F303",
+      "normalizedSha256": "7D1365BF10F0845F815CFF81AA24C86CBD512E401FE48C15C67739BA3A39F303"
+    },
+    {
+      "path": "backend/src/ai/chat/financialScenarioContext.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/src/ai/chat/financialDecisionExplanation.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "069D452ED3F4BF030C3EE9498108EC65C23870B64B43345A318F8A0B4753CE30",
+      "normalizedSha256": "069D452ED3F4BF030C3EE9498108EC65C23870B64B43345A318F8A0B4753CE30"
+    },
+    {
+      "path": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE",
+      "normalizedSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE"
+    },
+    {
+      "path": "backend/src/ai/chat/financialDecisionExplanation.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/src/ai/chat/financialDecisionExplanation.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "9A1616DAD3B4AAC8DB674F52AC3AB76FCB4B892EDE738A49E634732E0C8C3C55",
+      "normalizedSha256": "9A1616DAD3B4AAC8DB674F52AC3AB76FCB4B892EDE738A49E634732E0C8C3C55"
+    },
+    {
+      "path": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/src/ai/chat/seferAbiCostAnalysisAssistant.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "522AA3C118B28AE27C6FC789CAD9BF41BC547F7696BCF0D7261A309E5F33FE46",
+      "normalizedSha256": "522AA3C118B28AE27C6FC789CAD9BF41BC547F7696BCF0D7261A309E5F33FE46"
+    },
+    {
+      "path": "web/src/panels/shared/roomQuoteFloorFormPrep.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/panels/shared/roomQuoteFloorFormPrep.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "E1AE601007ED1515651273D2CB6AF968E5ADD9AD6DDE34BC6004FD00CC06E66B",
+      "normalizedSha256": "E1AE601007ED1515651273D2CB6AF968E5ADD9AD6DDE34BC6004FD00CC06E66B"
+    },
+    {
+      "path": "web/src/panels/shared/roomQuoteFloorFormPrep.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/panels/shared/roomQuoteFloorFormPrep.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "FD4EB37CCBD384D24ACE8855C69B5CB9EE310AA91FB57C9F5F92489CB2A9DA8B",
+      "normalizedSha256": "FD4EB37CCBD384D24ACE8855C69B5CB9EE310AA91FB57C9F5F92489CB2A9DA8B"
     },
     {
       "path": "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md",
