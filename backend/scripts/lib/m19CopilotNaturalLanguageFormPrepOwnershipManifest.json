@@ -105,6 +105,18 @@
       "normalizedSha256": "38D497A4E1D7AD0BD7A9C0E43F74D186CC8C9C4D941CD4F36E865D80BE0CEEBA"
     },
     {
+      "path": "web/src/panels/company/shiftPeopleTabUtils.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/panels/company/shiftPeopleTabUtils.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "8268FCDBCDFDE2C4E0B9998A2C8EB5FE93F430BE053668B1CE4541EBE2EC7FBF",
+      "normalizedSha256": "8268FCDBCDFDE2C4E0B9998A2C8EB5FE93F430BE053668B1CE4541EBE2EC7FBF"
+    },
+    {
       "path": "web/src/panels/shared/CopilotPanel.jsx",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
