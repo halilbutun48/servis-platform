@@ -467,6 +467,28 @@ function extractDemandWeekMask(text) {
   return 0;
 }
 
+function normalizeExplicitDateValue(value) {
+  const raw = String(value || '').trim();
+  const iso = raw.match(/^(20\d{2})[./-](\d{1,2})[./-](\d{1,2})$/u);
+  if (iso) return `${iso[1]}-${String(iso[2]).padStart(2, '0')}-${String(iso[3]).padStart(2, '0')}`;
+  const dmy = raw.match(/^(\d{1,2})[./-](\d{1,2})[./-](20\d{2})$/u);
+  if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+  return '';
+}
+
+function extractExplicitDate(text) {
+  const source = String(text || '');
+  const iso = source.match(/\b20\d{2}[./-]\d{1,2}[./-]\d{1,2}\b/u)?.[0] || '';
+  if (iso) return normalizeExplicitDateValue(iso);
+  const dmy = source.match(/\b\d{1,2}[./-]\d{1,2}[./-]20\d{2}\b/u)?.[0] || '';
+  return normalizeExplicitDateValue(dmy);
+}
+
+function extractExistingContractRef(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  return normalized.match(/\b(?:sozlesme|agreement|contract)\s*#?\s*(\d+)\b/u)?.[1] || '';
+}
+
 function extractClockValues(text) {
   const values = [];
   const source = String(text || '');
@@ -497,7 +519,9 @@ function extractNaturalDemandFields(text, context = {}) {
   const locationMatch = source.match(/\b(?:konum(?:umuz)?|adres(?:imiz)?|bolge(?:miz)?|bölge(?:miz)?|merkez(?:imiz)?)\s*[:\-]\s*([^.!?\n]{2,96})/iu);
   const organizationMatch = source.match(/\b(?:sirket|şirket|firma|kurum|fabrika)\s*[:\-]\s*([^,.!?\n]{2,96})/iu);
   const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
-  const date = source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
+  const date = extractExplicitDate(source) || source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
+  const existingContractRef = String(context.existingContractRef || extractExistingContractRef(source)).trim();
+  const effectiveDate = String(context.effectiveDate || extractExplicitDate(source)).trim();
   const clocks = extractClockValues(source);
   const weekMask = extractDemandWeekMask(source);
   const direction = /\b(?:tek yön|tek yon|sadece sabah|sadece gidiş|sadece gidis)\b/u.test(normalized)
@@ -525,6 +549,8 @@ function extractNaturalDemandFields(text, context = {}) {
     scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
     clocks,
     weekMask,
+    existingContractRef,
+    effectiveDate,
   };
 }
 
@@ -564,6 +590,8 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
   const currentHasHeadcount = Boolean(currentFields.headcount);
   const currentHasLocation = Boolean(currentFields.location);
   const currentHasOrganization = Boolean(currentFields.organization);
+  const currentHasContract = Boolean(currentFields.existingContractRef);
+  const currentHasEffectiveDate = Boolean(currentFields.effectiveDate);
   const combinedFields = extractNaturalDemandFields(source, context);
   return Object.freeze({
     ...combinedFields,
@@ -575,6 +603,8 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
     scheduleNote: currentHasSchedule ? currentFields.scheduleNote : priorFields.scheduleNote || combinedFields.scheduleNote,
     clocks: currentHasSchedule ? currentFields.clocks : priorFields.clocks,
     weekMask: currentHasSchedule ? currentFields.weekMask : priorFields.weekMask,
+    existingContractRef: currentHasContract ? currentFields.existingContractRef : priorFields.existingContractRef || combinedFields.existingContractRef,
+    effectiveDate: currentHasEffectiveDate ? currentFields.effectiveDate : priorFields.effectiveDate || combinedFields.effectiveDate,
     correctionDetected: currentHasHeadcount || currentHasDirection || currentHasSchedule || currentHasLocation || currentHasOrganization,
     topicReset: shouldResetCompanyDemandConversation(currentText),
     currentText: currentNormalized,
@@ -652,6 +682,8 @@ export function buildCompanyDemandFormPrep({
     headcount: extracted.headcount,
     direction: extracted.direction,
     dateOrFrequency: extracted.dateOrFrequency,
+    existingContractRef: extracted.existingContractRef,
+    effectiveDate: extracted.effectiveDate,
     notes: extracted.scheduleNote,
   });
   const handoffAllowed = explicitCompanyFormHandoff(currentText);

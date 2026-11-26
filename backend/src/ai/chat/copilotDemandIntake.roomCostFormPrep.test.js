@@ -166,3 +166,37 @@ test('COMPANY vardiya taslağı doğal dilden mevcut rehberli forma yazmasız ta
   assert.equal(prep?.writeIntentDetected, false);
   assert.equal(Object.prototype.hasOwnProperty.call(prep || {}, 'sourceText'), false);
 });
+
+test('COMPANY personel taslağı eksik yön ve izin bilgisini sorar, PII açmaz', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: '45 personel için adres: Gebze Organize Sanayi, hafta içi servis hazırlıyorum.',
+  });
+
+  assert.equal(prep?.demandType, 'PERSONEL_SERVICE');
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+  assert.equal(prep?.collectedFields?.headcount, '45');
+  assert.equal(prep?.collectedFields?.direction, '');
+  assert.deepEqual(prep?.missingFields, ['direction', 'consentSignal']);
+  assert.match(prep?.clarifyingQuestions?.join(' '), /KVKK|izin/u);
+  assert.equal(Object.prototype.hasOwnProperty.call(prep || {}, 'sourceText'), false);
+});
+
+test('COMPANY ek vardiya taslağı sözleşme referansı ve yürürlük tarihini korur', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Mevcut sözleşme #207 için 60 personel ve 2026-12-01 yürürlük tarihli ek vardiya taslağını hazırla.',
+  });
+
+  assert.equal(prep?.demandType, 'CONTRACT_ADD_ON');
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+  assert.equal(prep?.collectedFields?.existingContractRef, '207');
+  assert.equal(prep?.collectedFields?.effectiveDate, '2026-12-01');
+  assert.deepEqual(prep?.missingFields, ['consentSignal']);
+  assert.equal(prep?.writeIntentDetected, true);
+  assert.equal(prep?.formHandoff?.noWriteAction, true);
+});
