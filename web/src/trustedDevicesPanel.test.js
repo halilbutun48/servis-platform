@@ -11,6 +11,8 @@ const appSource = fs.readFileSync(path.join(directory, "App.jsx"), "utf8");
 const navSource = fs.readFileSync(path.join(directory, "utils/roleNavigation.js"), "utf8");
 
 test("trusted device UX keeps the safe enrollment and recovery boundary visible", () => {
+  assert.match(panelSource, /const SUPPORTED_ROLES = new Set\(\["SUPER_ADMIN", "ROOM", "COMPANY"\]\)/);
+  assert.match(panelSource, /const adminRecovery = \["ROOM", "SUPER_ADMIN"\]/);
   assert.match(panelSource, /getPasskeyRegistrationOptions/);
   assert.match(panelSource, /createPasskeyEnrollmentRequest/);
   assert.match(panelSource, /İlk cihaz kaydı için onay iste/);
@@ -52,6 +54,11 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /İzole yönetici onayını uygula/);
   assert.match(panelSource, /PASSKEY_OWNER_BOOTSTRAP_TARGET_MISMATCH/);
   assert.match(panelSource, /currentPassword/);
+  assert.match(panelSource, /recoveryCancelPassword/);
+  assert.match(panelSource, /trusted-device-recovery-cancel-password/);
+  assert.match(panelSource, /Talebi iptal etmek için mevcut şifrenizi yazın/);
+  assert.match(panelSource, /currentPassword: recoveryCancelPassword/);
+  assert.match(panelSource, /setRecoveryCancelPassword\(""\)/);
   assert.match(panelSource, /PASSKEY_REGISTRATION_REAUTH_REQUIRED/);
   assert.match(panelSource, /Son güvenilir cihaz kaldırılamaz/);
   assert.match(panelSource, /yalnızca cihaz kimliğiyle geri vermiyoruz/);

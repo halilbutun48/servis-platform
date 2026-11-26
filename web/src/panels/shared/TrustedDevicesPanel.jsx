@@ -147,6 +147,7 @@ export default function TrustedDevicesPanel() {
   const [crossDeviceRequest, setCrossDeviceRequest] = useState(null);
   const [recoveryToken, setRecoveryToken] = useState("");
   const [recoveryPassword, setRecoveryPassword] = useState("");
+  const [recoveryCancelPassword, setRecoveryCancelPassword] = useState("");
   const [recoveryRequests, setRecoveryRequests] = useState([]);
   const [enrollmentRequests, setEnrollmentRequests] = useState([]);
   const [approvalRequestId, setApprovalRequestId] = useState("");
@@ -604,11 +605,16 @@ export default function TrustedDevicesPanel() {
     if (!recoveryRequest?.id) return;
     setError("");
     setSuccess("");
+    if (!recoveryCancelPassword) {
+      setError("Talebi iptal etmek için mevcut şifrenizi yazın.");
+      return;
+    }
     setBusy(true);
     try {
-      await cancelPasskeyRecoveryRequest({ id: recoveryRequest.id, currentPassword: recoveryPassword, token });
+      await cancelPasskeyRecoveryRequest({ id: recoveryRequest.id, currentPassword: recoveryCancelPassword, token });
       setRecoveryRequest((current) => ({ ...current, status: "CANCELED", canceledAt: new Date().toISOString() }));
       setRecoveryToken("");
+      setRecoveryCancelPassword("");
       setSuccess("Kurtarma talebi iptal edildi. Bu talep artık yeni cihaz bağlayamaz.");
     } catch (nextError) {
       setError(humanizeError(nextError, "Kurtarma talebi iptal edilemedi."));
@@ -867,7 +873,12 @@ export default function TrustedDevicesPanel() {
               </div>
             ) : null}
             {(recoveryRequest.status === "PENDING" || recoveryRequest.status === "APPROVED") ? (
-              <button type="button" className="btn sm" style={{ marginTop: 10 }} onClick={cancelRecovery} disabled={busy}>Kurtarma talebini iptal et</button>
+              <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+                <label className="muted">İptal için mevcut şifreniz
+                  <input data-testid="trusted-device-recovery-cancel-password" type="password" value={recoveryCancelPassword} onChange={(e) => setRecoveryCancelPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
+                </label>
+                <button type="button" className="btn sm" onClick={cancelRecovery} disabled={busy}>Kurtarma talebini iptal et</button>
+              </div>
             ) : null}
           </div>
         ) : (
