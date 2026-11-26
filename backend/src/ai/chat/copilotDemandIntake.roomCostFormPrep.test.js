@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  buildCompanyDemandFormPrep,
   buildRoomCostFormHandoff,
   buildRoomQuoteFloorFormHandoff,
 } from './copilotDemandIntake.js';
@@ -140,4 +141,28 @@ test('ROOM eksik teklif tabanı form aktarımını kapatır ve farklı tenantı 
     }),
     null,
   );
+});
+
+test('COMPANY vardiya taslağı doğal dilden mevcut rehberli forma yazmasız taşınır', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: "Fabrikamızdaki 45 personeli hafta içi sabah 8'de işe getirip akşam 6'da geri götürecek vardiya taslağını mevcut forma aktar.",
+  });
+
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+  assert.equal(prep?.formHandoff?.available, true);
+  assert.equal(prep?.formHandoff?.actionKind, 'OPEN_COMPANY_DEMAND_FORM');
+  assert.deepEqual(prep?.formHandoff?.prefill, {
+    location: '',
+    headcount: '45',
+    direction: 'round_trip',
+    dateOrFrequency: 'hafta ici, saatler: 08:00 / 18:00',
+    note: 'hafta ici · saatler: 08:00 / 18:00',
+    clocks: ['08:00', '18:00'],
+    weekMask: 31,
+  });
+  assert.equal(prep?.writeIntentDetected, false);
+  assert.equal(Object.prototype.hasOwnProperty.call(prep || {}, 'sourceText'), false);
 });
