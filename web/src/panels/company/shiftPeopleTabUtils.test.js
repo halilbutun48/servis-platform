@@ -6,6 +6,8 @@ import {
   computeGeoStatus,
   mapPersistedStopsForDisplay,
   normalizeCoord,
+  parseCsv,
+  parseSheetRowsToPeople,
 } from "./shiftPeopleTabUtils.js";
 
 test("blank guided coordinates stay missing instead of becoming zero", () => {
@@ -40,4 +42,34 @@ test("persisted guided stops keep assignment counts after a resume", () => {
   assert.equal(summary.coveredCount, 1);
   assert.equal(summary.skippedCount, 0);
   assert.equal(summary.stopLoads[0].count, 1);
+});
+
+test("Planning Center Step 3 CSV önizlemesi Türkçe kolonları ve koordinatları korur", () => {
+  const rows = parseCsv([
+    "Ad Soyad,Adres,Enlem,Boylam",
+    "Ayşe Demir,Gebze Organize Sanayi,41028000,28995000",
+  ].join("\n"));
+
+  assert.deepEqual(rows, [{
+    name: "Ayşe Demir",
+    phone: "",
+    address: "Gebze Organize Sanayi",
+    lat: 41.028,
+    lng: 28.995,
+  }]);
+});
+
+test("Planning Center Step 3 XLSX satır önizlemesi kişisel alanı işleme taşımadan ad/adres eşler", () => {
+  const rows = parseSheetRowsToPeople([
+    ["ad soyad", "telefon", "adres", "enlem", "boylam"],
+    ["Mehmet Kaya", "05550000000", "Tuzla Merkez", "40.85", "29.30"],
+  ]);
+
+  assert.deepEqual(rows, [{
+    name: "Mehmet Kaya",
+    phone: "",
+    address: "Tuzla Merkez",
+    lat: 40.85,
+    lng: 29.3,
+  }]);
 });
