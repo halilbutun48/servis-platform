@@ -14,7 +14,7 @@
       "identityRegistered": true,
       "identityMode": "CONTRACT_SELF",
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
-      "currentHeadScope": true
+      "currentHeadScope": false
     },
     {
       "path": "backend/scripts/lib/milestoneOwnershipAuthority.js",
@@ -182,6 +182,11 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "A7497D22229B9CCB399235F0D10A83E6DC4665F67C8A43FC6DF733F697DFF4CC",
+      "historicalNormalizedSha256": "A7497D22229B9CCB399235F0D10A83E6DC4665F67C8A43FC6DF733F697DFF4CC",
       "rawSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE",
       "normalizedSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE"
     },
