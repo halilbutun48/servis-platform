@@ -3,9 +3,11 @@ import test from "node:test";
 
 import {
   CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE,
+  CROSS_DEVICE_SESSION_CHANGED_MESSAGE,
   PASSKEY_REGISTRATION_STEPS,
   getPasskeyBrowserErrorName,
   getPasskeyRegistrationFailureMessage,
+  getCrossDeviceApprovalUnavailableMessage,
   isCrossDeviceApprovalUnavailable,
 } from "./passkeyRegistrationFeedback.js";
 
@@ -26,6 +28,12 @@ test("approval expiry gives the user a new request path", () => {
   }), false);
   assert.match(getPasskeyRegistrationFailureMessage({ code: "PASSKEY_ENROLLMENT_APPROVAL_REPLAY" }, PASSKEY_REGISTRATION_STEPS.OPTIONS), /Yeni cihaz kayıt talebi/);
   assert.match(CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE, /yeniden onay/);
+});
+
+test("changed target session explains why an otherwise live approval cannot be used", () => {
+  assert.equal(getCrossDeviceApprovalUnavailableMessage({ registrationState: "SESSION_CHANGED" }), CROSS_DEVICE_SESSION_CHANGED_MESSAGE);
+  assert.match(CROSS_DEVICE_SESSION_CHANGED_MESSAGE, /önceki Android oturumuna/);
+  assert.match(getCrossDeviceApprovalUnavailableMessage({ registrationState: "APPROVAL_UNAVAILABLE" }), /süresi doldu/);
 });
 
 test("registration options and verification failures identify their stage", () => {

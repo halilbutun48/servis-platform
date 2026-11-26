@@ -11,6 +11,9 @@ export const PASSKEY_REGISTRATION_STEPS = Object.freeze({
 export const CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE =
   "Yetkili cihaz onayının süresi doldu veya artık geçerli değil. Yeni cihaz kayıt talebi açın; ardından yetkili cihazdan yeniden onay verin.";
 
+export const CROSS_DEVICE_SESSION_CHANGED_MESSAGE =
+  "Bu cihaz kayıt talebi önceki Android oturumuna bağlıydı. Güvenlik için yeni oturumda kullanılamaz. Talebi iptal edip bu oturumdan yeni talep açın; PC'den yeniden onay alın ve Android'de yeniden giriş yapmayın.";
+
 const APPROVAL_EXPIRY_CODES = new Set([
   "PASSKEY_ENROLLMENT_APPROVAL_REQUIRED",
   "PASSKEY_ENROLLMENT_APPROVAL_REPLAY",
@@ -48,6 +51,12 @@ export function isCrossDeviceApprovalUnavailable({ request, approval, approvalLo
   return !approvalLoadFailed
     && request?.status === "APPROVED"
     && !approval;
+}
+
+export function getCrossDeviceApprovalUnavailableMessage(request) {
+  return request?.registrationState === "SESSION_CHANGED"
+    ? CROSS_DEVICE_SESSION_CHANGED_MESSAGE
+    : CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE;
 }
 
 export function getPasskeyRegistrationFailureMessage(error, step) {

@@ -11,7 +11,13 @@ process.env.PASSKEY_RECOVERY_WINDOW_SEC = "900";
 process.env.PASSKEY_RECOVERY_MAX_REQUESTS = "3";
 
 const { ENV } = await import("../env.js");
-const { createCrossDeviceEnrollmentRequest, issueEnrollmentApproval } = await import("./passkey.js");
+const {
+  classifyCrossDeviceEnrollmentRequest,
+  createCrossDeviceEnrollmentRequest,
+  getEnrollmentRequest,
+  issueEnrollmentApproval,
+  listEnrollmentApprovals,
+} = await import("./passkey.js");
 
 const passwordHash = await bcrypt.hash("correct-password", 4);
 const req = {
@@ -168,6 +174,111 @@ test("cross-device request can renew after its short-lived approval expires", as
   assert.equal(result.status, "PENDING");
   assert.equal(db.writes.length, 1);
   assert.equal(db.audits[0].action, "AUTH_PASSKEY_CROSS_DEVICE_ENROLLMENT_REQUESTED");
+});
+
+test("cross-device request reports a changed target session without weakening the binding", () => {
+  const now = new Date("2026-11-26T19:40:00.000Z");
+  const request = {
+    action: "CROSS_DEVICE_ENROLLMENT",
+    status: "APPROVED",
+    expiresAt: new Date("2026-11-26T19:48:00.000Z"),
+    sessionBindingHash: "android-session-before-relogin",
+  };
+  const approval = {
+    expiresAt: new Date("2026-11-26T19:44:00.000Z"),
+    consumedAt: null,
+    revokedAt: null,
+  };
+
+  assert.equal(classifyCrossDeviceEnrollmentRequest({
+    request,
+    approval,
+    currentSessionBindingHash: "android-session-after-relogin",
+    now,
+  }), "SESSION_CHANGED");
+  assert.equal(classifyCrossDeviceEnrollmentRequest({
+    request,
+    approval,
+    currentSessionBindingHash: request.sessionBindingHash,
+    now,
+  }), "READY");
+});
+
+test("enrollment request status explains the session change without exposing the binding", async () => {
+  const result = await getEnrollmentRequest({
+    req,
+    enrollmentRequestId: 93,
+    db: {
+      passkeyEnrollmentRequest: {
+        findFirst: async () => ({
+          id: 93,
+          action: "CROSS_DEVICE_ENROLLMENT",
+          roomId: 11,
+          companyId: null,
+          targetUserId: 7,
+          status: "APPROVED",
+          expiresAt: new Date(Date.now() + 60_000),
+          approvedAt: new Date(),
+          consumedAt: null,
+          canceledAt: null,
+          createdAt: new Date(),
+          sessionBindingHash: "android-session-before-relogin",
+        }),
+      },
+      passkeyEnrollmentApproval: {
+        findFirst: async () => ({
+          expiresAt: new Date(Date.now() + 60_000),
+          consumedAt: null,
+          revokedAt: null,
+        }),
+      },
+    },
+  });
+
+  assert.equal(result.request.registrationState, "SESSION_CHANGED");
+  assert.equal(Object.hasOwn(result.request, "sessionBindingHash"), false);
+});
+
+test("active enrollment approvals retain their request id for frontend state correlation", async () => {
+  const result = await listEnrollmentApprovals({
+    req,
+    db: {
+      passkeyEnrollmentApproval: {
+        findMany: async () => [{
+          id: 95,
+          action: "CROSS_DEVICE_ENROLLMENT",
+          enrollmentRequestId: 93,
+          recoveryRequestId: null,
+          roomId: 11,
+          companyId: null,
+          expiresAt: new Date(Date.now() + 60_000),
+          createdAt: new Date(),
+        }],
+      },
+      passkeyEnrollmentRequest: {
+        findUnique: async () => ({
+          id: 93,
+          targetUserId: 7,
+          action: "CROSS_DEVICE_ENROLLMENT",
+          roomId: 11,
+          companyId: null,
+          sessionBindingHash: bindingFor(req),
+          status: "APPROVED",
+          consumedAt: null,
+          expiresAt: new Date(Date.now() + 60_000),
+        }),
+      },
+    },
+  });
+
+  assert.deepEqual(result, [{
+    id: 95,
+    action: "CROSS_DEVICE_ENROLLMENT",
+    enrollmentRequestId: 93,
+    recoveryRequestId: null,
+    expiresAt: result[0].expiresAt,
+    createdAt: result[0].createdAt,
+  }]);
 });
 
 test("existing trusted device can approve the same account only from a different session", async () => {

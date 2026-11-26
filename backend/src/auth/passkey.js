@@ -44,9 +44,31 @@ export const PASSKEY_OPERATION_ACTIONS = Object.freeze({
   DEVICE_REVOKE: "DEVICE_REVOKE",
 });
 export const PASSKEY_SESSION_STEP_UP_ACTION = "SESSION_STEP_UP";
+export const PASSKEY_AUTHENTICATOR_ATTACHMENTS = Object.freeze({
+  PLATFORM: "platform",
+  CROSS_PLATFORM: "cross-platform",
+});
 
 function passkeyError(status, code, message) {
   return Object.assign(new Error(message), { status, code });
+}
+
+export function normalizePasskeyAuthenticatorAttachment(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (!normalized) return null;
+  if (!Object.values(PASSKEY_AUTHENTICATOR_ATTACHMENTS).includes(normalized)) {
+    throw passkeyError(400, "PASSKEY_AUTHENTICATOR_ATTACHMENT_INVALID", "Passkey kayıt yöntemi geçersiz.");
+  }
+  return normalized;
+}
+
+export function buildPasskeyAuthenticatorSelection(authenticatorAttachment = null) {
+  const normalized = normalizePasskeyAuthenticatorAttachment(authenticatorAttachment);
+  return {
+    residentKey: "preferred",
+    userVerification: "required",
+    ...(normalized ? { authenticatorAttachment: normalized } : {}),
+  };
 }
 
 function sha256Hex(value) {
@@ -164,6 +186,11 @@ function normalizeAction(value) {
   return action;
 }
 
+export function hasOperationPasskeyStepUp(req, action) {
+  return String(req?.passkeyStepUpAction || "").trim().toUpperCase()
+    === String(action || "").trim().toUpperCase();
+}
+
 function normalizeEnrollmentAction(value, fallback = PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT) {
   const action = String(value || fallback).trim().toUpperCase();
   if (!Object.values(PASSKEY_ENROLLMENT_ACTIONS).includes(action)) {
@@ -176,6 +203,20 @@ function sameScope(user, row) {
   const scope = tenantScope(user);
   return scope.roomId === (row.roomId == null ? null : Number(row.roomId))
     && scope.companyId === (row.companyId == null ? null : Number(row.companyId));
+}
+
+export function classifyCrossDeviceEnrollmentRequest({ request, approval, currentSessionBindingHash, now = new Date() } = {}) {
+  if (request?.action !== PASSKEY_ENROLLMENT_ACTIONS.CROSS_DEVICE_ENROLLMENT) return null;
+  if (request.status !== PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED) return request.status || "NOT_APPROVED";
+  if (new Date(request.expiresAt).getTime() <= now.getTime()) return "REQUEST_EXPIRED";
+  if (!approval
+    || approval.consumedAt
+    || approval.revokedAt
+    || new Date(approval.expiresAt).getTime() <= now.getTime()) {
+    return "APPROVAL_UNAVAILABLE";
+  }
+  if (request.sessionBindingHash !== currentSessionBindingHash) return "SESSION_CHANGED";
+  return "READY";
 }
 
 async function hasActiveApprovalSource({ req, approval, action, db = prisma }) {
@@ -584,10 +625,30 @@ export async function getEnrollmentRequest({ req, enrollmentRequestId, db = pris
       consumedAt: true,
       canceledAt: true,
       createdAt: true,
+      sessionBindingHash: true,
     },
   });
   if (!row || !sameScope(req.user, row)) throw passkeyError(404, "PASSKEY_ENROLLMENT_REQUEST_NOT_FOUND", "İlk cihaz talebi bulunamadı.");
-  return { ok: true, request: row };
+  let registrationState = null;
+  if (row.action === PASSKEY_ENROLLMENT_ACTIONS.CROSS_DEVICE_ENROLLMENT) {
+    const approval = await db.passkeyEnrollmentApproval.findFirst({
+      where: { enrollmentRequestId: row.id },
+      select: { expiresAt: true, consumedAt: true, revokedAt: true },
+    });
+    registrationState = classifyCrossDeviceEnrollmentRequest({
+      request: row,
+      approval,
+      currentSessionBindingHash: sessionBindingHash(req),
+    });
+  }
+  const { sessionBindingHash: _sessionBindingHash, ...publicRow } = row;
+  return {
+    ok: true,
+    request: {
+      ...publicRow,
+      ...(registrationState ? { registrationState } : {}),
+    },
+  };
 }
 
 export async function listEnrollmentRequests({ req, db = prisma }) {
@@ -650,6 +711,18 @@ export async function cancelEnrollmentRequest({ req, enrollmentRequestId, curren
   return { ok: true, canceled: canceled.count === 1 };
 }
 
+export function recoveryRequestClientStatus(row, now = new Date()) {
+  const expiresAtMs = row?.expiresAt ? new Date(row.expiresAt).getTime() : NaN;
+  const nowMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const expired = Number.isFinite(expiresAtMs)
+    && Number.isFinite(nowMs)
+    && expiresAtMs <= nowMs
+    && !row?.consumedAt
+    && !row?.canceledAt
+    && [PASSKEY_RECOVERY_STATUSES.PENDING, PASSKEY_RECOVERY_STATUSES.APPROVED].includes(row?.status);
+  return expired ? "EXPIRED" : row?.status;
+}
+
 export async function getRecoveryRequest({ req, recoveryRequestId, db = prisma }) {
   assertPasskeyEnabled();
   assertPasskeyRole(req.user);
@@ -662,7 +735,8 @@ export async function getRecoveryRequest({ req, recoveryRequestId, db = prisma }
   if (!row || !recoveryRequestScopeMatches(req, { roomId: req.user.roomId, companyId: req.user.companyId })) {
     throw passkeyError(404, "PASSKEY_RECOVERY_REQUEST_NOT_FOUND", "Kurtarma talebi bulunamadı.");
   }
-  return { ok: true, request: row };
+  const status = recoveryRequestClientStatus(row);
+  return { ok: true, request: status === row.status ? row : { ...row, status } };
 }
 
 export async function listRecoveryRequests({ req, db = prisma }) {
@@ -1012,7 +1086,14 @@ export async function listEnrollmentApprovals({ req, db = prisma }) {
   const valid = [];
   for (const approval of approvals) {
     if (await hasActiveApprovalSource({ req, approval, action: approval.action, db })) {
-      valid.push({ id: approval.id, action: approval.action, expiresAt: approval.expiresAt, createdAt: approval.createdAt });
+      valid.push({
+        id: approval.id,
+        action: approval.action,
+        enrollmentRequestId: approval.enrollmentRequestId,
+        recoveryRequestId: approval.recoveryRequestId,
+        expiresAt: approval.expiresAt,
+        createdAt: approval.createdAt,
+      });
     }
   }
   return valid;
@@ -1092,9 +1173,10 @@ async function recordPasskeyAudit({ req, action, user, meta = {}, db = prisma })
   });
 }
 
-export async function createRegistrationOptions({ req, enrollmentApprovalId = null, enrollmentAction = null, passkeyStepUpToken = null, db = prisma }) {
+export async function createRegistrationOptions({ req, enrollmentApprovalId = null, enrollmentAction = null, passkeyStepUpToken = null, authenticatorAttachment = null, db = prisma }) {
   const config = assertPasskeyEnabled();
   assertPasskeyRole(req.user);
+  const requestedAuthenticatorAttachment = normalizePasskeyAuthenticatorAttachment(authenticatorAttachment);
   const active = await db.webAuthnCredential.findMany({
     where: { userId: req.user.id, revokedAt: null },
     select: { credentialId: true, transports: true },
@@ -1140,11 +1222,22 @@ export async function createRegistrationOptions({ req, enrollmentApprovalId = nu
     challenge: fromBase64Url(pending.challenge),
     timeout: 60_000,
     attestationType: "none",
-    authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
+    authenticatorSelection: buildPasskeyAuthenticatorSelection(requestedAuthenticatorAttachment),
     excludeCredentials: active.map((item) => ({
       id: item.credentialId,
       ...(Array.isArray(item.transports) && item.transports.length ? { transports: item.transports } : {}),
     })),
+  });
+  await recordPasskeyAudit({
+    req,
+    action: "AUTH_PASSKEY_REGISTRATION_OPTIONS_ISSUED",
+    meta: {
+      challengeId: pending.challengeId,
+      enrollmentAction: action,
+      enrollmentApprovalId: approval?.id || null,
+      requestedAuthenticatorAttachment,
+    },
+    db,
   });
   return { ...options, challengeId: pending.challengeId, expiresAt: pending.expiresAt };
 }

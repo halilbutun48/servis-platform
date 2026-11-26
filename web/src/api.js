@@ -179,7 +179,7 @@ export async function verifyTotp(token, code) {
 
 // CONT-29 P1 foundation. These helpers do not replace the existing TOTP
 // guard yet; the corrective integration remains opt-in until accepted.
-export async function getPasskeyRegistrationOptions({ currentPassword, token, label, enrollmentApprovalId, enrollmentAction, passkeyStepUpToken } = {}) {
+export async function getPasskeyRegistrationOptions({ currentPassword, token, label, enrollmentApprovalId, enrollmentAction, passkeyStepUpToken, authenticatorAttachment } = {}) {
   return api("/api/auth/passkeys/registration/options", {
     method: "POST",
     token,
@@ -189,6 +189,7 @@ export async function getPasskeyRegistrationOptions({ currentPassword, token, la
       ...(enrollmentApprovalId ? { enrollmentApprovalId } : {}),
       ...(enrollmentAction ? { enrollmentAction } : {}),
       ...(passkeyStepUpToken ? { passkeyStepUpToken } : {}),
+      ...(authenticatorAttachment ? { authenticatorAttachment } : {}),
     },
   });
 }

@@ -1,0 +1,198 @@
+{
+  "receiptType": "M18_ROOM_RECOVERY_REBIND_ACCEPTANCE",
+  "receiptVersion": 1,
+  "recordedAt": "2026-11-26T19:52:26.641Z",
+  "timezone": "Europe/Istanbul",
+  "scope": "ROOM recovery sonrası yeni Android güvenilir cihaz bağlama, approval tüketimi ve bağımsız step-up",
+  "head": "10ee742927a462ac3b91df5aba28912c247304cb",
+  "runtime": {
+    "apiContainer": "seferpakt-cont75-owner-10ee7429-20261126174651-api",
+    "frontendContainer": "seferpakt-cont75-owner-10ee7429-20261126174651-frontend",
+    "apiImage": "seferpakt-cont75-api:10ee742927a462ac3b91df5aba28912c247304cb",
+    "frontendImage": "seferpakt-cont75-frontend:10ee742927a462ac3b91df5aba28912c247304cb",
+    "service": "http://127.0.0.1:53221",
+    "database": "seferpakt_cont67_demo",
+    "schema": "public"
+  },
+  "decision": {
+    "status": "PASS_WITH_SCOPE",
+    "rebindRegistration": "PASS",
+    "approvalConsumption": "PASS",
+    "androidIndependentStepUp": "PASS",
+    "uiSessionBindingMessageRegression": "PASS_LOCAL_ONLY",
+    "uiApprovalStateCorrelationRegression": "PASS_LOCAL_ONLY",
+    "scopeNote": "Runtime kaydı ve bağımsız step-up PASS. UI düzeltmeleri yerel diff ve testlerde PASS; 53221'e yayınlanmadı. Önceki kabul kanıtları yeniden açılmadı."
+  },
+  "identity": {
+    "userId": 3,
+    "role": "ROOM",
+    "roomId": 1,
+    "enrollmentRequestId": 14,
+    "enrollmentApprovalId": 16,
+    "credentialRecordId": 6,
+    "credentialLabel": "Room Android Telefon",
+    "credentialDeviceType": "multiDevice",
+    "transports": ["hybrid", "internal"],
+    "userVerified": true,
+    "backedUp": true
+  },
+  "apiEvidence": [
+    {
+      "timeTsi": "2026-11-26 22:48:46.138",
+      "request": "POST /api/auth/passkeys/cross-device-enrollment-requests",
+      "http": 200,
+      "meaning": "Yeni Android oturumuna bağlı talep 14 oluşturuldu"
+    },
+    {
+      "timeTsi": "2026-11-26 22:50:55.369",
+      "request": "POST /api/auth/passkeys/registration/options",
+      "http": 200,
+      "meaning": "Approval 16 ile Android kayıt seçenekleri döndü"
+    },
+    {
+      "timeTsi": "2026-11-26 22:50:57.705",
+      "request": "POST /api/auth/passkeys/registration/verify",
+      "http": 200,
+      "meaning": "Android credential kaydı doğrulandı"
+    },
+    {
+      "timeTsi": "2026-11-26 22:51:55.654",
+      "request": "POST /api/auth/passkeys/session-step-up/options",
+      "http": 200,
+      "meaning": "Yeni Android credential için step-up challenge üretildi"
+    },
+    {
+      "timeTsi": "2026-11-26 22:51:57.710",
+      "request": "POST /api/auth/passkeys/session-step-up/verify",
+      "http": 200,
+      "meaning": "Yeni credential ile bağımsız Android step-up tamamlandı"
+    }
+  ],
+  "databaseEvidence": {
+    "enrollmentRequest": {
+      "id": 14,
+      "action": "CROSS_DEVICE_ENROLLMENT",
+      "status": "CONSUMED",
+      "createdTsi": "2026-11-26 22:48:46.135",
+      "approvedTsi": "2026-11-26 22:49:19.734",
+      "consumedTsi": "2026-11-26 22:50:57.702"
+    },
+    "enrollmentApproval": {
+      "id": 16,
+      "action": "CROSS_DEVICE_ENROLLMENT",
+      "enrollmentRequestId": 14,
+      "createdTsi": "2026-11-26 22:49:19.734",
+      "expiresTsi": "2026-11-26 22:59:19.733",
+      "consumedTsi": "2026-11-26 22:50:57.700",
+      "consumed": true,
+      "revoked": false
+    },
+    "registrationChallenge": {
+      "id": 65,
+      "action": "CROSS_DEVICE_ENROLLMENT",
+      "enrollmentApprovalId": 16,
+      "createdTsi": "2026-11-26 22:50:55.367",
+      "consumedTsi": "2026-11-26 22:50:57.694"
+    },
+    "credential": {
+      "recordId": 6,
+      "label": "Room Android Telefon",
+      "deviceType": "multiDevice",
+      "transports": ["hybrid", "internal"],
+      "userVerified": true,
+      "backedUp": true,
+      "active": true,
+      "createdTsi": "2026-11-26 22:50:57.700",
+      "lastUsedTsi": "2026-11-26 22:51:57.701"
+    },
+    "stepUp": {
+      "challengeId": 66,
+      "proofId": 35,
+      "action": "SESSION_STEP_UP",
+      "createdTsi": "2026-11-26 22:51:55.653",
+      "consumedTsi": "2026-11-26 22:51:57.697",
+      "credentialRecordId": 6
+    }
+  },
+  "auditEvidence": {
+    "requestCreated": {
+      "auditId": 366,
+      "action": "AUTH_PASSKEY_CROSS_DEVICE_ENROLLMENT_REQUESTED",
+      "timeTsi": "2026-11-26 22:48:46.137",
+      "enrollmentRequestId": 14
+    },
+    "approvalIssued": {
+      "auditId": 369,
+      "action": "AUTH_PASSKEY_ENROLLMENT_APPROVAL_ISSUED",
+      "timeTsi": "2026-11-26 22:49:19.736",
+      "enrollmentRequestId": 14,
+      "enrollmentApprovalId": 16
+    },
+    "registrationCompleted": {
+      "auditId": 370,
+      "action": "AUTH_PASSKEY_CROSS_DEVICE_ENROLLMENT_COMPLETED",
+      "timeTsi": "2026-11-26 22:50:57.703",
+      "enrollmentRequestId": 14,
+      "enrollmentApprovalId": 16,
+      "credentialRecordId": 6
+    },
+    "credentialRegistered": {
+      "auditId": 371,
+      "action": "AUTH_PASSKEY_REGISTERED",
+      "timeTsi": "2026-11-26 22:50:57.704",
+      "enrollmentAction": "CROSS_DEVICE_ENROLLMENT",
+      "credentialRecordId": 6,
+      "enrollmentApprovalId": 16
+    },
+    "stepUp": {
+      "auditId": 372,
+      "action": "AUTH_PASSKEY_STEP_UP_OK",
+      "timeTsi": "2026-11-26 22:51:57.704",
+      "credentialRecordId": 6,
+      "stepAction": "SESSION_STEP_UP"
+    },
+    "stepUpConsumed": {
+      "auditId": 373,
+      "action": "AUTH_PASSKEY_STEP_UP_CONSUMED",
+      "timeTsi": "2026-11-26 22:51:57.708",
+      "credentialRecordId": 6
+    },
+    "sessionStepUp": {
+      "auditId": 374,
+      "action": "AUTH_PASSKEY_SESSION_STEP_UP_OK",
+      "timeTsi": "2026-11-26 22:51:57.709",
+      "credentialRecordId": 6
+    }
+  },
+  "uiCorrective": {
+    "sessionBindingMessage": "SESSION_CHANGED now receives a distinct message instead of the generic expiry message",
+    "approvalCorrelation": "The frontend correlates CROSS_DEVICE_ENROLLMENT approval to enrollmentRequestId before deriving APPROVED/PENDING state",
+    "securityPreserved": true,
+    "runtimePublished": false,
+    "targetedTests": {
+      "command": "node --test backend/src/auth/passkeyCrossDeviceEnrollment.test.js backend/src/auth/passkeyRegistrationOptions.test.js web/src/utils/passkeyRegistrationFeedback.test.js web/src/trustedDevicesPanel.test.js",
+      "result": "PASS",
+      "tests": 19
+    },
+    "webBuild": "PASS",
+    "diffCheck": "PASS"
+  },
+  "evidenceSources": {
+    "apiLog": "docker logs --timestamps --since 2026-11-26T19:48:00Z --until 2026-11-26T19:52:30Z seferpakt-cont75-owner-10ee7429-20261126174651-api",
+    "databaseReadOnlyTarget": "seferpakt-cont75-db-2026112505 / seferpakt_cont67_demo.public",
+    "receipt": "docs/evidence/m18-room-recovery-rebind-acceptance-receipt-20261126.json",
+    "sourceFiles": [
+      "backend/src/auth/passkey.js",
+      "backend/src/auth/passkeyCrossDeviceEnrollment.test.js",
+      "web/src/panels/shared/TrustedDevicesPanel.jsx",
+      "web/src/utils/passkeyRegistrationFeedback.js",
+      "web/src/trustedDevicesPanel.test.js"
+    ]
+  },
+  "safety": {
+    "manualCredentialDelete": "NONE",
+    "databaseMutation": "NONE",
+    "migrationOrSeed": "NOT_RUN",
+    "previousAcceptanceReopened": false
+  }
+}

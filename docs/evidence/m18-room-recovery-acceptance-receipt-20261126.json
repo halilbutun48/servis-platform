@@ -1,0 +1,106 @@
+{
+  "receiptType": "M18_ROOM_RECOVERY_ACCEPTANCE",
+  "receiptVersion": 1,
+  "recordedAt": "2026-11-26T18:48:00Z",
+  "timezone": "Europe/Istanbul",
+  "scope": "ROOM recovery request approval, third-device registration, credential replacement and session invalidation",
+  "head": "10ee742927a462ac3b91df5aba28912c247304cb",
+  "runtime": {
+    "apiContainer": "seferpakt-cont75-owner-10ee7429-20261126174651-api",
+    "frontendContainer": "seferpakt-cont75-owner-10ee7429-20261126174651-frontend",
+    "service": "http://127.0.0.1:53221",
+    "database": "seferpakt_cont67_demo",
+    "schema": "public",
+    "deploymentReceipt": "C:/Users/halil/SeferPaktOwnerPublic/m18-owner-bootstrap-state/seferpakt-cont75-owner-10ee7429-20261126174651.json"
+  },
+  "decision": {
+    "status": "PASS_WITH_SCOPE",
+    "recoveryRegistration": "PASS",
+    "oldCredentialRevocation": "PASS",
+    "refreshSessionRevocation": "PASS",
+    "newCredentialIndependentStepUp": "PASS",
+    "reason": "The recovery replacement chain and independent post-registration step-up are complete. PASS_WITH_SCOPE remains because the stale recovery-status UI corrective is prepared locally but has not been published to 53221; no accepted recovery stage was reopened."
+  },
+  "identity": {
+    "userId": 3,
+    "role": "ROOM",
+    "roomId": 1,
+    "successfulRecoveryRequestId": 2,
+    "successfulApprovalId": 12,
+    "newCredentialRecordId": 4,
+    "newCredentialLabel": "Room Recovery Test"
+  },
+  "apiEvidence": [
+    { "timeTsi": "2026-11-26 21:42:39.276", "request": "POST /api/auth/passkeys/enrollment-approvals", "http": 200, "meaning": "Recovery approval issued" },
+    { "timeTsi": "2026-11-26 21:44:28.226", "request": "POST /api/auth/passkeys/registration/options", "http": 200, "meaning": "Recovery registration options returned" },
+    { "timeTsi": "2026-11-26 21:44:33.230", "request": "POST /api/auth/passkeys/registration/verify", "http": 200, "meaning": "Recovery registration succeeded" },
+    { "timeTsi": "2026-11-26 21:44:53.412", "request": "GET /api/auth/passkeys/recovery-requests/1", "http": 200, "meaning": "The UI re-read the old request pointer" },
+    { "timeTsi": "2026-11-26 21:48:36.658", "request": "POST /api/auth/passkeys/session-step-up/options", "http": 200, "meaning": "Independent step-up challenge issued" },
+    { "timeTsi": "2026-11-26 21:48:41.356", "request": "POST /api/auth/passkeys/session-step-up/verify", "http": 200, "meaning": "Independent step-up verified with the new recovery credential" }
+  ],
+  "databaseEvidence": {
+    "recoveryRequest": {
+      "id": 2,
+      "status": "CONSUMED",
+      "approvedByUserId": 1,
+      "approvedTsi": "2026-11-26 21:42:39.273",
+      "consumedTsi": "2026-11-26 21:44:33.223"
+    },
+    "recoveryApproval": {
+      "id": 12,
+      "action": "RECOVERY",
+      "issuerType": "USER_ADMIN",
+      "issuerUserId": 1,
+      "createdTsi": "2026-11-26 21:42:39.272",
+      "consumedTsi": "2026-11-26 21:44:33.222",
+      "consumed": true,
+      "revoked": false
+    },
+    "credentials": [
+      { "recordId": 2, "label": "ROOM Ev bilgisayarı", "active": false, "revokedTsi": "2026-11-26 21:44:33.221" },
+      { "recordId": 3, "label": "room@demo.com", "active": false, "revokedTsi": "2026-11-26 21:44:33.221" },
+      { "recordId": 4, "label": "Room Recovery Test", "deviceType": "multiDevice", "userVerified": true, "active": true, "createdTsi": "2026-11-26 21:44:33.220", "lastUsedTsi": "2026-11-26 21:48:41.345" }
+    ],
+    "refreshSessions": {
+      "totalForUser": 65,
+      "revoked": 64,
+      "active": 1,
+      "oldSessionsRevokedAtRecovery": 64,
+      "newActiveSessionCreatedTsi": "2026-11-26 21:44:52.050"
+    }
+  },
+  "auditEvidence": {
+    "approvalIssued": { "auditId": 300, "action": "AUTH_PASSKEY_ENROLLMENT_APPROVAL_ISSUED", "timeTsi": "2026-11-26 21:42:39.275", "recoveryRequestId": 2 },
+    "preRegistrationStepUp": { "auditId": 301, "action": "AUTH_PASSKEY_STEP_UP_OK", "timeTsi": "2026-11-26 21:44:27.963", "credentialRecordId": 3, "stepAction": "REGISTER_DEVICE" },
+    "recoveryCompleted": { "auditId": 302, "action": "AUTH_PASSKEY_RECOVERY_COMPLETED", "timeTsi": "2026-11-26 21:44:33.228", "recoveryRequestId": 2, "credentialRecordId": 4 },
+    "credentialRegistered": { "auditId": 303, "action": "AUTH_PASSKEY_REGISTERED", "timeTsi": "2026-11-26 21:44:33.229", "enrollmentApprovalId": 12, "credentialRecordId": 4, "enrollmentAction": "RECOVERY" },
+    "postRegistrationStepUp": { "matchingAuditCount": 1, "status": "PASS", "stepUpAuditId": 306, "sessionStepUpAuditId": 308, "credentialRecordId": 4, "stepAction": "SESSION_STEP_UP", "timeTsi": "2026-11-26 21:48:41.350" }
+  },
+  "uiFinding": {
+    "classification": "STALE_RECOVERY_REQUEST_POINTER",
+    "displayedRequestId": 1,
+    "displayedRequestStatus": "APPROVED",
+    "displayedRequestExpiredTsi": "2026-11-26 21:23:19.701",
+    "successfulRequestId": 2,
+    "successfulRequestStatus": "CONSUMED",
+    "impact": "Misleading status text only; it did not preserve approval or credential access.",
+    "sourceCause": "TrustedDevicesPanel reloads the recovery request id kept in localStorage; registration success clears only the cross-device pointer. getRecoveryRequest also returns an expired APPROVED row without normalizing it to an unusable state.",
+    "securityImpact": "No bypass, no credential deletion, no recovery approval extension and no database mutation performed by this verification.",
+    "fixStatus": "LOCAL_CORRECTIVE_READY_NOT_PUBLISHED; source fix and regression are present locally, but 53221 still serves the prior frontend"
+  },
+  "evidenceSources": {
+    "apiLog": "docker logs --timestamps --since 2026-11-26T18:40:00Z seferpakt-cont75-owner-10ee7429-20261126174651-api",
+    "databaseReadOnlyTarget": "seferpakt-cont75-db-2026112505 / seferpakt_cont67_demo.public",
+    "previousCrossDeviceReceipt": "docs/evidence/m18-room-cross-device-acceptance-receipt-20261126.json",
+    "sourceFiles": [
+      "backend/src/auth/passkey.js",
+      "web/src/panels/shared/TrustedDevicesPanel.jsx"
+    ]
+  },
+  "safety": {
+    "manualCredentialDelete": "NONE",
+    "databaseMutation": "NONE",
+    "migrationOrSeed": "NOT_RUN",
+    "previousAcceptanceReopened": false
+  }
+}
