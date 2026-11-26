@@ -6,6 +6,7 @@ import {
   buildRoomCostFormHandoff,
   buildRoomQuoteFloorFormHandoff,
 } from './copilotDemandIntake.js';
+import { resolveCanonicalConversationRequest } from './canonicalSemanticRequest.js';
 
 const roomUser = { role: 'ROOM', roomId: 41 };
 const roomDraft = {
@@ -199,4 +200,17 @@ test('COMPANY ek vardiya taslağı sözleşme referansı ve yürürlük tarihini
   assert.deepEqual(prep?.missingFields, ['consentSignal']);
   assert.equal(prep?.writeIntentDetected, true);
   assert.equal(prep?.formHandoff?.noWriteAction, true);
+});
+
+test('COMPANY rapor filtre rehberliği mevcut rapor yüzeyinde yazmasız kalır', () => {
+  const result = resolveCanonicalConversationRequest({
+    message: 'Raporlarda filtre kullanmak istiyorum.',
+    user: { id: 24, role: 'COMPANY', companyId: 1 },
+    screenContext: { path: '/company/reports', label: 'Raporlar', role: 'COMPANY', surfaceRole: 'COMPANY' },
+  });
+
+  assert.equal(result.validation.status, 'VALID');
+  assert.equal(result.canonicalShape.workflowIntent, 'REPORT_FILTER_GUIDANCE');
+  assert.equal(result.request.operation, 'EXPLAIN_CURRENT_SURFACE');
+  assert.equal(result.request.safety.writeBoundary, 'NO_BUSINESS_WRITE');
 });
