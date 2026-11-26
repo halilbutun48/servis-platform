@@ -488,7 +488,7 @@ export async function createCrossDeviceEnrollmentRequest({ req, currentPassword,
   const expiresAt = new Date(now.getTime() + Math.min(windowSec, 900) * 1000);
 
   const create = async (tx) => {
-    const existing = await tx.passkeyEnrollmentRequest.findFirst({
+    let existing = await tx.passkeyEnrollmentRequest.findFirst({
       where: {
         targetUserId: req.user.id,
         action: PASSKEY_ENROLLMENT_ACTIONS.CROSS_DEVICE_ENROLLMENT,
@@ -498,6 +498,21 @@ export async function createCrossDeviceEnrollmentRequest({ req, currentPassword,
       },
       select: { id: true, action: true, status: true, expiresAt: true, createdAt: true, sessionBindingHash: true },
     });
+    // A request can outlive its short-lived approval. Do not return that stale
+    // APPROVED row as if it still opened registration; allow the user to create
+    // a fresh request while preserving the existing PENDING/idempotent guard.
+    if (existing?.status === PASSKEY_ENROLLMENT_REQUEST_STATUSES.APPROVED) {
+      const activeApproval = await tx.passkeyEnrollmentApproval.findFirst({
+        where: {
+          enrollmentRequestId: existing.id,
+          consumedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        select: { id: true },
+      });
+      if (!activeApproval) existing = null;
+    }
     if (existing) {
       if (existing.sessionBindingHash !== binding) {
         throw passkeyError(409, "PASSKEY_CROSS_DEVICE_REQUEST_ACTIVE", "Bu hesapta başka bir oturum için bekleyen cihaz talebi var.");

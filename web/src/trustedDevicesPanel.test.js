@@ -21,7 +21,16 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /CROSS_DEVICE_ENROLLMENT/);
   assert.match(panelSource, /INITIAL_ENROLLMENT/);
   assert.match(panelSource, /listPasskeyEnrollmentApprovals\(token\)/);
-  assert.match(panelSource, /Yetkili kurum onayının süresi dolmuş/);
+  assert.match(panelSource, /Yetkili cihaz onayının süresi doldu/);
+  assert.match(panelSource, /Bu telefonu kaydet/);
+  assert.match(panelSource, /Yeni cihaz kayıt talebi aç/);
+  assert.match(panelSource, /trusted-device-cross-device-expired/);
+  assert.match(panelSource, /PASSKEY_REGISTRATION_STEPS/);
+  assert.match(panelSource, /getPasskeyRegistrationFailureMessage/);
+  assert.match(panelSource, /Bu telefon güvenilir cihaz olarak kaydedildi/);
+  assert.match(panelSource, /cancelCrossDeviceEnrollment/);
+  assert.match(panelSource, /status: "CANCELED"/);
+  assert.match(panelSource, /Başka cihaz kayıt talebi iptal edildi/);
   assert.match(panelSource, /trusted-device-enrollment-approval/);
   assert.match(panelSource, /İlk cihaz kaydını onayla/);
   assert.match(panelSource, /ENROLLMENT_APPROVAL_ISSUE/);

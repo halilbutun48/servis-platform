@@ -23,6 +23,12 @@ import {
 import { getApiErrorInfo } from "../../utils/apiContract";
 import { useSession } from "../../state/session";
 import { startPasskeyAuthentication, startPasskeyRegistration } from "../../utils/passkey";
+import {
+  CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE,
+  PASSKEY_REGISTRATION_STEPS,
+  getPasskeyRegistrationFailureMessage,
+  isCrossDeviceApprovalUnavailable,
+} from "../../utils/passkeyRegistrationFeedback";
 
 const SUPPORTED_ROLES = new Set(["SUPER_ADMIN", "ROOM", "COMPANY"]);
 const OWNER_BOOTSTRAP_ENABLED = import.meta.env.VITE_PASSKEY_OWNER_BOOTSTRAP_ENABLED === "1";
@@ -135,6 +141,7 @@ export default function TrustedDevicesPanel() {
   const [approvalRequestId, setApprovalRequestId] = useState("");
   const [approvalToken, setApprovalToken] = useState("");
   const [ownerBootstrapGrant, setOwnerBootstrapGrant] = useState("");
+  const [approvalLoadFailed, setApprovalLoadFailed] = useState(false);
 
   const supportedRole = SUPPORTED_ROLES.has(String(me?.role || "").toUpperCase());
   const adminRecovery = ["ROOM", "SUPER_ADMIN"].includes(String(me?.role || "").toUpperCase());
@@ -149,7 +156,13 @@ export default function TrustedDevicesPanel() {
     try {
       const result = await listPasskeyDevices(token);
       setDevices(Array.isArray(result?.credentials) ? result.credentials : []);
-      const approvalResult = await listPasskeyEnrollmentApprovals(token).catch(() => ({ approvals: [] }));
+      let approvalResult = { approvals: [] };
+      try {
+        approvalResult = await listPasskeyEnrollmentApprovals(token);
+        setApprovalLoadFailed(false);
+      } catch {
+        setApprovalLoadFailed(true);
+      }
       setApprovals(Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : []);
       let ownRecovery = null;
       try {
@@ -214,6 +227,13 @@ export default function TrustedDevicesPanel() {
     || approvals.find((item) => item?.action === "CROSS_DEVICE_ENROLLMENT")
     || approvals.find((item) => item?.action === "INITIAL_ENROLLMENT")
     || null;
+  const crossDeviceApproval = approvals.find((item) => item?.action === "CROSS_DEVICE_ENROLLMENT") || null;
+  const crossDeviceApprovalReady = crossDeviceApproval?.action === "CROSS_DEVICE_ENROLLMENT";
+  const crossDeviceApprovalUnavailable = isCrossDeviceApprovalUnavailable({
+    request: crossDeviceRequest,
+    approval: crossDeviceApproval,
+    approvalLoadFailed,
+  });
 
   async function register(e) {
     e?.preventDefault?.();
@@ -228,10 +248,20 @@ export default function TrustedDevicesPanel() {
       return;
     }
     setBusy(true);
+    let registrationStep = PASSKEY_REGISTRATION_STEPS.APPROVAL;
+    let registrationAction = null;
     try {
       let activeApproval = pendingApproval;
       if (!devices.length || pendingApproval) {
-        const approvalResult = await listPasskeyEnrollmentApprovals(token).catch(() => ({ approvals: [] }));
+        let approvalResult;
+        try {
+          approvalResult = await listPasskeyEnrollmentApprovals(token);
+          setApprovalLoadFailed(false);
+        } catch {
+          setApprovalLoadFailed(true);
+          setError("Yetkili cihaz onayı alınamadı. Sayfayı yenileyip tekrar deneyin.");
+          return;
+        }
         const freshApprovals = Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : [];
         setApprovals(freshApprovals);
         activeApproval = pendingApproval
@@ -242,20 +272,22 @@ export default function TrustedDevicesPanel() {
       }
       if (!devices.length && !activeApproval) {
         if (pendingApproval) {
-          setError("Yetkili kurum onayının süresi dolmuş veya artık geçerli değil. Yetkili yöneticiden yeniden onay isteyin.");
+          setError(CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE);
         } else {
           setError("İlk güvenilir cihaz kaydı için kurumunuzun yetkili yöneticisinden onay alın.");
         }
         return;
       }
       if (pendingApproval && !activeApproval) {
-        setError("Yetkili kurum onayının süresi dolmuş veya artık geçerli değil. Yetkili yöneticiden yeniden onay isteyin.");
+        setError(CROSS_DEVICE_APPROVAL_EXPIRED_MESSAGE);
         return;
       }
 
       let passkeyStepUpToken = null;
       const crossDeviceApproval = activeApproval?.action === "CROSS_DEVICE_ENROLLMENT";
+      registrationAction = activeApproval?.action || null;
       if (devices.length && !crossDeviceApproval) {
+        registrationStep = PASSKEY_REGISTRATION_STEPS.STEP_UP;
         const stepUpPacket = await getPasskeyStepUpOptions({ token, action: "REGISTER_DEVICE" });
         const stepUpOptions = { ...stepUpPacket };
         const challengeId = stepUpOptions.challengeId;
@@ -267,6 +299,7 @@ export default function TrustedDevicesPanel() {
         passkeyStepUpToken = stepUpResult?.passkeyStepUpToken || null;
       }
 
+      registrationStep = PASSKEY_REGISTRATION_STEPS.OPTIONS;
       const options = await getPasskeyRegistrationOptions({
         token,
         currentPassword,
@@ -274,15 +307,19 @@ export default function TrustedDevicesPanel() {
         ...(activeApproval ? { enrollmentApprovalId: activeApproval.id, enrollmentAction: activeApproval.action } : {}),
         ...(passkeyStepUpToken ? { passkeyStepUpToken } : {}),
       });
+      registrationStep = PASSKEY_REGISTRATION_STEPS.WEBAUTHN_CREATE;
       const response = await startPasskeyRegistration(options);
+      registrationStep = PASSKEY_REGISTRATION_STEPS.VERIFY;
       await verifyPasskeyRegistration({ token, challengeId: options.challengeId, response, label: label.trim() || undefined });
       setCurrentPassword("");
       setLabel("");
-      setSuccess("Güvenilir cihazınız eklendi. Bu cihazla yapılabilecek işlemler mevcut yetki kurallarıyla sınırlıdır.");
+      setSuccess(registrationAction === "CROSS_DEVICE_ENROLLMENT"
+        ? "Bu telefon güvenilir cihaz olarak kaydedildi. Bu cihazla yapılabilecek işlemler mevcut yetki kurallarıyla sınırlıdır."
+        : "Güvenilir cihazınız eklendi. Bu cihazla yapılabilecek işlemler mevcut yetki kurallarıyla sınırlıdır.");
       try { window.localStorage.removeItem(`seferpakt_passkey_cross_device_request_${me?.id || "current"}`); } catch { /* ignore storage failure */ }
       await loadDevices();
     } catch (nextError) {
-      setError(humanizeError(nextError));
+      setError(getPasskeyRegistrationFailureMessage(nextError, registrationStep));
     } finally {
       setBusy(false);
     }
@@ -628,7 +665,7 @@ export default function TrustedDevicesPanel() {
           {pendingApproval?.action === "RECOVERY"
             ? "Kurum kurtarma onayıyla yeni cihaz eklerken mevcut güvenilir cihazınız da doğrulanır."
             : pendingApproval?.action === "CROSS_DEVICE_ENROLLMENT"
-            ? "Başka cihaz kayıt talebiniz onaylandı. Bu cihazda parola ve yeni cihazın PIN/biyometrik doğrulaması birlikte gerekir."
+            ? "Yetkili cihaz onayı alındı. Şimdi telefonda “Bu telefonu kaydet” düğmesine basın; Android PIN/biyometri penceresi açıldığında doğrulamayı tamamlayın."
             : crossDeviceRequest?.status === "PENDING"
             ? "Başka cihaz kayıt talebiniz mevcut güvenilir cihazınızın işlem bağlı Passkey onayını bekliyor."
             : devices.length
@@ -657,6 +694,11 @@ export default function TrustedDevicesPanel() {
             Başka cihaz talebi beklemede. Onay gelince bu sayfayı yenileyip kaydı tamamlayabilirsiniz.
           </div>
         ) : null}
+        {crossDeviceApprovalUnavailable ? (
+          <div className="panelMeta" style={{ marginTop: 12 }} data-status="WARN" data-testid="trusted-device-cross-device-expired">
+            Yetkili cihaz onayının süresi doldu veya artık geçerli değil. Yeni cihaz kayıt talebi açıp yetkili cihazdan yeniden onay alın.
+          </div>
+        ) : null}
         <form onSubmit={register} style={{ display: "grid", gap: 10, marginTop: 12 }}>
           <label className="muted">Cihaz adı (isteğe bağlı)
             <input data-testid="trusted-device-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Örn. Ofis bilgisayarı" disabled={busy || !providerReady} />
@@ -675,9 +717,9 @@ export default function TrustedDevicesPanel() {
               İlk cihaz talebini iptal et
             </button>
           ) : null}
-          {devices.length && !crossDeviceRequest?.status?.match?.(/^(PENDING|APPROVED)$/) ? (
+          {devices.length && (!crossDeviceRequest?.status?.match?.(/^(PENDING|APPROVED)$/) || crossDeviceApprovalUnavailable) ? (
             <button type="button" className="btn" data-testid="trusted-device-cross-device-request" onClick={requestCrossDeviceEnrollment} disabled={busy || loading || !providerReady}>
-              Başka cihaz için kayıt onayı iste
+              {crossDeviceApprovalUnavailable ? "Yeni cihaz kayıt talebi aç" : "Başka cihaz için kayıt onayı iste"}
             </button>
           ) : null}
           {crossDeviceRequest?.status === "PENDING" || crossDeviceRequest?.status === "APPROVED" ? (
@@ -685,7 +727,7 @@ export default function TrustedDevicesPanel() {
               Başka cihaz talebini iptal et
             </button>
           ) : null}
-          <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || (!devices.length && !pendingApproval) || (devices.length && crossDeviceRequest?.status === "PENDING")}>{busy ? "Doğrulanıyor..." : "Bu cihazı güvenilir olarak ekle"}</button>
+          <button type="submit" className="btn primary" data-testid="trusted-device-add" disabled={busy || loading || !providerReady || !support.supported || crossDeviceApprovalUnavailable || (!devices.length && !pendingApproval) || (devices.length && crossDeviceRequest?.status === "PENDING")}>{busy ? "Kaydediliyor..." : crossDeviceApprovalReady ? "Bu telefonu kaydet" : "Bu cihazı güvenilir olarak ekle"}</button>
         </form>
         {ownerBootstrapEligible ? (
           <div className="panelMeta" style={{ marginTop: 14 }} data-testid="trusted-device-owner-bootstrap">

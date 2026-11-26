@@ -33,7 +33,7 @@ function bindingFor(request) {
     .digest("hex");
 }
 
-function makeDb({ existing = null, activeCount = 1 } = {}) {
+function makeDb({ existing = null, activeCount = 1, existingApproval = "active" } = {}) {
   const writes = [];
   const audits = [];
   const db = {
@@ -54,6 +54,9 @@ function makeDb({ existing = null, activeCount = 1 } = {}) {
             createdAt: new Date(),
           };
         },
+      },
+      passkeyEnrollmentApproval: {
+        findFirst: async () => existingApproval === "active" ? { id: 95 } : null,
       },
       auditLog: { create: async ({ data }) => audits.push(data) },
     }),
@@ -140,6 +143,31 @@ test("cross-device request rejects a pending request bound to another session", 
     }),
     (error) => error?.code === "PASSKEY_CROSS_DEVICE_REQUEST_ACTIVE" && error?.status === 409,
   );
+});
+
+test("cross-device request can renew after its short-lived approval expires", async () => {
+  const db = makeDb({
+    existing: {
+      id: 92,
+      action: "CROSS_DEVICE_ENROLLMENT",
+      status: "APPROVED",
+      expiresAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+      sessionBindingHash: bindingFor(req),
+    },
+    existingApproval: "expired",
+  });
+
+  const result = await createCrossDeviceEnrollmentRequest({
+    req,
+    currentPassword: "correct-password",
+    idempotencyKey: "cross-device-test-renew-after-approval-expiry",
+    db,
+  });
+
+  assert.equal(result.status, "PENDING");
+  assert.equal(db.writes.length, 1);
+  assert.equal(db.audits[0].action, "AUTH_PASSKEY_CROSS_DEVICE_ENROLLMENT_REQUESTED");
 });
 
 test("existing trusted device can approve the same account only from a different session", async () => {
