@@ -1,7 +1,7 @@
 {
   "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
   "recordedOn": "2026-11-27",
-  "sourceHead": "e3b68ccc3e7a9bb4c10b0a0cc6f22d9bb714129a",
+  "sourceHead": "3ee3c3a9c690d1fbf8416b66520cf8488b1f6e34",
   "evidenceBaseHead": "01a6e7ec52584226e137219ffe80a44da8ac50c0",
   "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
   "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
@@ -163,9 +163,9 @@
     "dockerLifecycle": {
       "status": "PASS",
       "contract": "7/7",
-      "producerContract": "9/9 PASS; 1 SKIP",
-      "producerRealIsolatedE2E": "SKIPPED",
-      "skipReason": "requires real isolated Docker producer lifecycle; no destructive fallback used"
+      "producerContract": "10/10 PASS",
+      "producerRealIsolatedE2E": "PASS",
+      "producerRealIsolatedE2EResult": "10/10 PASS; real isolated producer cleanup returned resources to baseline"
     },
     "globalLockedInvariantSuite": {
       "status": "PASS",
@@ -184,7 +184,7 @@
       "result": "35 PASS / 1 FAIL",
       "blockingCheck": "database-backup-retention-and-integrity",
       "classification": "GOVERNANCE_BLOCK",
-    "details": "#12 now keys freshness to canonical backup source identity rather than documentation HEAD; a matching current acceptance.json with mandatory counters is still absent in this worktree, so the gate remains NOT_PROVEN without rerunning backup/restore.",
+    "details": "The historical full-chain snapshot remains 35 PASS / 1 FAIL and was not rerun in this bounded task. The focused #12 acceptance is now current and PASS 24/24 with mandatory counters and exact producer provenance; documentation-only checkpoint commits do not create a new backup cycle.",
       "existingEvidenceReview": {
         "historicalAcceptance": "D:/servis-platform-isolated/seferpakt-m18-cont36-corrective/backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json",
         "historicalAcceptanceStatus": "PASS with 78 counters and real isolated restore, but sourceProvenanceIdentity is absent",
@@ -193,7 +193,33 @@
         "currentSourceProvenanceDigest": "462ba46441b5091eb00fe84bdd3546b3684ba296af6157475d3561f6fb3e56a4",
         "decision": "retain historical real proof; do not import it as current acceptance because the mandatory provenance identity is missing and the source/schema set differs"
       },
-      "decision": "Do not reopen prior backup/restore acceptance or run DB/restore/migration solely to satisfy this gate."
+      "decision": "Focused #12 is closed by the current isolated producer/restore proof; preserve the historical full-chain snapshot and do not rerun the broad verify chain, active-DB restore, migration or cutover."
+    },
+    "backupRetentionAcceptance": {
+      "status": "PASS",
+      "command": "npm --prefix backend run backup:acceptance",
+      "focusedCheck": "npm run check:databasebackupretentionandintegrity01",
+      "result": "24/24 PASS",
+      "backupId": "bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc",
+      "sourceHead": "3ee3c3a9c690d1fbf8416b66520cf8488b1f6e34",
+      "sourceProvenanceDigest": "462ba46441b5091eb00fe84bdd3546b3684ba296af6157475d3561f6fb3e56a4",
+      "archiveSha256": "ec9bbb5132b3e7af6fe23688f5fa976ac2d31ec5701d9bed7a3a438fdd2180df",
+      "postgresVersion": "16.13",
+      "archiveEntries": 39,
+      "sourceRows": 173,
+      "restoredRows": 173,
+      "temporaryAcceptanceRecords": "173 created / 173 cleaned / 0 leaked",
+      "requiredCounters": "all required positive counters=1; all negative/safety counters=0",
+      "canonicalDbRestoreCount": 0,
+      "canonicalDbOverwriteCount": 0,
+      "activeDatabaseTouched": false,
+      "sourceFiles": [
+        "backend/src/ops/databaseBackupService.js",
+        "backend/src/ops/backupArchiveOps.js",
+        "backend/src/routes/admin.js",
+        "backend/scripts/database_backup_retention_and_integrity_01_acceptance.mjs",
+        "backend/prisma/schema.prisma"
+      ]
     }
   },
   "dockerInventory": {
@@ -202,6 +228,18 @@
     "localVolumes": { "total": 1205, "active": 11, "dangling": 1194, "reclaimableGB": 80.19 },
     "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154, "classification": "306 reclaimable entries have no canonical owner/retention evidence; preserve because general builder prune is out of scope" },
     "safeRemovalCandidates": 0,
+    "schedulerFixture": {
+      "producerRegression": "10/10 PASS",
+      "applyCommand": "npm run audit:docker-lifecycle-periodic -- --apply",
+      "failedIsolatedJob": "backup-acceptance-71932-d1224304",
+      "lifecycleRecord": "C:/Users/halil/AppData/Local/Temp/seferpakt-docker-lifecycle-v1/backup-acceptance-71932-d1224304.json",
+      "before": { "containers": 73, "images": 194, "volumes": 1205, "buildCache": 307 },
+      "removedExactStoppedContainers": ["b8821c589e1d", "52fcf2d2d761", "9d56ea9a5c91"],
+      "after": { "containers": 70, "images": 194, "volumes": 1205, "buildCache": 307 },
+      "touched": { "images": false, "volumes": false, "networks": false, "databases": false },
+      "protectedResources": "active DB, M19 proof DB, rollback and named backup resources remained untouched",
+      "consecutiveRealFixture": "real isolated producer cleanup returned to baseline; 10/10 producer tests PASS"
+    },
     "rootCause": "71-container accumulation was produced by historical per-run one-shot Compose jobs and interrupted/incomplete lifecycle records; 194 images and 1205 volumes are retained because active, rollback, acceptance, backup or identity proof is not equivalent to disposability. Build cache 307/1 is producer/build churn, not a safe deletion authorization.",
     "architectureControl": "Normal operation is bound to six canonical Compose core services (api/frontend/db/redis/osrm/solver), with a 7th slot reserved only for the declared worker variant when required; isolated M18/M19/restore targets are run-scoped and teardown-controlled.",
     "classification": {
@@ -236,7 +274,7 @@
     "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained; no safe physical deletion candidate" },
     "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "symbol-level repository audit completed: orphanCandidates=0, duplicate checker/backend groups=0, archive shadow pairs=0; exact brand pair and dynamic/forward-owned code retained; no safe removal proven" },
     "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "exact disposable deletion set is empty; protected/unknown mounted resources retained" },
-    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; repository-owned periodic entrypoint, exact teardown regression and verified six-hour Windows task are active; image/volume/network/database cleanup remains out of scope" },
+    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions are 10/10 PASS; the scheduler removed only three exact failed isolated containers and a real isolated fixture returned to baseline. Images/volumes/networks/database cleanup remains fail-closed and out of scope." },
     "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; generated artifact and worktree ownership remains governed by existing contracts" },
     "DOCUMENTATION_SYNC": { "status": "PASS_WITH_SCOPE", "scope": "current handoff/primer/evidence synchronized; historical overlays remain immutable" },
     "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "technical hygiene exit is evidenced; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }

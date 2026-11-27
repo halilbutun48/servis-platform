@@ -27,9 +27,10 @@
 - `PRISMA_PROVENANCE`: active source ownership and Prisma identity are reconciled
   from real file hashes; `security_kvkk_final_01_check.js` is `261/261 PASS`.
   Package ownership is `1616/1616 PASS` with `unowned=0` and `unexplained=0`;
-  the current remaining governance gate is #12 backup-retention evidence, not
-  inherited WIP ownership. Same-build/public and #35/#36/#38 production gates
-  remain separately blocking and are not reopened here.
+  the focused #12 backup-retention acceptance is `24/24 PASS` with current
+  producer provenance and isolated restore evidence; inherited WIP ownership
+  is not a blocker. Same-build/public and #35/#36/#38 production gates remain
+  separately blocking and are not reopened here.
 - Docker lifecycle scheduler: `\SeferPakt\M18-DockerLifecyclePeriodic` is
   verified by `tools\register_docker_lifecycle_periodic_task.ps1`; it runs the
   exact-owner container-only sweep every six hours and preserves images,

@@ -140,7 +140,7 @@ Required proof includes:
 - retention, protected-backup, low-disk, path-traversal and failure-observability negatives
 - no secrets, runtime-data access, backup payload tracking or temporary artifact leak
 
-Observed isolated fixture in the current proof: sourceRows=149, restoredRows=149, PostgreSQL 16.13, and dbOk=true.
+Observed isolated fixture in the current proof: sourceRows=173, restoredRows=173, PostgreSQL 16.13, and dbOk=true. The current proof is backup `bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc`, archive SHA-256 `ec9bbb5132b3e7af6fe23688f5fa976ac2d31ec5701d9bed7a3a438fdd2180df`, with source-provenance digest `462ba46441b5091eb00fe84bdd3546b3684ba296af6157475d3561f6fb3e56a4`; the focused checker result is `24/24 PASS` and no active database was restored or overwritten.
 
 ## 10) Release gate and non-goals
 

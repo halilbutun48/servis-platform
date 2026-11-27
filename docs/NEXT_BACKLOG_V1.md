@@ -19,8 +19,8 @@ security PASS evidence. The technical M18 closure remains `PASS_WITH_SCOPE`;
   negative regression `10/10`, positive regression `7/7`, evidence matrix
   `30/30`, and regression `5/5`. Previous hashes remain recorded as
   `preReconciliation*` fields.
-- Current read-only checks are lifecycle `7/7`, producer contract `8/8` with
-  one documented real-isolated-E2E skip, physical snapshot `0 fail / 0
+- Current read-only checks are lifecycle `7/7`, producer contract `10/10 PASS`,
+  including the real isolated producer cleanup, physical snapshot `0 fail / 0
   warning`, repo audit `orphanCandidates=0`, global locked invariants PASS,
   and docs chain `3/3`. The producer's historical missing-container messages
   are inventory noise, not a cleanup authorization.
@@ -40,12 +40,12 @@ resources remain separate and protected.
   `tools/register_docker_lifecycle_periodic_task.ps1`. Its controlled run
   returned `LastTaskResult=0x00000000` with unchanged 70/194/1,205 Docker
   counts; it has no authority over images, volumes, networks or databases.
-- The full `verify:repo` chain remains `35 PASS / 1 FAIL`: #12 now uses the
-  exact canonical backup-source/schema identity instead of invalidating proof
-  on a documentation/checkpoint HEAD, but this worktree still has no matching
-  `acceptance.json` with the mandatory counters. It remains
-  `GOVERNANCE_BLOCK / NOT_PROVEN`; no backup, restore, migration or DB
-  acceptance was reopened to manufacture a green result.
+- The historical full `verify:repo` snapshot remains `35 PASS / 1 FAIL` and was
+  not rerun in this bounded task. The focused #12 acceptance now has current
+  `acceptance.json` provenance, isolated restore and mandatory counters:
+  `24/24 PASS` (`bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc`). No active-DB
+  restore, migration or cutover was performed; the broad chain is not silently
+  relabelled.
 - The 545d8508 runtime identity and existing 53221 health evidence remain
   unchanged. M19 branch `m19-copilot-natural-language-form-prep-01` at
   `b4043a22` remains dirty WIP and was not merged or modified.

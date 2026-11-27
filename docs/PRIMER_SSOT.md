@@ -64,13 +64,13 @@ checkpoint only:
 `#35/#36/#38` remain `BLOCKING_NOT_PROVEN`, `SAFE_TO_PROMOTE=false`, and the
 545d8508/53221 evidence is not reopened or relabelled.
 
-The full `verify:repo` chain is `35 PASS / 1 FAIL`; #12 now binds freshness to
-the exact canonical backup-source/schema identity, so documentation/checkpoint
-commits no longer create a needless backup cycle. A matching current
-`acceptance.json` with mandatory counters is still absent, so the gate remains
-`GOVERNANCE_BLOCK / NOT_PROVEN`, not a backup-integrity failure. The previous
-backup/restore acceptance was not reopened and no DB or migration operation
-was performed for this hygiene exit.
+The historical full `verify:repo` snapshot remains `35 PASS / 1 FAIL` and is not
+reopened by this bounded exit. The focused #12 acceptance now binds freshness
+to the exact canonical backup-source/schema identity, so documentation/checkpoint
+commits no longer create a needless backup cycle. The focused result is
+`24/24 PASS` with current `acceptance.json` evidence
+(`bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc`) and an isolated restore. No
+active-DB restore, migration or cutover was performed.
 
 The host-scheduler gap is now closed without broad cleanup authority: the
 idempotent `\SeferPakt\M18-DockerLifecyclePeriodic` task is registered and
@@ -79,10 +79,9 @@ canonical lifecycle entrypoint with `--apply` every six hours at limited
 interactive-user privilege, and completed a controlled run with
 `LastTaskResult=0x00000000`. Docker counts remained 70 containers, 194 images,
 1,205 volumes and 307 build-cache entries before and after; no image, volume,
-network or database was touched. #12 remains `GOVERNANCE_BLOCK / NOT_PROVEN`
-because the real canonical `acceptance.json` with mandatory counters is still
-absent; source-provenance reconciliation prevents documentation commits from
-creating a new backup cycle.
+network or database was touched. The focused #12 proof touched only temporary
+isolated resources and cleaned them; source-provenance reconciliation prevents
+documentation commits from creating a new backup cycle.
 
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
