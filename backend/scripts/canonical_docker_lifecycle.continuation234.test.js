@@ -7,6 +7,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const composePath = path.join(root, "infra/docker-compose.clean-demo.yml");
+const backendDockerfilePath = path.join(root, "backend/Dockerfile");
 const deployPath = path.join(root, "tools/deploy_clean_demo.ps1");
 const cleanupPath = path.join(root, "tools/cleanup_clean_demo_temp.ps1");
 const lifecycleRegistryPath = path.join(os.tmpdir(), "seferpakt-docker-lifecycle-v1");
@@ -45,11 +46,17 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
 
 test("API healthcheck HTTPS guard ile proxy başlık sözleşmesini korur", () => {
   const compose = fs.readFileSync(composePath, "utf8");
+  const dockerfile = fs.readFileSync(backendDockerfilePath, "utf8");
   assert.match(
     compose,
     /fetch\('http:\/\/127\.0\.0\.1:3000\/health',\{headers:\{'x-forwarded-proto':'https'\}\}\)/
   );
+  assert.match(
+    dockerfile,
+    /fetch\('http:\/\/127\.0\.0\.1:3000\/health',\{headers:\{'x-forwarded-proto':'https'\}\}\)/
+  );
   assert.doesNotMatch(compose, /REQUIRE_HTTPS\s*:\s*["']?0/);
+  assert.doesNotMatch(dockerfile, /REQUIRE_HTTPS\s*:\s*["']?0/);
 });
 
 test("canonical six services and data resources are protected by explicit lifecycle labels", () => {
