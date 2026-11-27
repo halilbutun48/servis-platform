@@ -9,6 +9,14 @@ const panelSource = fs.readFileSync(path.join(directory, "panels/shared/TrustedD
 const apiSource = fs.readFileSync(path.join(directory, "api.js"), "utf8");
 const appSource = fs.readFileSync(path.join(directory, "App.jsx"), "utf8");
 const navSource = fs.readFileSync(path.join(directory, "utils/roleNavigation.js"), "utf8");
+const screenRegistrySource = fs.readFileSync(path.join(directory, "copilot/screenRegistry.js"), "utf8");
+
+function registryRoleBlock(role) {
+  const start = screenRegistrySource.indexOf(`  ${role}: [`);
+  assert.notEqual(start, -1, `${role} registry missing`);
+  const next = screenRegistrySource.indexOf("\n  ],", start);
+  return screenRegistrySource.slice(start, next === -1 ? screenRegistrySource.length : next);
+}
 
 test("trusted device UX keeps the safe enrollment and recovery boundary visible", () => {
   assert.match(panelSource, /const SUPPORTED_ROLES = new Set\(\["SUPER_ADMIN", "ROOM", "COMPANY"\]\)/);
@@ -77,4 +85,10 @@ test("trusted device UX is a real protected shared route with supported-role nav
   assert.match(appSource, /\/shared\/security-devices/);
   assert.match(navSource, /Güvenilir Cihazlar/);
   assert.match(navSource, /TRUSTED_DEVICES_ENTRY/);
+  assert.match(registryRoleBlock("ROOM"), /TRUSTED_DEVICES/);
+  assert.match(registryRoleBlock("COMPANY"), /TRUSTED_DEVICES/);
+  assert.match(registryRoleBlock("SUPER_ADMIN"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("DRIVER"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("PERSONEL"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("PARENT"), /TRUSTED_DEVICES/);
 });

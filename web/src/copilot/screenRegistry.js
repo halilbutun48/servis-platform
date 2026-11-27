@@ -25,6 +25,11 @@ const SHARED = [
   { id: 9004, path: "/shared/feedback", label: "Geri Bildirim" },
 ];
 
+// Trusted-device management is not a generic end-user feature. Keep its
+// copilot metadata aligned with the same three roles that can reach the
+// protected panel; do not advertise it to DRIVER, PERSONEL or PARENT.
+const TRUSTED_DEVICES = { id: 9010, path: "/shared/security-devices", label: "Güvenilir Cihazlar" };
+
 const REGISTRY = {
   ROOM: [
     { id: 1100, path: "/room", label: "Taşımacılık Firması Merkezi" },
@@ -42,6 +47,7 @@ const REGISTRY = {
     { id: 1115, path: "/room/commercial-flow", label: "Ticari Akışım" },
     { id: 1116, path: "/room/reports", label: "Raporlar" },
     { id: 1119, path: "/room/cost-scenarios", label: "Maliyet Senaryoları" },
+    TRUSTED_DEVICES,
     ...SHARED,
   ],
   COMPANY: [
@@ -60,6 +66,7 @@ const REGISTRY = {
     { id: 2115, path: "/company/commercial-flow", label: "Ticari Akışım" },
     { id: 2118, path: "/company/financial-operations", label: "Bütçe ve Servis Maliyeti" },
     { id: 2116, path: "/company/reports", label: "Raporlar" },
+    TRUSTED_DEVICES,
     ...SHARED,
   ],
   SCHOOL: [
@@ -139,6 +146,7 @@ const REGISTRY = {
     { id: 6115, path: "/superadmin/logexport", label: "İşlem kayıtlarını dışa aktar" },
     { id: 6116, path: "/superadmin/natural-copilot", label: "Doğal yardımcı" },
     { id: 6119, path: "/superadmin/public-leads", label: "Başvuru İncelemesi" },
+    TRUSTED_DEVICES,
     ...SHARED,
   ],
 };
