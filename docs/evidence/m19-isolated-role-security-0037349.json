@@ -1,0 +1,80 @@
+{
+  "evidenceVersion": "M19-ISOLATED-ROLE-SECURITY-01",
+  "status": "PASS_WITH_SCOPE",
+  "sourceHead": "0037349a025772d403ca79f3838167dfa324eef9",
+  "target": {
+    "host": "127.0.0.1",
+    "port": 55463,
+    "database": "m19_copilot",
+    "schema": "public"
+  },
+  "changeControlId": "M19_ISOLATED_BACKUP_RESTORE_01",
+  "backup": {
+    "backupId": "bkp_6db1e029-8288-434c-be5e-1033a3e45264",
+    "status": "VERIFIED",
+    "restoreState": "RESTORE_TESTED",
+    "sha256": "7549c534aa8ac85a9890448cbd804e17d36768b9a6edf3784f857e43b03a3762"
+  },
+  "roles": {
+    "m19_app": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false,
+      "schemaUsage": true,
+      "schemaCreate": false
+    },
+    "m19_worker": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false,
+      "schemaUsage": true,
+      "schemaCreate": false
+    },
+    "m19_ro": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "bypassrls": false,
+      "schemaUsage": true,
+      "schemaCreate": false
+    },
+    "m19_migrator": {
+      "login": true,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "databaseOwner": true,
+      "schemaOwner": true,
+      "schemaCreate": true,
+      "runtimeUse": false
+    },
+    "m19_bootstrap_admin": {
+      "superuser": true,
+      "runtimeUse": false,
+      "reason": "PostgreSQL bootstrap role cannot be demoted in its own cluster; original m19_app identity was renamed out of runtime use"
+    }
+  },
+  "probes": {
+    "runtimeIdentitiesDistinct": true,
+    "runtimeDdlRejected": true,
+    "runtimeRoleCreationRejected": true,
+    "migrationOwnerTransactionalDdlAllowed": true,
+    "migrationMetadata": "ABSENT",
+    "seedRun": false,
+    "migrationRun": false
+  },
+  "remainingScope": [
+    "After the approved migration, the launcher revokes m19_worker writes on financial tables before seed/runtime acceptance.",
+    "MIGRATION_APPROVAL=APPROVED is still required by the canonical migration owner."
+  ],
+  "evidencePaths": [
+    "docs/evidence/m19-isolated-migration-change-control-review-record.md",
+    "backend/artifacts/backups/m19-copilot-0037349/backup-inventory.json",
+    "backend/artifacts/backups/m19-copilot-0037349/seferpakt-db_20261127173220_bkp_6db1e029-8288-434c-be5e-1033a3e45264.dump.manifest.json"
+  ]
+}

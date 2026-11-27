@@ -174,7 +174,7 @@
                                                          "mobile/src/screens/driverPremiumUi.js":  { "class": "safe-candidate-review", "note": "mobile driver shell; cleanup only with mobile consumer evidence" },
                                                          "web/src/components/copilot/FloatingCopilotDrawer.jsx":  { "class": "acceptance-sensitive / later", "note": "accepted Sefer Abi guided UI surface" },
                                                          "web/src/index.css":  { "class": "safe-candidate-review", "note": "shared visual shell; controlled cleanup candidate" },
-                                                         "web/src/panels/company/GuidedPlanModal.jsx":  { "class": "acceptance-sensitive / later", "note": "accepted guided planning surface" },
+                                                         "web/src/panels/company/WorkflowPanel.jsx":  { "class": "acceptance-sensitive / later", "note": "accepted company workflow surface; preserve until a bounded split is proven" },
                                                          "web/src/panels/company/OperationsPanel.jsx":  { "class": "acceptance-sensitive / later", "note": "accepted company operations surface" },
                                                          "web/src/panels/company/ShiftsPanel.jsx":  { "class": "acceptance-sensitive / later", "note": "accepted company shifts surface" },
                                                          "web/src/panels/company/guidedPlanModalActions.js":  { "class": "acceptance-sensitive / later", "note": "guided planning mutation owner" },

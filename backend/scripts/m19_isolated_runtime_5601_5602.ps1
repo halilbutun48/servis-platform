@@ -1,16 +1,19 @@
 $ErrorActionPreference = "Stop"
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-$sourceHead = "b4043a22ff7bbdbe173035d475ef1ea7da9f53ca"
+$sourceHead = if ($env:M19_SOURCE_HEAD) { $env:M19_SOURCE_HEAD } else { "" }
 $apiPort = 5601
 $webPort = 5602
 $databasePort = 55463
 $databaseName = "m19_copilot"
 $databaseSchema = "public"
-$backupId = "bkp_1f9d07d2-a9b0-4a1e-905d-51c6b11aa266"
+$backupId = if ($env:MIGRATION_BACKUP_ID) { $env:MIGRATION_BACKUP_ID } else { "" }
+$backupManifest = if ($env:MIGRATION_BACKUP_MANIFEST) { $env:MIGRATION_BACKUP_MANIFEST } else { "" }
+$backupArchive = if ($env:MIGRATION_BACKUP_ARCHIVE) { $env:MIGRATION_BACKUP_ARCHIVE } else { "" }
 $expectedApiRole = if ($env:M19_EXPECTED_API_ROLE) { $env:M19_EXPECTED_API_ROLE } else { "m19_app" }
 $expectedWorkerRole = if ($env:M19_EXPECTED_WORKER_ROLE) { $env:M19_EXPECTED_WORKER_ROLE } else { "m19_worker" }
 $expectedSnapshotRole = if ($env:M19_EXPECTED_SNAPSHOT_ROLE) { $env:M19_EXPECTED_SNAPSHOT_ROLE } else { "m19_ro" }
+$expectedMigrationRole = if ($env:M19_EXPECTED_MIGRATION_ROLE) { $env:M19_EXPECTED_MIGRATION_ROLE } else { "m19_migrator" }
 $evidenceRoot = Join-Path $repoRoot "output\m19-isolated-runtime-5601-5602"
 $apiStdout = Join-Path $evidenceRoot "api.stdout.log"
 $apiStderr = Join-Path $evidenceRoot "api.stderr.log"
@@ -72,10 +75,57 @@ function Wait-Http([string]$label, [string]$uri, [scriptblock]$validator, [int]$
   throw "$label $timeoutSeconds saniye içinde hazır olmadı: $lastError"
 }
 
+function Assert-M19BackupEvidence {
+  if ([string]::IsNullOrWhiteSpace($backupId)) { throw "Gerçek MIGRATION_BACKUP_ID eksik." }
+  if ([string]::IsNullOrWhiteSpace($backupManifest)) { throw "MIGRATION_BACKUP_MANIFEST eksik." }
+  $manifestPath = (Resolve-Path $backupManifest -ErrorAction Stop).Path
+  $metadata = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
+  if ($metadata.backupId -ne $backupId) { throw "Backup manifest ID'si MIGRATION_BACKUP_ID ile eşleşmiyor." }
+  if ($metadata.status -ne "VERIFIED" -or $metadata.restoreState -ne "RESTORE_TESTED") { throw "Backup manifest VERIFIED + RESTORE_TESTED değil." }
+  if ($metadata.sourceGitHead -ne $sourceHead) { throw "Backup sourceGitHead kaynak HEAD ile eşleşmiyor." }
+  $source = $metadata.sourceDatabaseIdentity
+  if ($source.host -ne "127.0.0.1" -or [string]$source.port -ne "$databasePort" -or $source.database -ne $databaseName -or $source.schema -ne $databaseSchema) {
+    throw "Backup kaynak DB kimliği 127.0.0.1:$databasePort/$databaseName/$databaseSchema değil."
+  }
+  $archivePath = if ([string]::IsNullOrWhiteSpace($backupArchive)) { Join-Path (Split-Path $manifestPath -Parent) $metadata.backupFile } else { (Resolve-Path $backupArchive -ErrorAction Stop).Path }
+  $actualChecksum = (Get-FileHash -Algorithm SHA256 -LiteralPath $archivePath).Hash.ToLowerInvariant()
+  if ($actualChecksum -ne ([string]$metadata.checksum).ToLowerInvariant()) { throw "Backup arşiv SHA-256 manifest ile eşleşmiyor." }
+  $script:backupManifest = $manifestPath
+  $script:backupArchive = $archivePath
+}
+
+function Invoke-M19WorkerFinancialRevoke {
+  $roleHardening = @'
+import { PrismaClient } from "./backend/node_modules/@prisma/client/index.js";
+
+const client = new PrismaClient({ datasources: { db: { url: process.env.M19_MIGRATION_DB_URL } } });
+const financialTables = [
+  "CompanyBudgetPlan",
+  "RoomQuoteFloorDraft",
+  "HakedisRecord",
+  "InvoiceRecord",
+  "InvoiceCollection",
+  "RoomCostEntry",
+];
+try {
+  for (const table of financialTables) {
+    await client.$executeRawUnsafe(`REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public."${table}" FROM m19_worker`);
+  }
+} finally {
+  await client.$disconnect();
+}
+'@
+  & node.exe --input-type=module -e $roleHardening
+  if ($LASTEXITCODE -ne 0) {
+    throw "M19 worker finansal rol hardening başarısız oldu; dizi durduruldu."
+  }
+}
+
 try {
   New-Item -ItemType Directory -Force -Path $evidenceRoot | Out-Null
 
   Set-Location $repoRoot
+  if ([string]::IsNullOrWhiteSpace($sourceHead)) { $sourceHead = (git rev-parse HEAD).Trim() }
   if ((git rev-parse HEAD).Trim() -ne $sourceHead) {
     throw "Kaynak HEAD $sourceHead değil."
   }
@@ -94,13 +144,12 @@ try {
   if ([string]::IsNullOrWhiteSpace($env:MIGRATION_CHANGE_CONTROL_ID)) {
     throw "Gerçek M19 MIGRATION_CHANGE_CONTROL_ID eksik."
   }
-  if ($env:MIGRATION_BACKUP_ID -and $env:MIGRATION_BACKUP_ID -ne $backupId) {
-    throw "MIGRATION_BACKUP_ID M19 kanonik yedeğiyle eşleşmiyor."
-  }
+  Assert-M19BackupEvidence
 
   Assert-DbUrl "API" $env:M19_DB_URL $expectedApiRole
   Assert-DbUrl "WORKER" $env:M19_WORKER_DB_URL $expectedWorkerRole
   Assert-DbUrl "SNAPSHOT" $env:M19_READONLY_DB_URL $expectedSnapshotRole
+  Assert-DbUrl "MIGRATION" $env:M19_MIGRATION_DB_URL $expectedMigrationRole
   if ($env:M19_DB_URL -eq $env:M19_WORKER_DB_URL -or $env:M19_DB_URL -eq $env:M19_READONLY_DB_URL -or $env:M19_WORKER_DB_URL -eq $env:M19_READONLY_DB_URL) {
     throw "API, WORKER ve SNAPSHOT bağlantıları ayrı rol bağlantıları olmalı."
   }
@@ -112,7 +161,7 @@ try {
   $identityHash = [Security.Cryptography.SHA256]::Create().ComputeHash($identityBytes)
   $localDiffIdentity = ([BitConverter]::ToString($identityHash)).Replace("-", "").ToLowerInvariant()
 
-  $env:DATABASE_URL = $env:M19_DB_URL
+  $env:DATABASE_URL = $env:M19_MIGRATION_DB_URL
   $env:WORKER_DATABASE_URL = $env:M19_WORKER_DB_URL
   $env:SEFERPAKT_DATABASE_MODE = "isolated"
   $env:MIGRATION_BACKUP_ID = $backupId
@@ -120,6 +169,8 @@ try {
   Invoke-Checked "migration status" "npm.cmd" @("--prefix", "backend", "run", "prisma:migrate:status")
   Invoke-Checked "canonical isolated migration" "npm.cmd" @("--prefix", "backend", "run", "prisma:migrate:deploy")
 
+  Invoke-M19WorkerFinancialRevoke
+  $env:DATABASE_URL = $env:M19_DB_URL
   $env:SEFERPAKT_ALLOW_ISOLATED_SEED = "1"
   $env:LOCAL_M18_FINANCE_FIXTURE = "1"
   $env:LOCAL_MAINTENANCE_SCOPE = "DEMO_FIXTURE_ONLY"

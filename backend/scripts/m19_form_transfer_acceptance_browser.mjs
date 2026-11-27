@@ -1,11 +1,12 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { PrismaClient } from "@prisma/client";
 
 let chromium;
 
-const SOURCE_HEAD = process.env.M19_SOURCE_HEAD || "b4043a22ff7bbdbe173035d475ef1ea7da9f53ca";
+const SOURCE_HEAD = String(process.env.M19_SOURCE_HEAD || "").trim();
 const WEB_BASE_URL = String(process.env.WEB_BASE_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
 const DATABASE_URL = String(process.env.DATABASE_URL || "").trim();
 const API_DATABASE_URL = String(process.env.M19_API_DATABASE_URL || "").trim();
@@ -16,7 +17,9 @@ const LOCAL_DIFF_IDENTITY = String(process.env.M19_LOCAL_DIFF_IDENTITY || "").tr
 const EXPECTED_API_ROLE = String(process.env.M19_EXPECTED_API_ROLE || "m19_app").trim();
 const EXPECTED_WORKER_ROLE = String(process.env.M19_EXPECTED_WORKER_ROLE || "m19_worker").trim();
 const EXPECTED_SNAPSHOT_ROLE = String(process.env.M19_EXPECTED_SNAPSHOT_ROLE || "m19_ro").trim();
-const EXPECTED_BACKUP_ID = "bkp_1f9d07d2-a9b0-4a1e-905d-51c6b11aa266";
+const MIGRATION_BACKUP_ID = String(process.env.MIGRATION_BACKUP_ID || "").trim();
+const MIGRATION_BACKUP_MANIFEST = String(process.env.MIGRATION_BACKUP_MANIFEST || "").trim();
+const MIGRATION_BACKUP_ARCHIVE = String(process.env.MIGRATION_BACKUP_ARCHIVE || "").trim();
 const M19_TARGET = Object.freeze({ host: "127.0.0.1", port: "55463", database: "m19_copilot", schema: "public" });
 const OUTPUT_ROOT = path.resolve(process.env.M19_FORM_TRANSFER_OUTPUT || "backend/artifacts/browser-smoke/m19-form-transfer");
 const PASSWORD = process.env.M19_DEMO_PASSWORD || "demo123";
@@ -49,6 +52,7 @@ const report = {
   sourceHead: SOURCE_HEAD,
   webBaseUrl: WEB_BASE_URL,
   databaseTarget: null,
+  backup: null,
   status: "NOT_RUN",
   viewports: VIEWPORTS.map(({ name, width, height }) => ({ name, width, height })),
   cases: [],
@@ -66,6 +70,49 @@ const report = {
 
 function fail(message) {
   throw new Error(`M19_FORM_TRANSFER_FAIL ${message}`);
+}
+
+async function verifyBackupEvidence() {
+  if (!SOURCE_HEAD) fail("M19_SOURCE_HEAD gerekli; runner kaynak HEAD'i örtük varsayamaz");
+  if (!MIGRATION_BACKUP_ID) fail("MIGRATION_BACKUP_ID gerekli");
+  if (!MIGRATION_BACKUP_MANIFEST) fail("MIGRATION_BACKUP_MANIFEST gerekli");
+  const manifestPath = path.resolve(MIGRATION_BACKUP_MANIFEST);
+  let metadata;
+  try {
+    metadata = JSON.parse(await readFile(manifestPath, "utf8"));
+  } catch (error) {
+    fail(`backup manifest okunamadı: ${String(error?.message || error).slice(0, 240)}`);
+  }
+  if (metadata.backupId !== MIGRATION_BACKUP_ID) fail("backup manifest ID'si MIGRATION_BACKUP_ID ile eşleşmiyor");
+  if (metadata.status !== "VERIFIED" || metadata.restoreState !== "RESTORE_TESTED") {
+    fail("backup manifest VERIFIED + RESTORE_TESTED değil");
+  }
+  if (metadata.sourceGitHead !== SOURCE_HEAD) fail("backup sourceGitHead runner HEAD ile eşleşmiyor");
+  const source = metadata.sourceDatabaseIdentity || {};
+  if (source.host !== M19_TARGET.host || String(source.port) !== M19_TARGET.port
+    || source.database !== M19_TARGET.database || source.schema !== M19_TARGET.schema) {
+    fail("backup kaynak DB kimliği 127.0.0.1:55463/m19_copilot/public değil");
+  }
+  const archivePath = path.resolve(MIGRATION_BACKUP_ARCHIVE || path.join(path.dirname(manifestPath), String(metadata.backupFile || "")));
+  let archiveBytes;
+  try {
+    archiveBytes = await readFile(archivePath);
+    await stat(archivePath);
+  } catch (error) {
+    fail(`backup arşivi okunamadı: ${String(error?.message || error).slice(0, 240)}`);
+  }
+  const checksum = createHash("sha256").update(archiveBytes).digest("hex");
+  if (checksum.toLowerCase() !== String(metadata.checksum || "").toLowerCase()) fail("backup arşiv SHA-256 manifest ile eşleşmiyor");
+  report.backup = {
+    backupId: metadata.backupId,
+    archivePath,
+    manifestPath,
+    checksum,
+    status: metadata.status,
+    restoreState: metadata.restoreState,
+    sourceDatabaseIdentity: source,
+    sourceGitHead: metadata.sourceGitHead,
+  };
 }
 
 function normalizeDbTarget(rawUrl) {
@@ -101,8 +148,8 @@ function assertAllowedDbTarget(target, label = "DATABASE_URL") {
     if (!String(process.env.MIGRATION_CHANGE_CONTROL_ID || "").trim()) {
       fail("M19 hedefi için gerçek MIGRATION_CHANGE_CONTROL_ID gerekli");
     }
-    if (String(process.env.MIGRATION_BACKUP_ID || "").trim() !== EXPECTED_BACKUP_ID) {
-      fail(`M19 hedefi için MIGRATION_BACKUP_ID=${EXPECTED_BACKUP_ID} gerekli`);
+    if (!MIGRATION_BACKUP_ID) {
+      fail("M19 hedefi için gerçek MIGRATION_BACKUP_ID gerekli");
     }
     return;
   }
@@ -417,6 +464,7 @@ async function probeWebRuntime() {
 
 let browser;
 try {
+  await verifyBackupEvidence();
   const dbTarget = normalizeDbTarget(SNAPSHOT_DATABASE_URL);
   assertAllowedDbTarget(dbTarget, "SNAPSHOT_DATABASE_URL");
   report.databaseTarget = dbTarget;
