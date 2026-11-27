@@ -43,6 +43,15 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   assert.match(compose, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
 });
 
+test("API healthcheck HTTPS guard ile proxy başlık sözleşmesini korur", () => {
+  const compose = fs.readFileSync(composePath, "utf8");
+  assert.match(
+    compose,
+    /fetch\('http:\/\/127\.0\.0\.1:3000\/health',\{headers:\{'x-forwarded-proto':'https'\}\}\)/
+  );
+  assert.doesNotMatch(compose, /REQUIRE_HTTPS\s*:\s*["']?0/);
+});
+
 test("canonical six services and data resources are protected by explicit lifecycle labels", () => {
   const compose = fs.readFileSync(composePath, "utf8");
   for (const service of ["db", "redis", "api", "frontend", "osrm", "solver"]) {
