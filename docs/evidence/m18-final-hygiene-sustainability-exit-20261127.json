@@ -1,9 +1,10 @@
 {
   "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
   "recordedOn": "2026-11-27",
-  "sourceHead": "96ce7343fadd28f56321c6225aa61158326fc8e5",
+  "sourceHead": "889176a8d81202f11d415274884e29dc98282055",
   "evidenceBaseHead": "01a6e7ec52584226e137219ffe80a44da8ac50c0",
   "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
+  "protectionManifest": "docs/evidence/m18-docker-protection-manifest-20261127.json",
   "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
   "criteria": {
     "harnessDuplicateAndGateCalibration": {
@@ -48,13 +49,13 @@
     "dockerOwnershipAndSafePhysicalCleanup": {
       "status": "PASS_WITH_SCOPE",
       "evidence": {
-        "lifecycleInventory": "68 physical containers (32 running, 36 non-running) after two exact old DEMO/test container retirements; task baseline was 70/32/38; lifecycle registry 26 records retained",
+        "lifecycleInventory": "Current physical snapshot: 57 containers (22 running, 35 non-running), after exact legacy DEMO/test retirements; the protected M18/M19, canonical, backup, rollback and other-project resources remain addressable",
         "safeContainerRemovalCandidates": 2,
         "postCleanupSafeContainerRemovalCandidates": 0,
         "danglingImages": 0,
         "images": "192 total / 47 active; exact old cont34 images retired; Docker system df category delta 28.34GB -> 28.27GB",
-        "namedVolumes": "1205 total / 11 active; 1194 dangling names preserved pending identity proof",
-        "buildCache": "307 records / 1 active",
+        "namedVolumes": "Current physical snapshot: 753 total / 10 active / 743 dangling; exact old SeferPakt DEMO/test volume allowlist retired, remaining 15 named and 728 anonymous dangling resources preserved when ownership could not be established",
+        "buildCache": "Current physical snapshot: 206 records / 1 active / 7.136GB; bounded builder prune retained the 4GB reserve and removed only reproducible cache",
         "periodicSweep": "PASS dry-run after cleanup; no eligible exact recovery; volumes/images/databases touched=false; limited policy id=demo-test-limited-v1",
         "scheduledSweep": "PASS; \\SeferPakt\\M18-DockerLifecyclePeriodic verified; six-hour repetition; LastTaskResult=0x00000000; controlled run preserved 70/194/1205/307 counts",
         "scheduledTaskInstallerSha256": "9953539F971484EB901EC097630863DBEEA523C3464E72C37B36CF4CC1D8888C",
@@ -63,7 +64,7 @@
         "producerCorrection": "Canonical lifecycle producer now records owner/run/compose/lifecycle identity, performs exact-container teardown on success/failure/interruption, and exposes a read-only periodic sweep with bounded --apply recovery; images, volumes, networks and databases are never swept.",
         "protected": ["active 53221 API/frontend", "active M18/M19 DBs", "latest and previous VERIFIED+RESTORE_TESTED backups", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images", "acceptance receipts"]
       },
-      "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no additional exact disposable resource was safe to remove."
+      "scopeNote": "Seven exact old SeferPakt DEMO/test volume resources and one stopped disposable Redis container were removed after no-container/no-port/no-network-dependency and project-identity proof. Remaining anonymous or other-project/legacy resources stay preserved because Docker event history has no owner link and marker data alone cannot establish SeferPakt ownership."
     },
     "coreContainerTarget": {
       "status": "PASS_WITH_SCOPE",
@@ -106,7 +107,39 @@
     "repoPathCleared": true,
     "preservedEvidence": "output/playwright/m18-technical-closure-545d8508-*.png",
     "databaseMutation": false,
-    "volumeDeletion": false,
+    "volumeDeletion": true,
+    "exactVolumeRetirements": [
+      "seferpakt_cont04_isolated_pgdata",
+      "seferpakt_cont211_isolated_pgdata",
+      "seferpakt_p9_hgs_pgdata_20261110",
+      "seferpakt_p9_restore_pgdata_20261110",
+      "seferpakt_rebuild_candidate_pgdata_20261102",
+      "seferpakt_rebuild_candidate_redisdata_20261102",
+      "seferpakt-cont34-redisdata-20261122"
+    ],
+    "exactContainerRetirements": ["seferpakt-cont34-redis-20261122"],
+    "volumeBytesReclaimed": 424990608,
+    "buildCachePrune": {
+      "command": "docker builder prune --builder desktop-linux --reserved-space 4GB --force",
+      "before": { "records": 298, "sizeGB": 8.638, "active": 1 },
+      "after": { "records": 206, "sizeGB": 7.136, "active": 1 },
+      "removedRecords": 92,
+      "reclaimedGB": 1.502,
+      "databaseImagesVolumesTouched": false
+    },
+    "remainingUnknownResources": {
+      "danglingAnonymousVolumes": 728,
+      "danglingNamedVolumes": 15,
+      "reason": "No current mounts, labels, retained owner record or Docker event-to-project link proves SeferPakt ownership; PostgreSQL/Redis markers establish data type only, not safe deletion authority.",
+      "namedExamples": ["a3b_room_auth_pgdata", "infra_servis_pgdata", "servis-core-v1_pgdata", "servis-platform_v5_postgres_data"],
+      "preserved": true
+    },
+    "physicalDelta": {
+      "before": { "containers": 58, "running": 22, "volumes": 760, "activeVolumes": 11, "buildCacheRecords": 298, "buildCacheGB": 8.638 },
+      "after": { "containers": 57, "running": 22, "volumes": 753, "activeVolumes": 10, "buildCacheRecords": 206, "buildCacheGB": 7.136 },
+      "hostVhdxCompaction": "NOT_PERFORMED; Docker Desktop/WSL remained running",
+      "protected": ["seferpakt_clean_demo_pgdata", "seferpakt-m19-copilot-proof-db-20261125", "seferpakt-m18-backup-53e3526b-20261127-pgdata", "seferpakt-m18-backup-ba1810d7-20261127-pgdata", "seferpakt-m18-backup-ce9b09ea-20261127-pgdata", "seferpakt_cont75_recovery_bkp21aca_20261127_pgdata", "seferpakt-cont34-dbdata-20261122"]
+    },
     "broadPrune": false
   },
   "m19": {
