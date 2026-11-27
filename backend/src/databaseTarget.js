@@ -6,6 +6,10 @@ const UNCONFIGURED_DATABASE_URL = "postgresql://unconfigured:unconfigured@127.0.
 export const DATABASE_MODES = Object.freeze({
   CANONICAL_DEMO: "canonical_demo",
   ISOLATED: "isolated",
+  // The restore/acceptance runbooks use this explicit spelling for an
+  // isolated DEMO target. Keep it equivalent to ISOLATED so the runtime does
+  // not reinterpret a proven isolated target as an implicit canonical run.
+  ISOLATED_DEMO: "isolated-demo",
   LEGACY: "legacy",
 });
 
@@ -72,7 +76,7 @@ export function isCanonicalDemoTarget(url) {
 export function shouldEnforceCanonicalRuntime({ url = process.env.DATABASE_URL, mode = process.env.SEFERPAKT_DATABASE_MODE } = {}) {
   const normalizedMode = String(mode || "").trim().toLowerCase();
   if (normalizedMode === DATABASE_MODES.CANONICAL_DEMO) return true;
-  if (normalizedMode === DATABASE_MODES.ISOLATED || normalizedMode === DATABASE_MODES.LEGACY) return false;
+  if ([DATABASE_MODES.ISOLATED, DATABASE_MODES.ISOLATED_DEMO, DATABASE_MODES.LEGACY].includes(normalizedMode)) return false;
   // A development/test process with an explicit URL is treated as an ordinary
   // DEMO run unless it explicitly declares an isolated or legacy target.
   return Boolean(String(url || "").trim())

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createRuntimePrismaClient, resolveWorkerDatabaseUrl, createWorkerRuntimePrismaClient } from "./prisma.js";
-import { assertDatabaseTarget, databaseTargetFromUrl, ensureCanonicalDatabaseReady, CANONICAL_DEMO_DATABASE_NAME } from "./databaseTarget.js";
+import { assertDatabaseTarget, databaseTargetFromUrl, ensureCanonicalDatabaseReady, shouldEnforceCanonicalRuntime, CANONICAL_DEMO_DATABASE_NAME } from "./databaseTarget.js";
 
 class FakePrismaClient {
   constructor() {
@@ -90,6 +90,16 @@ test("canonical DEMO hedefi veritabanı adını ve schema'yı fail-closed doğru
       mode: "canonical_demo",
     }),
     (error) => error?.code === "CANONICAL_DEMO_DATABASE_REQUIRED",
+  );
+});
+
+test("isolated-demo runtime canonical veritabanına zorlanmaz", () => {
+  assert.equal(
+    shouldEnforceCanonicalRuntime({
+      url: "postgresql://app:pw@host.docker.internal:55469/seferpakt_cont67_demo?schema=public",
+      mode: "isolated-demo",
+    }),
+    false,
   );
 });
 
