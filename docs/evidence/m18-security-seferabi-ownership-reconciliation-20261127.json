@@ -1,0 +1,41 @@
+{
+  "schema": "M18_SECURITY_SEFERABI_OWNERSHIP_RECONCILIATION_V1",
+  "recordedOn": "2026-11-27",
+  "scope": "Fail-closed production step-up guard and role-bound Sefer Abi trusted-device guidance; no database write, migration, seed, TOTP removal, physical-device action or public cutover.",
+  "source": {
+    "branch": "m18-totp-removal-passkey-corrective-20261122",
+    "preCommitHead": "df55daf45c601404fb3fab006a767f237b3dbbad",
+    "ownershipAuthority": "backend/scripts/lib/m18CopilotUiElementAnchorOwnershipManifest.json",
+    "identityMethod": "RAW_SHA256_PER_FILE",
+    "changedPaths": [
+      "backend/src/auth/securityPolicy.js",
+      "backend/src/server.js",
+      "backend/scripts/auth_stepup_dev_toggle_01_check.js",
+      "backend/scripts/lib/currentHeadScopePolicy.js",
+      "backend/src/services/authorizedProductAwareness.js",
+      "backend/src/services/authorizedProductAwareness.scope.test.js",
+      "docs/CHECKLIST_SSOT.md",
+      "docs/NEXT_BACKLOG_V1.md",
+      "docs/PRIMER_SSOT.md",
+      "docs/domains/CAPABILITY_OWNERSHIP_MAP.md"
+    ]
+  },
+  "behaviorEvidence": {
+    "productionStepUp": "PASS_WITH_SCOPE: production explicit disable/provider-none/no-ready-provider fails closed at server startup and owner preflight; TOTP remains enabled and was not removed.",
+    "roleSecurityGuidance": "PASS 11/11 targeted tests; DRIVER device/PIN and PERSONEL/PARENT low-friction boundaries preserved.",
+    "passkeyRegression": "PASS 28/28 focused tests; CONT31 PASS, CONT32 PASS, CONT76 PASS.",
+    "globalInvariantSuite": "PASS",
+    "runtimeAcceptance": "PENDING: requires image build from the committed source and current 53221 same-build Chromium evidence."
+  },
+  "ownershipDecision": {
+    "activeM18Entries": "Exact current hashes replace the stale prior accepted hashes; prior hashes remain recorded as previousAcceptedRawSha256 or historical identity.",
+    "prisma": "backend/prisma/schema/identity.prisma remains byte-unchanged; its A87013... identity matches the CONT76 ownership record.",
+    "checker": "260/261 is not suppressed; it remains blocked until this exact source identity is validated in the committed/runtime acceptance chain."
+  },
+  "productionGates": {
+    "#35": "BLOCKING_NOT_PROVEN",
+    "#36": "BLOCKING_NOT_PROVEN",
+    "#38": "BLOCKING_NOT_PROVEN"
+  },
+  "previousPassEvidence": "PRESERVED_NOT_REOPENED"
+}

@@ -24,6 +24,35 @@ function normalizeStepUpProvider(value) {
   return "";
 }
 
+// Production must never start with an explicitly disabled step-up policy or
+// without at least one configured, supported provider. Local/test defaults
+// intentionally remain unchanged; this guard protects only production-like
+// startup and is also used by the deployment preflight.
+export function getProductionStepUpConfigError() {
+  if (!isProductionLike()) return null;
+
+  const rawEnabled = String(ENV.STEP_UP_ENABLED ?? "").trim();
+  const explicitProvider = normalizeStepUpProvider(ENV.STEP_UP_PROVIDER);
+  const provider = explicitProvider || "totp";
+
+  if (rawEnabled === "0") return "STEP_UP_PRODUCTION_DISABLED";
+  if (provider === "none") return "STEP_UP_PRODUCTION_PROVIDER_DISABLED";
+
+  const passkeyReady = ENV.PASSKEY_STEP_UP_ENABLED === true && ENV.WEBAUTHN_ENABLED === true;
+  const totpReady = ENV.STEP_UP_TOTP_ENABLED === true && provider === "totp";
+  if (!passkeyReady && !totpReady) return "STEP_UP_PRODUCTION_NO_READY_PROVIDER";
+
+  return null;
+}
+
+export function assertProductionStepUpConfig() {
+  const code = getProductionStepUpConfigError();
+  if (!code) return true;
+  const error = new Error(`Production step-up configuration rejected: ${code}`);
+  error.code = code;
+  throw error;
+}
+
 export function getStepUpProvider() {
   const explicit = normalizeStepUpProvider(ENV.STEP_UP_PROVIDER);
   if (explicit) return explicit;

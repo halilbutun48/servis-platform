@@ -73,6 +73,7 @@ function runProbe({
 
   const script = `
     import {
+      getProductionStepUpConfigError,
       getStepUpProvider,
       isSmsStepUpEnabled,
       isStepUpEnabled,
@@ -116,6 +117,7 @@ function runProbe({
 
     console.log(JSON.stringify({
       provider: getStepUpProvider(),
+      productionConfigError: getProductionStepUpConfigError(),
       enabled: isStepUpEnabled(),
       totpEnabled: isTotpStepUpEnabled(),
       smsEnabled: isSmsStepUpEnabled(),
@@ -175,6 +177,7 @@ function main() {
   const pkg = read("package.json");
   const envJs = read("backend/src/env.js");
   const securityPolicy = read("backend/src/auth/securityPolicy.js");
+  const server = read("backend/src/server.js");
   const middleware = read("backend/src/auth/middleware.js");
   const authRoute = read("backend/src/routes/auth.js");
   const appShell = read("web/src/layout/AppShell.jsx");
@@ -191,6 +194,8 @@ function main() {
   must(securityPolicy, "export function isTotpStepUpEnabled()", "central TOTP readiness helper exists");
   must(securityPolicy, "export function isSmsStepUpEnabled()", "central SMS helper exists");
   must(securityPolicy, "export function isStepUpProviderReady()", "central provider readiness helper exists");
+  must(securityPolicy, "export function getProductionStepUpConfigError()", "production step-up config guard exists");
+  must(server, "assertProductionStepUpConfig();", "server checks production step-up config before listen");
   must(securityPolicy, "if (provider === \"none\") return false;", "provider none disables step-up");
   must(securityPolicy, "if (provider === \"sms\") return false;", "sms provider marked unsupported as ready");
   must(securityPolicy, "if (raw === \"0\") return false;", "STEP_UP_ENABLED=0 disables step-up");
@@ -265,6 +270,12 @@ function main() {
   mustTruthy(productionDefault.totpEnabled, "production blank keeps TOTP ready by default");
   mustTruthy(productionDefault.writeResult.statusCode === 403, "production blank keeps protected write guarded");
   mustTruthy(readStepUpErrorCode(productionDefault.writeResult.payload) === "STEP_UP_REQUIRED", "production blank keeps STEP_UP_REQUIRED payload");
+
+  const productionDisabled = runProbe({ nodeEnv: "production", stepUpEnabled: 0, stepUpProvider: "totp", stepUpTotpEnabled: 1 });
+  mustTruthy(productionDisabled.productionConfigError === "STEP_UP_PRODUCTION_DISABLED", "production explicit step-up off is rejected fail-closed");
+
+  const productionNoProvider = runProbe({ nodeEnv: "production", stepUpEnabled: 1, stepUpProvider: "none", stepUpTotpEnabled: 1 });
+  mustTruthy(productionNoProvider.productionConfigError === "STEP_UP_PRODUCTION_PROVIDER_DISABLED", "production provider none is rejected fail-closed");
 
   console.log("=== AUTH-STEPUP-DEV-TOGGLE-01 CHECK PASS ===");
 }

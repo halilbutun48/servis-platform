@@ -1,5 +1,26 @@
 # NEXT BACKLOG V1
 
+## Latest canonical handoff checkpoint (2026-11-27 — M18 security scope reconciliation)
+
+This additive checkpoint stays inside the existing M18 closure and is not a
+new milestone. SUPER_ADMIN offline recovery, separate physical owner-device
+proof and final TOTP removal are carried to the existing `#35`, `#36` and
+`#38` owners as blocking `NOT_PROVEN` production gates; none is marked PASS.
+Evidence: `D:/servis-platform/docs/evidence/m18-final-security-scope-reconciliation-20261127.json`.
+
+- Production step-up startup and owner preflight now fail closed on explicit
+  disable/`none` provider/no ready provider; local/test defaults stay the same
+  and TOTP remains enabled.
+- Passkey stays scoped to SUPER_ADMIN/ROOM/COMPANY contexts; DRIVER keeps
+  device binding/PIN; PERSONEL/PARENT keep low-friction access. Sefer Abi
+  guidance is role/tenant-bound, read-only and uses the supported trusted-device
+  screen only where the role can use it.
+- Active #18, rollback resources and the isolated #19 proof DB remain held by
+  exact lifecycle/retention evidence. No cleanup deletion or prune was safe.
+- `security_kvkk_final_01_check.js` remains `NOT_PROVEN 260/261` because of the
+  approved Prisma identity/provenance mismatch. `M18_FULL_D_LEVEL_CLOSED=false`,
+  `SAFE_TO_PROMOTE=false`, and #19 merge preparation was not run.
+
 ## Deferred post-#18 closure phase — Sağlam Merdiven Repository Exit ve Test Altyapısı Kalibrasyonu
 
 Bu bölüm gelecekteki kapanış aşamasını tanımlar; mevcut aktif frontier'i,

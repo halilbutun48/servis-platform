@@ -16,6 +16,19 @@
 - Sonraki kontrollü iş: `M90`
 - Tam güven için `tools\verify_living_static.ps1` ve `tools\verify_living_runtime.ps1 -To 89` birlikte okunmalıdır.
 
+## M18 production pre-launch blockers — 2026-11-27
+
+- `#35 BLOCKING_NOT_PROVEN`: final MFA/step-up policy, TOTP removal decision,
+  provider matrix and production security acceptance.
+- `#36 BLOCKING_NOT_PROVEN`: separate physical owner-device proof for offline
+  SUPER_ADMIN recovery; same-PC/USB DEMO preparation is not production proof.
+- `#38 BLOCKING_NOT_PROVEN`: production hardening and public HTTPS/current-build
+  release proof.
+- `PRISMA_PROVENANCE NOT_PROVEN`: the security checker remains `260/261` on the
+  approved Prisma identity/provenance contract; dirty WIP is preserved.
+- `M18_FULL_D_LEVEL_CLOSED=false` and `SAFE_TO_PROMOTE=false`; no migration,
+  seed, restore, TOTP removal, USB action, public cutover or merge is implied.
+
 ## PRE-#18 current foundation state
 
 ### Immutable closure stage (2026-09-25)

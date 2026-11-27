@@ -13,6 +13,7 @@ import { ensureCanonicalDatabaseReady, ensureWorkerDatabaseReady, prisma, runtim
 import { shouldEnforceCanonicalRuntime } from "./databaseTarget.js";
 import { verifyToken } from "./auth/jwt.js";
 import { authRequired, requireStepUp, requireStepUpWrite } from "./auth/middleware.js";
+import { assertProductionStepUpConfig } from "./auth/securityPolicy.js";
 import { scopeRoomsForUser } from "./ws/scope.js";
 import { sanitizeRequestUrl } from "./lib/requestUrl.js";
 
@@ -453,6 +454,7 @@ process.on("SIGTERM", () => shutdown(0));
 process.on("SIGINT", () => shutdown(0));
 
 async function startServer() {
+  assertProductionStepUpConfig();
   if (shouldEnforceCanonicalRuntime()) {
     const canonicalIdentity = await ensureCanonicalDatabaseReady({ client: prisma });
     logger.info(`[startup] canonical DEMO database ready database=${canonicalIdentity.databaseName} schema=${canonicalIdentity.schema} migration_count=${canonicalIdentity.migrationCount} current_user=${canonicalIdentity.currentUser || "unknown"}`);
@@ -469,7 +471,7 @@ async function startServer() {
 }
 
 startServer().catch((error) => {
-  logger.error(`[startup] worker database unavailable: ${error?.code || "WORKER_DATABASE_CONNECT_FAILED"}`);
+  logger.error(`[startup] server unavailable: ${error?.code || "WORKER_DATABASE_CONNECT_FAILED"}`);
   void shutdown(1).catch(() => process.exit(1));
 });
 

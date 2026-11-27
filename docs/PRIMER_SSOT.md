@@ -8,6 +8,21 @@ The Project Execution Operating System is adopted through the existing owners on
 
 The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-10-14). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
 
+### M18 security scope reconciliation (2026-11-27)
+
+Final MFA/TOTP policy and production acceptance remain owned by `#35`/`#38`,
+while separate physical owner-device proof remains owned by `#36`. Offline
+SUPER_ADMIN recovery, separate owner-device acceptance and final TOTP removal
+are `BLOCKING_NOT_PROVEN` production gates, not M18 PASS claims. TOTP remains
+enabled and no USB or physical-device action is requested here.
+
+M18's bounded technical work is the fail-closed production step-up startup and
+owner-preflight guard plus read-only role-aware Sefer Abi guidance. Passkey
+remains scoped to SUPER_ADMIN/ROOM/COMPANY contexts; DRIVER's device-binding/PIN
+and PERSONEL/PARENT low-friction paths remain unchanged. Public HTTPS, Prisma
+provenance and #35/#36/#38 acceptance remain open; prior PASS evidence is not
+reopened.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.
