@@ -1,0 +1,106 @@
+{
+  "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
+  "recordedOn": "2026-11-27",
+  "sourceHead": "e3b68ccc3e7a9bb4c10b0a0cc6f22d9bb714129a",
+  "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
+  "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
+  "criteria": {
+    "harnessDuplicateAndGateCalibration": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": {
+        "dockerLifecycle": "7/7 PASS",
+        "physicalSnapshot": "soft-gate PASS; fail=0; warning=0",
+        "repoAudit": "orphanCandidates=0; duplicateCheckGroups=0; duplicateBackendScriptGroups=0",
+        "compatibility": "5 compatibility alias packs and 3 compatibility alias checks retained",
+        "duplicateSource": "mobile/src/lib/brand.js and web/src/config/brand.js retained as protected product brand sources"
+      },
+      "scopeNote": "No checker was deleted or weakened. Full symbol-level dead-code audit is outside this bounded exit and remains unclaimed."
+    },
+    "codeScriptRepositoryWorktreeAndTemporaryFiles": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": {
+        "worktree": "clean; tracked=3347; untracked=0",
+        "repoAudit": "orphanCandidates=0; archiveShadowPairs=0; runtimeJsonFiles=0",
+        "quarantinedExactTemporaryFiles": 14,
+        "preserved": ["output/playwright/m18-technical-closure-545d8508-*.png", "M19 worktree and WIP"]
+      },
+      "scopeNote": "Canonical source, evidence, runbook, backup and rollback families were preserved; no broad reset/clean/delete was used."
+    },
+    "documentationSsotOperationsRecovery": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": [
+        "docs/AGENTS.md lifecycle and recovery ownership",
+        "docs/PRIMER_SSOT.md M18 technical-versus-production status split",
+        "docs/NEXT_BACKLOG_V1.md active handoff and hygiene checkpoint",
+        "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md M19 migration/change-control boundary",
+        "docs/evidence/m18-final-technical-closure-20261127.json"
+      ],
+      "scopeNote": "Historical overlays remain immutable; this exit updates the current handoff without relabelling historical acceptance."
+    },
+    "dockerOwnershipAndSafePhysicalCleanup": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": {
+        "lifecycleInventory": "43 disposable containers; current-contract=24; legacy-review=23",
+        "safeContainerRemovalCandidates": 0,
+        "danglingImages": 0,
+        "namedVolumes": 13,
+        "protected": ["active 53221 API/frontend", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images"]
+      },
+      "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no volume/image/container deletion was safe."
+    },
+    "coreContainerTarget": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": {
+        "canonicalCore": "6 Compose services: api, frontend, db, redis, osrm, solver",
+        "activeTestAdditions": "53221 isolated runtime, M18 isolated acceptance runtime and M19 proof DB are separate protected acceptance resources",
+        "targetDecision": "Do not collapse protected test/rollback resources into the six core services"
+      }
+    },
+    "antiBuildupLifecycleAndRegression": {
+      "status": "PASS_WITH_SCOPE",
+      "evidence": {
+        "dockerLifecycleContract": "7/7 PASS",
+        "repoAudit": "orphanCandidates=0",
+        "physicalSnapshot": "fail=0; warning=0",
+        "cleanupPolicy": "exact owner/job, expired retention and rollback, cleanup approval, no mounts, non-canonical project"
+      },
+      "scopeNote": "The repository contains durable fail-closed checks; no independent scheduled cleanup service was introduced or claimed."
+    }
+  },
+  "cleanup": {
+    "quarantined": [
+      ".playwright-cli/page-2026-11-27T09-21-52-386Z.yml",
+      ".playwright-cli/page-2026-11-27T09-22-04-981Z.yml",
+      ".playwright-cli/page-2026-11-27T09-23-36-565Z.yml",
+      ".playwright-cli/page-2026-11-27T09-24-01-595Z.yml",
+      ".playwright-cli/page-2026-11-27T09-28-00-878Z.yml",
+      ".playwright-cli/page-2026-11-27T09-28-27-472Z.yml",
+      ".playwright-cli/page-2026-11-27T09-28-45-307Z.yml",
+      ".playwright-cli/page-2026-11-27T09-35-11-124Z.yml",
+      ".playwright-cli/page-2026-11-27T09-35-21-926Z.png",
+      ".playwright-cli/page-2026-11-27T09-35-29-064Z.png",
+      ".playwright-cli/page-2026-11-27T09-35-35-916Z.png",
+      ".playwright-cli/page-2026-11-27T09-35-42-727Z.png",
+      ".playwright-cli/console-2026-11-27T09-21-52-230Z.log",
+      ".playwright-cli/console-2026-11-27T09-28-27-416Z.log"
+    ],
+    "quarantinePath": "C:/Users/halil/AppData/Local/Temp/m18-final-hygiene-quarantine-20261127",
+    "repoPathCleared": true,
+    "preservedEvidence": "output/playwright/m18-technical-closure-545d8508-*.png",
+    "databaseMutation": false,
+    "volumeDeletion": false,
+    "broadPrune": false
+  },
+  "m19": {
+    "branch": "m19-copilot-natural-language-form-prep-01",
+    "head": "b4043a22ff7bbdbe173035d475ef1ea7da9f53ca",
+    "wip": "PRESERVED",
+    "merge": "NOT_PERFORMED"
+  },
+  "productionGates": {
+    "#35": "BLOCKING_NOT_PROVEN",
+    "#36": "BLOCKING_NOT_PROVEN",
+    "#38": "BLOCKING_NOT_PROVEN",
+    "safeToPromote": false
+  }
+}

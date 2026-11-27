@@ -28,6 +28,17 @@ manifest matches real file hashes, the security checker is 261/261, and the
 new role-bound Sefer Abi positive path is proven without reopening prior PASS
 evidence.
 
+### M18 final hygiene and sustainability exit (2026-11-27)
+
+The bounded exit preserves the distinction between repository/runtime hygiene
+and product/security acceptance. Lifecycle `7/7`, physical snapshot `0 fail / 0
+warning` and repo audit `orphanCandidates=0` are current evidence. Exact browser
+scratch files were moved to a reversible quarantine; accepted `output/playwright`
+copies, active DB, M19 proof DB, backups, named volumes and rollback resources
+remain protected. No broad prune, volume deletion, migration, seed or cutover
+was performed. `#35/#36/#38` remain `BLOCKING_NOT_PROVEN` and
+`SAFE_TO_PROMOTE=false`.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.

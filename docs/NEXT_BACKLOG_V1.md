@@ -40,6 +40,27 @@ security gates are still `BLOCKING_NOT_PROVEN`.
 
 Evidence: `docs/evidence/m18-final-technical-closure-20261127.json`.
 
+## Latest canonical handoff checkpoint (2026-11-27 — M18 final hygiene and sustainability exit)
+
+This is a repository/lifecycle exit checkpoint only. It does not reopen M18
+functional or security acceptance and does not change the #35/#36/#38
+production gates. The six canonical Compose services remain the core runtime;
+active M18 test, restored backup, rollback and M19 proof resources remain
+separate protected resources.
+
+- Harness and repository checks: lifecycle `7/7 PASS`, physical snapshot
+  soft-gate `0 fail / 0 warning`, repo audit `orphanCandidates=0`. Duplicate
+  brand sources and compatibility aliases remain protected canonical sources;
+  no checker was deleted or weakened.
+- Exact browser scratch files were moved out of the repository into the
+  reversible quarantine recorded in
+  `docs/evidence/m18-final-hygiene-sustainability-exit-20261127.json`.
+  `output/playwright` acceptance copies remain protected.
+- Docker cleanup is fail-closed: dangling images `0`, safe container deletion
+  candidates `0`, named backup/DB volumes retained, and M19 WIP untouched.
+
+Evidence: `docs/evidence/m18-final-hygiene-sustainability-exit-20261127.json`.
+
 ## Prior handoff checkpoint (2026-11-27 — M18 security scope reconciliation; superseded by the follow-up above)
 
 This additive checkpoint stays inside the existing M18 closure and is not a
