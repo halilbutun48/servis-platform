@@ -1324,6 +1324,7 @@ async function buildRoomCostAssistantResponse({
   user,
   screenContext,
   semanticPlan,
+  message,
   conversationState,
   entityType,
   entityId,
