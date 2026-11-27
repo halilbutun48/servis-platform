@@ -1,5 +1,15 @@
 # CHECKLIST SSOT
 
+## Current canonical mainline handoff (2026-11-27)
+
+- Single living DEMO target: `seferpakt_clean_demo` under protected Compose project `seferpakt`.
+- Normal services: PostgreSQL, Redis, API, Frontend, OSRM and Solver; Worker is optional only for proven need.
+- M19 bounded ROOM/COMPANY form-preparation acceptance: `PASS`, commit `844cb9974da63f986dd881280a94460320aa`.
+- The M19 isolated result does not close M18, authorize public/canonical cutover or authorize merge.
+- #35/#36/#38 remain `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`.
+
+Historical checklist entries remain unchanged below and are not silently reclassified.
+
 > Not: Bu checklistte `[x]` yalnızca master pack, ayrı milestone pack/check veya repo içi doğrulama izi ile açıkça bağlanan işler içindir.
 > Güncel doğrulanmış baz `tools\pack.ps1 -To 89` ve `MASTER PACK PASS OK (M0->M89)` çizgisidir.
 > Tarihsel tam master anchor `tools\pack.ps1 -To 79` olarak korunur; bu anchor güncel üst hattı inkâr etmez.

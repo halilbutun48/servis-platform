@@ -1,5 +1,15 @@
 # MILESTONE REGISTRY V1
 
+## Current canonical mainline handoff (2026-11-27)
+
+The single living DEMO target is `seferpakt_clean_demo` under Compose project `seferpakt`, with six normal services (PostgreSQL, Redis, API, Frontend, OSRM, Solver) and an optional Worker. Permanent per-milestone Docker stacks/databases/acceptance owners are prohibited; required isolation is temporary and lifecycle-controlled.
+
+M19 bounded ROOM/COMPANY natural-language form-preparation acceptance is `PASS` at commit `844cb9974da63f986dd881280a94460320aa`. Its isolated migration, seed, role, responsive Chromium and no-business-write evidence is retained in the M19 evidence record. This does not close M18 or authorize merge/cutover.
+
+The controlled M18-M19 candidate remains gated on M18 mandatory security ownership. #35/#36/#38 are `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`; they must remain separate from the M19 implementation result until their owners provide current proof.
+
+The older milestone overlays below are historical freeze/provenance material and do not override this current handoff.
+
 ## Current variable-progress pointer (2026-10-14)
 
 Milestone contract and freeze provenance remain owned by this registry. The latest mutable M18/ROOM progress, WP-08 recovery boundary and next frontier are maintained only in [docs/NEXT_BACKLOG_V1.md](NEXT_BACKLOG_V1.md); historical HEAD/status overlays below are not a replacement for that current handoff.

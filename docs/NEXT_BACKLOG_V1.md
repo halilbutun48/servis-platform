@@ -1,5 +1,16 @@
 # NEXT BACKLOG V1
 
+## Current canonical mainline handoff (2026-11-27)
+
+The active development model is one living `seferpakt_clean_demo` target under the protected `seferpakt` Compose project: PostgreSQL, Redis, API, Frontend, OSRM and Solver, with Worker only when a proven workload requires it. No milestone may create another permanent stack, database, volume or acceptance owner.
+
+- M19 bounded functional acceptance: `PASS`, commit `844cb9974da63f986dd881280a94460320aa`; evidence: `docs/evidence/m19-isolated-migration-change-control-review-record.md` and `output/m19-isolated-runtime-5601-5602/post-seed-browser/m19-form-transfer.json`.
+- M19 evidence is isolated and does not close M18, authorize public/canonical cutover or authorize merge.
+- Next bounded frontier: controlled M18-M19 unified candidate using current source, clean empty DEMO database, applicable migrations, least-privilege roles, canonical seed, affected real-role acceptance and lifecycle/rollback proof.
+- M18 #35/#36/#38 remain `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`. Do not reopen proven M19 scope or promote these gates by inference.
+
+This handoff supersedes only the mutable active-frontier statement; historical checkpoint entries below remain immutable provenance.
+
 ## Deferred post-#18 closure phase — Sağlam Merdiven Repository Exit ve Test Altyapısı Kalibrasyonu
 
 Bu bölüm gelecekteki kapanış aşamasını tanımlar; mevcut aktif frontier'i,

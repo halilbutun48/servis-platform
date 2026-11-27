@@ -8,6 +8,14 @@ The Project Execution Operating System is adopted through the existing owners on
 
 The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-10-14). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
 
+## CANONICAL_MAINLINE_AND_M19_HANDOFF_V1 (2026-11-27)
+
+The living development target is one protected `seferpakt_clean_demo` environment under the `seferpakt` Compose project. Normal operation is PostgreSQL, Redis, API, Frontend, OSRM and Solver; Worker is optional and may be started only for a proven workload. A milestone does not create another permanent stack, database, volume or acceptance owner.
+
+M19 isolated functional acceptance is `PASS` for the bounded ROOM/COMPANY natural-language form-preparation scope at source commit `844cb9974da63f986dd881280a94460320aa`. The acceptance evidence covers the approved isolated migration/seed, least-privilege roles, real Chromium at 1440/1024/390/320, draft-only form transfer and unchanged business-data counts. It does not claim M18 closure, public/canonical cutover or merge.
+
+The next controlled candidate must use the current M18/M19 source together, a clean empty DEMO database, the full applicable migration chain, separate migrator/app/worker/read-only roles, canonical seed, affected real-role acceptance and rollback/lifecycle evidence. Existing canonical resources remain protected until that candidate is proven. M18 mandatory security gates #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`; no later record may relabel them PASS.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.

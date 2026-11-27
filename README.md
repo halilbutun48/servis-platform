@@ -25,6 +25,14 @@ SeferPakt, servis tedarikini buluşturan, sözleşmeden vardiyaya otomatik opera
 - `autoReachedQueue` minimal safe queue'dur; Redis down / worker crash / handoff sınırları ayrıca runbook ile belgelenir.
 - Clean-clone doğrulama yolu: `tools\verify_clean_clone.ps1`
 
+## Güncel kanonik mainline kilidi (2026-11-27)
+
+- Yaşayan DEMO hedefi tektir: `seferpakt_clean_demo` / Compose projesi `seferpakt`.
+- Normal servisler PostgreSQL, Redis, API, Frontend, OSRM ve Solver'dır; Worker yalnız kanıtlanmış ihtiyaçta yedinci servis olarak açılır.
+- Her milestone için kalıcı yeni Docker stack'i, veritabanı veya kabul sahibi oluşturulmaz. Migration/restore/yıkıcı güvenlik ve gerekli test izolasyonları kanıt sonrası mevcut lifecycle sözleşmesiyle kapatılır.
+- M19 izole ROOM/COMPANY form hazırlama kabulinin commit'i `844cb9974da63f986dd881280a94460320aa` ve kanıtı `docs/evidence/m19-isolated-migration-change-control-review-record.md` içindedir. Bu, M18 kapanışı, public cutover veya merge değildir.
+- M18 ve #35/#36/#38 üretim güvenlik kapıları ayrı ve bloklayıcıdır; tarihsel kabul makbuzları değiştirilmez.
+
 ## Historical baseline snapshot (2026-04-19 gece)
 - Repo: `servis-platform`
 - Branch: `m90d1_web_lint_inventory`
@@ -66,6 +74,7 @@ SeferPakt, servis tedarikini buluşturan, sözleşmeden vardiyaya otomatik opera
 - M89 settlement mutabakat masası: `tools\pack_m89_settlement_reconciliation_desk.ps1 -RepoRoot D:\servis-platform`
 - M91 shift/agreement rota onizleme: `tools\pack_m91_shift_agreement_route_preview.ps1 -RepoRoot D:\servis-platform`
 - M92 repo verification spine: `tools\pack_m92_repo_verification_spine.ps1 -RepoRoot D:\servis-platform`
+- Canonical DEMO deployment: `tools\deploy_clean_demo.ps1` with `infra\docker-compose.clean-demo.yml` and the protected `seferpakt` Compose project.
 
 ## Kanonik / tarihsel ayrımı
 - `README.md`, `docs/README.md`, `docs/PRIMER_SSOT.md`, `docs/STARTPACK_V1.md`, `docs/CHECKLIST_SSOT.md`, `docs/MILESTONE_REGISTRY_V1.md`, `docs/NEXT_BACKLOG_V1.md`, `docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md`, `tools/README.md`, `tools/PRIMER_SNAPSHOT.md`, `tools/CHECKLIST_SSOT.md` güncel canonical yüzeydir.

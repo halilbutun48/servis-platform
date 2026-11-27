@@ -56,6 +56,15 @@ For current M18 acceptance, the user's canonical target is `seferpakt_clean_demo
 - Canonical consolidation is manifest-first: record source, owner, purpose, last-use evidence, runtime identity, backup hash and rollback path before any transfer. No overwrite, bulk merge, volume cleanup, reset, drop, uncontrolled restore or destructive archive action is permitted under this policy.
 - The inventory and consolidation plan are evidence artifacts, not a second acceptance owner. The current ledger and existing evidence remain the only acceptance source of truth.
 
+## Current canonical mainline and development lock (2026-11-27)
+
+- The living DEMO target is singular: `seferpakt_clean_demo` under the protected `seferpakt` Compose project.
+- Normal operation is six core services—PostgreSQL, Redis, API, Frontend, OSRM and Solver—with Worker as an optional seventh service only for a proven workload.
+- Milestones must not create another permanent Docker stack, database, named volume or acceptance owner. Required isolation is temporary, lifecycle-labelled and removed after evidence capture.
+- M19 bounded ROOM/COMPANY natural-language form preparation is accepted at commit `844cb9974da63f986dd881280a94460320aa`; the evidence is isolated and does not authorize M18 closure, public cutover or merge.
+- The controlled M18-M19 candidate must prove current source/build parity, clean empty-DB migration and role setup, canonical seed, affected role acceptance, rollback evidence and stable resource counts before replacing any protected canonical resource.
+- #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`. Historical acceptance records are immutable.
+
 ## Permanent product simplicity and bounded-task scope
 
 The standing product principle for every SeferPakt role and every future Codex task is: **İÇERİDE GÜÇLÜ, DIŞARIDA BASİT.** SeferPakt is a transport-operations platform, not an accounting system or a software-developer tool. Preserve strong internal calculation, audit, security and data-integrity controls while keeping the user-facing task simple and understandable.
