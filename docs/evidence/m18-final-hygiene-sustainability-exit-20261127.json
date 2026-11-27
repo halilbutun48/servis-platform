@@ -1,7 +1,7 @@
 {
   "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
   "recordedOn": "2026-11-27",
-  "sourceHead": "3ee3c3a9c690d1fbf8416b66520cf8488b1f6e34",
+  "sourceHead": "f5639f9c2b30003f7df3d1e67f4c47b9f57ff958",
   "evidenceBaseHead": "01a6e7ec52584226e137219ffe80a44da8ac50c0",
   "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
   "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
@@ -31,9 +31,14 @@
       "status": "PASS_WITH_SCOPE",
       "evidence": [
         "docs/AGENTS.md lifecycle and recovery ownership",
+        "AGENTS.md repository governance entrypoint",
+        "README.md living repository entrypoint",
         "docs/PRIMER_SSOT.md M18 technical-versus-production status split and HCAL checkpoint",
+        "docs/CHECKLIST_SSOT.md current verification markers",
+        "docs/MILESTONE_REGISTRY_V1.md milestone ownership and route",
         "docs/NEXT_BACKLOG_V1.md active handoff and HCAL checkpoint",
         "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md current registry reconciliation",
+        "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md canonical script guide",
         "docs/LOCKED_INVARIANT_VIOLATION_LEDGER_V1.md current global suite result",
         "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md M19 migration/change-control boundary",
         "docs/evidence/m18-final-technical-closure-20261127.json"
@@ -179,6 +184,61 @@
       "status": "PASS",
       "checks": "3/3"
     },
+    "docsCurrentVerification": {
+      "status": "PASS",
+      "command": "npm run verify:docs",
+      "checks": "3/3",
+      "filesReviewed": [
+        "AGENTS.md",
+        "README.md",
+        "docs/AGENTS.md",
+        "docs/PRIMER_SSOT.md",
+        "docs/CHECKLIST_SSOT.md",
+        "docs/MILESTONE_REGISTRY_V1.md",
+        "docs/NEXT_BACKLOG_V1.md",
+        "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md",
+        "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md",
+        "docs/LOCKED_INVARIANT_VIOLATION_LEDGER_V1.md",
+        "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md"
+      ],
+      "decision": "Current canonical MD files are present and the docs SSOT, M61 alignment and execution-OS checks pass; historical acceptance overlays remain unchanged."
+    },
+    "currentVerifyRepo": {
+      "status": "NOT_PROVEN",
+      "command": "npm run verify:repo",
+      "result": "2 PASS / 1 FAIL; stopped at package-ownership-delta",
+      "phaseResults": {
+        "lockedInvariantRegistry": "PASS",
+        "globalLockedInvariantSuite": "PASS",
+        "packageOwnershipDelta": "FAIL"
+      },
+      "ownershipCounters": {
+        "touched": 1616,
+        "owned": 1616,
+        "accepted": 1616,
+        "identityRegistered": 1616,
+        "lifecycleClassified": 1616,
+        "unownedDelta": 9,
+        "unexplainedDelta": 0,
+        "negativeRegression": "10/10",
+        "positiveRegression": "7/7",
+        "evidenceMatrix": "30/30",
+        "evidenceMatrixRegression": "5/5"
+      },
+      "evidenceFailures": [
+        "docs/PRIMER_SSOT.md:identity-hash",
+        "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md:identity-hash",
+        "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md:identity-hash",
+        "package.json:identity-hash",
+        "docs/CHECKLIST_SSOT.md:identity-hash",
+        "docs/NEXT_BACKLOG_V1.md:identity-hash",
+        "docs/AGENTS.md:identity-hash",
+        "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md:identity-hash",
+        "AGENTS.md:identity-hash"
+      ],
+      "classification": "GOVERNANCE_PROVENANCE_BLOCK",
+      "decision": "The 1616/1616 ownership acceptance is preserved. No registry hash was rewritten and no prior acceptance was reopened; the nine failures are documentation/package identity drift requiring an explicit provenance reconciliation decision."
+    },
     "fullVerifyRepo": {
       "status": "NOT_PROVEN",
       "result": "35 PASS / 1 FAIL",
@@ -275,7 +335,38 @@
       }
     },
     "exactDisposableCleanup": "prisma-acceptance-18996-2d0da6d1 removed; no remaining eligible exact container",
-    "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized"
+    "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized",
+    "residualCleanup": {
+      "status": "PASS_WITH_SCOPE",
+      "safeRemovalCandidates": 0,
+      "inventoryBasis": "Existing read-only Docker inventory; no probe resources were created",
+      "volumeDecision": "Preserve all 1194 dangling volumes: 1176 anonymous/unlabelled and 2 named PostgreSQL-like volumes have no canonical disposable proof; labelled retained volumes carry backup, recovery, isolated-proof or canonical-demo roles.",
+      "containerDecision": "Preserve 38 non-running containers: 36 exited and 2 created; retention, rollback, historical evidence or incomplete lifecycle identity prevents exact safe removal.",
+      "imageDecision": "Preserve 194 unique images: dangling=0; unreferenced examples nginx:alpine (fb4658584bd9), alpine:latest (f59abe656b69) and cloudflare/cloudflared:2026.5.2 (12ff5c6992a9) require explicit approval and are not disposable by inference.",
+      "buildCacheDecision": "Preserve 307 build-cache records (1 active; 306 reclaimable by Docker accounting only) because no per-record owner/retention proof authorizes builder prune.",
+      "operatorApprovalList": "No deletion list created: no resource met the exact empty/disposable proof; unknown and data-bearing resources remain protected.",
+      "noGeneralPrune": true,
+      "activeDbM19RollbackPreserved": true
+    },
+    "coreComposeRuntime": {
+      "status": "PASS_WITH_SCOPE",
+      "composeFile": "D:/servis-platform/infra/docker-compose.clean-demo.yml",
+      "composeProjectConfigPath": "D:/servis-platform/infra/docker-compose.clean-demo.yml",
+      "network": "seferpakt_clean_demo_net",
+      "services": [
+        { "service": "db", "container": "seferpakt-db-1", "state": "running/healthy", "image": "postgres:16" },
+        { "service": "redis", "container": "seferpakt-redis-1", "state": "running/healthy", "image": "redis:7" },
+        { "service": "api", "container": "seferpakt-api", "state": "running/healthy", "image": "seferpakt-clean-demo-api:cont365-recovery-20261119" },
+        { "service": "frontend", "container": "seferpakt-frontend", "state": "running/healthy", "image": "seferpakt-clean-demo-frontend:cont365-recovery-20261119-r5" },
+        { "service": "osrm", "container": "seferpakt-osrm-1", "state": "running/no-compose-healthcheck", "image": "osrm/osrm-backend:latest" },
+        { "service": "solver", "container": "seferpakt-solver-1", "state": "running/healthy", "image": "seferpakt-clean-demo-solver:local" }
+      ],
+      "routingProfileRequired": true,
+      "normalCoreServiceCount": 6,
+      "exactCurrentWorktreeParity": "NOT_PROVEN",
+      "parityReason": "The live Compose config resolves to D:/servis-platform/infra rather than this final-m18 worktree; older containers also lack a complete lifecycle/owner/scope label set. No restart or recreation was performed.",
+      "protectedGroups": ["active M18 runtime", "M19 proof DB", "declared rollback resources", "verified backup/restore volumes", "historical acceptance evidence"]
+    }
   },
   "finalPackages": {
     "HARNESS_CALIBRATION": { "status": "PASS", "scope": "canonical registry and directly related lifecycle/checker calibration; no product acceptance reopened" },

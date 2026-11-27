@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-27T10:30:50.339Z",
-  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=97e27a4d2ff735507b5aaadb2c56427f83e617b3;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-27T12:06:34.134Z",
+  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=f5639f9c2b30003f7df3d1e67f4c47b9f57ff958;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -727,8 +727,16 @@
       },
       {
         "path": "backend/scripts/database_backup_retention_and_integrity_01_acceptance.mjs",
-        "bytes": 35119,
-        "rawSha256": "AB5954BDBE4E79E100D5C161670F76BEF36B0E592D685B0972A957D3F5F32EA5",
+        "bytes": 35223,
+        "rawSha256": "FA427E052888FDE920F5561DD9D4F52506C0E6565DEFDA9D8316DCF6B298B647",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "backend/scripts/database_backup_retention_and_integrity_01_check.js",
+        "bytes": 9406,
+        "rawSha256": "D3749CBB068970496A87B0B19A88962C89751852C541520897AB4514568044BD",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -775,8 +783,8 @@
       },
       {
         "path": "backend/scripts/docker_lifecycle_producer_contract.test.mjs",
-        "bytes": 20185,
-        "rawSha256": "843957FE79469500F2A982718EEDDBC5768A37EDC9FB704E790FA72F7FCED774",
+        "bytes": 21439,
+        "rawSha256": "5520C2B9D9442BD50C3DAFAAA28627B24411D8100F0633E80F8BFFF4BC12A87F",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -887,8 +895,8 @@
       },
       {
         "path": "backend/scripts/lib/dockerLifecycleContract.mjs",
-        "bytes": 16519,
-        "rawSha256": "BD302976372BB57ECD1FB96A579FF2E0529B1BFF5158CFB831A083459E93B689",
+        "bytes": 22294,
+        "rawSha256": "B296448663431BF0B32397D4E040468B7E1318A60EDE1D8D7EA29BE1138B7984",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5427,8 +5435,8 @@
       },
       {
         "path": "backend/src/ops/databaseBackupService.js",
-        "bytes": 26010,
-        "rawSha256": "A650D773B95D08C017A02F77685AA9532575E8E99FB60D69279EFF8C6C341453",
+        "bytes": 27242,
+        "rawSha256": "18145B65A8EC5BB474D2F531B93378C399DF28491B81DEA3AAF96E79A5B82F11",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6394,6 +6402,14 @@
         "path": "backend/src/ws/socketRelay.test.js",
         "bytes": 710,
         "rawSha256": "A6C804E97B3B10658D4DFD66DB1D6B0C07CCD5A36B402773BD41C08E40700098",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
+        "bytes": 10487,
+        "rawSha256": "6D7289380DB3BFBED658F7CE365BEB1F54B1B5855D52A6E44C69A13101F321CE",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9586,7 +9602,7 @@
   },
   "committedHeadIdentity": {
     "branch": "codex/m18-final-technical-closure-20261127",
-    "head": "97e27a4d2ff735507b5aaadb2c56427f83e617b3",
+    "head": "f5639f9c2b30003f7df3d1e67f4c47b9f57ff958",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
