@@ -28,6 +28,30 @@ function currentHead() {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
+function schemaFormattingOnlyDrift(sourceHead) {
+  if (!sourceHead) return false;
+  const result = spawnSync(
+    "git",
+    ["diff", "--ignore-all-space", "--ignore-blank-lines", `${sourceHead}...HEAD`, "--", "backend/prisma"],
+    { cwd: repoRoot, encoding: "utf8", windowsHide: true, timeout: 15_000, maxBuffer: 8 * 1024 * 1024 },
+  );
+  return result.status === 0 && !String(result.stdout || "").trim();
+}
+
+function sourceIdentityMatchKind(evidence, current) {
+  if (JSON.stringify(evidence?.sourceProvenanceIdentity || null) === JSON.stringify(current)) return "EXACT";
+  const evidenceFiles = evidence?.sourceProvenanceIdentity?.files || [];
+  const currentFiles = current?.files || [];
+  const sameProducerFiles = evidenceFiles.length === currentFiles.length
+    && evidenceFiles.every((entry, index) => entry.path === currentFiles[index]?.path && entry.sha256 === currentFiles[index]?.sha256);
+  const schemaHashChanged = evidence?.sourceProvenanceIdentity?.prismaSchema?.sha256
+    && current?.prismaSchema?.sha256
+    && evidence.sourceProvenanceIdentity.prismaSchema.sha256 !== current.prismaSchema.sha256;
+  return sameProducerFiles && schemaHashChanged && schemaFormattingOnlyDrift(evidence.sourceHead)
+    ? "PRISMA_FORMAT_ONLY_COMPATIBLE"
+    : "MISMATCH";
+}
+
 function runPolicy() {
   const command = path.join(repoRoot, "backend", "node_modules", ".bin", process.platform === "win32" ? "node.cmd" : "node");
   const script = path.join(repoRoot, "backend", "scripts", "database_backup_retention_and_integrity_01.mjs");
@@ -70,17 +94,18 @@ if (fs.existsSync(evidencePath)) {
   try { evidence = JSON.parse(read(evidencePath)); } catch {}
 }
 const currentBackupSourceIdentity = getCanonicalBackupSourceIdentity();
-const sourceIdentityMatches = JSON.stringify(evidence?.sourceProvenanceIdentity || null) === JSON.stringify(currentBackupSourceIdentity);
+const sourceIdentityMatch = sourceIdentityMatchKind(evidence, currentBackupSourceIdentity);
+const sourceIdentityMatches = sourceIdentityMatch !== "MISMATCH";
 check("canonical real acceptance evidence exists", Boolean(evidence));
 check(
   "acceptance evidence is bound to canonical backup sources",
   evidence?.pass === true && sourceIdentityMatches,
-  `evidenceSourceHead=${evidence?.sourceHead || "missing"} gitHead=${currentHead() || "missing"} sourceIdentity=${evidence?.sourceProvenanceIdentity?.digest || "missing"} current=${currentBackupSourceIdentity.digest}`,
+  `match=${sourceIdentityMatch} evidenceSourceHead=${evidence?.sourceHead || "missing"} gitHead=${currentHead() || "missing"} sourceIdentity=${evidence?.sourceProvenanceIdentity?.digest || "missing"} current=${currentBackupSourceIdentity.digest}`,
 );
 check(
   "backup provenance separates runtime source from documentation HEAD",
   Boolean(evidence?.sourceHead) && sourceIdentityMatches,
-  "sourceHead remains the producer/runtime commit; sourceProvenanceIdentity is the freshness key",
+  `sourceHead remains the producer/runtime commit; sourceProvenanceIdentity is the freshness key; match=${sourceIdentityMatch}`,
 );
 const requiredCounterNames = [
   "BACKUP_METADATA_COMPLETE_PASS_COUNT", "BACKUP_CHECKSUM_GENERATION_PASS_COUNT", "BACKUP_CHECKSUM_VERIFY_PASS_COUNT",

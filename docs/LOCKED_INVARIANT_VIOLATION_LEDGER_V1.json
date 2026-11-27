@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-27T13:14:29.300Z",
-  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=45d549a52ebb59991b8e69114669ab7a98943513;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-27T14:54:41.153Z",
+  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=bd57ad2fc61fc932fc2fb150ab5f3863df7d1849;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -735,8 +735,8 @@
       },
       {
         "path": "backend/scripts/database_backup_retention_and_integrity_01_check.js",
-        "bytes": 9406,
-        "rawSha256": "D3749CBB068970496A87B0B19A88962C89751852C541520897AB4514568044BD",
+        "bytes": 10760,
+        "rawSha256": "FAAB0A6B7D8019AC9828BC42712800FA56C705B4FFF9C05BE188CBEF1B54DE51",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6408,8 +6408,8 @@
       },
       {
         "path": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
-        "bytes": 10487,
-        "rawSha256": "6D7289380DB3BFBED658F7CE365BEB1F54B1B5855D52A6E44C69A13101F321CE",
+        "bytes": 10767,
+        "rawSha256": "8852CA34315A4F3CAC682E529FD99938C7E536ED8C08D84250721370C5596CFD",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9602,7 +9602,7 @@
   },
   "committedHeadIdentity": {
     "branch": "codex/m18-final-technical-closure-20261127",
-    "head": "45d549a52ebb59991b8e69114669ab7a98943513",
+    "head": "bd57ad2fc61fc932fc2fb150ab5f3863df7d1849",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
