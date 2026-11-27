@@ -1,11 +1,12 @@
 {
   "schema": "M18_SECURITY_SEFERABI_OWNERSHIP_RECONCILIATION_V1",
   "recordedOn": "2026-11-27",
-  "scope": "Fail-closed production step-up guard and role-bound Sefer Abi trusted-device guidance; no database write, migration, seed, TOTP removal, physical-device action or public cutover.",
+  "scope": "Fail-closed production step-up guard, role-bound Sefer Abi trusted-device guidance and active-versus-stopped rollback port ownership; no database write, migration, seed, TOTP removal, physical-device action or public cutover.",
   "source": {
     "branch": "m18-totp-removal-passkey-corrective-20261122",
     "preCommitHead": "df55daf45c601404fb3fab006a767f237b3dbbad",
-    "commit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
+    "commit": "29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+    "sourceCodeCommit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
     "ownershipAuthority": "backend/scripts/lib/m18CopilotUiElementAnchorOwnershipManifest.json",
     "identityMethod": "RAW_SHA256_PER_FILE",
     "changedPaths": [
@@ -18,7 +19,8 @@
       "docs/CHECKLIST_SSOT.md",
       "docs/NEXT_BACKLOG_V1.md",
       "docs/PRIMER_SSOT.md",
-      "docs/domains/CAPABILITY_OWNERSHIP_MAP.md"
+      "docs/domains/CAPABILITY_OWNERSHIP_MAP.md",
+      "backend/scripts/canonical_docker_lifecycle.continuation234.test.js"
     ]
   },
   "behaviorEvidence": {
@@ -26,7 +28,7 @@
     "roleSecurityGuidance": "PASS 11/11 targeted tests; DRIVER device/PIN and PERSONEL/PARENT low-friction boundaries preserved.",
     "passkeyRegression": "PASS 28/28 focused tests; CONT31 PASS, CONT32 PASS, CONT76 PASS.",
     "globalInvariantSuite": "PASS",
-    "runtimeAcceptance": "NOT_PROVEN: canonical operator preflight reached backup PASS but stopped c7 frontend retains the 53221 host binding; active df55 runtime remains healthy and unchanged.",
+    "runtimeAcceptance": "NOT_PROVEN: current-head preflight PASS was recorded without container switch, but active 53221 runtime later reports dbOk=false because the expected cont75 DB container is absent; no deployment or Chromium claim was made.",
     "backup": {
       "backupId": "bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652",
       "manifest": "artifacts/backups/seferpakt-db_20261127052600_bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652.dump.manifest.json",
@@ -36,14 +38,29 @@
       "sha256": "d4e3068df768e5a965f0c597d71536cf2598b59bb0252fedc8fda1c2961728bc",
       "sourceDatabase": "seferpakt_cont67_demo/public",
       "sourceGitHead": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
-      "restoreTarget": "temporary volumes-free PostgreSQL m18_backup_restore; 68 public tables and _prisma_migrations present"
+      "restoreTarget": "temporary volumes-free PostgreSQL m18_backup_restore; 68 public tables and _prisma_migrations present",
+      "currentHeadBackup": {
+        "backupId": "bkp_53e3526b-2ea0-4a5d-b5a1-7835ddb31bb1",
+        "manifest": "artifacts/backups/seferpakt-db_20261127054656_bkp_53e3526b-2ea0-4a5d-b5a1-7835ddb31bb1.dump.manifest.json",
+        "archive": "artifacts/backups/seferpakt-db_20261127054656_bkp_53e3526b-2ea0-4a5d-b5a1-7835ddb31bb1.dump",
+        "status": "VERIFIED",
+        "restoreState": "RESTORE_TESTED",
+        "sha256": "86aa35aa9d83d31394ab43eb40db7e0a5fb0ad65176096cb5a5295ed092533f2",
+        "sourceDatabase": "seferpakt_cont67_demo/public",
+        "sourceGitHead": "29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+        "restoreTarget": "temporary volumes-free PostgreSQL m18_backup_restore; 68 public tables and 76 _prisma_migrations rows present"
+      }
     },
     "preflight": {
       "script": "C:/Users/halil/SeferPaktOwnerPublic/Deploy-SeferPaktM18OwnerBootstrap.ps1",
-      "scriptSha256": "74BA36A0EB9E99A073409DA0CDE928782C20E039AB8A83F70C152BAD87B805A5",
+      "scriptSha256": "61D9A5BFE05EB88CB233C1266424B0593852C6E9721EDCCD1E3AFE730665E46A",
       "backupPrecondition": "PASS",
-      "result": "BLOCKED",
-      "reason": "stopped disposable c7 frontend retains host port 53221; lifecycle record says failed, cleanupApproved=false, retention/rollback until 2026-11-28 and replacement df55 is healthy"
+      "result": "PASS",
+      "targetCommit": "29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+      "currentRuntimeHealthAtPreflight": "PASS",
+      "mutation": "NONE",
+      "execute": "NOT_RUN",
+      "reason": "port ownership now enumerates running containers only; stopped c7 rollback resource remains retained and no longer blocks preflight"
     },
     "images": {
       "sourceTree": "8825cdc24c1354840acaa50aac6330cd0c9a37de",
@@ -57,19 +74,29 @@
         "digest": "sha256:ba26a966288fa432c51c3cac97e36f06cb3c216587b14eb68aa6ae254e11c85f",
         "sourceCommit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86"
       },
-      "deployment": "NOT_RUN: canonical operator preflight is blocked before container switch"
+      "currentHead": {
+        "sourceCommit": "29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+        "sourceTree": "9895f11e8ef782db42f12b4744d546b333c79e6c",
+        "apiTag": "seferpakt-cont75-api:29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+        "apiDigest": "sha256:1b4eb9106c5082d725a68dd9e111503177281db0bb660e18ecb444cf0a876a79",
+        "frontendTag": "seferpakt-cont75-frontend:29e1ec6f1f61161c7f5cdfc1b36dc0b53e59af53",
+        "frontendDigest": "sha256:b92d6da0087d0f79e1e6fcbfe8f47d1c5bae53e46d015888df015ea43dcd63c3"
+      },
+      "deployment": "NOT_RUN: user scope forbids cutover and active DB health is currently not proven"
     },
     "cleanup": {
       "dockerSnapshot": {
-        "totalContainers": 56,
-        "runningContainers": 30,
-        "disposableInventory": 49,
-        "stoppedDisposable": 14,
+        "totalContainers": 48,
+        "runningContainers": 24,
+        "disposableInventory": 29,
+        "stoppedDisposable": 13,
         "removedContainers": [],
         "reason": "all stopped disposable candidates retain cleanup-approved=false and/or lifecycle retention/rollback protection; active #18 and isolated #19 resources preserved"
       },
       "blockedPortOwner": "seferpakt-cont75-owner-c7aba4ef-20261126202319-frontend",
-      "blockedPortOwnerEvidence": "stopped, exit=137, mounts=0, port=53221, lifecycle state=failed, cleanupApproved=false, retention/rollback until 2026-11-28; replacement df55 runtime healthy",
+      "blockedPortOwnerEvidence": "historical: stopped, exit=137, mounts=0, port=53221, lifecycle state=failed, cleanupApproved=false, retention/rollback until 2026-11-28; preserved",
+      "portOwnerRegression": "PASS: canonical_docker_lifecycle.continuation234.test.js 6/6; owner bootstrap Get-HostPortOwners uses docker ps -q",
+      "activeRuntimeDbIncident": "NOT_PROVEN_CAUSE: seferpakt-cont75-db-2026112505 was absent from Docker inventory after lifecycle checks; 53221 /health returned HTTP 200, ok=true, dbOk=false; no restart, restore or deletion was performed",
       "temporaryBackupHelpers": "removed after canonical backup verify/restore proof",
       "repositoryCleanup": "17 prunable worktree metadata records pointing to nonexistent paths removed; active and dirty worktrees preserved"
     }

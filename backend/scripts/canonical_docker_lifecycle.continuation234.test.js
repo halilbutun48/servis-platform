@@ -80,6 +80,21 @@ test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {
   assert.doesNotMatch(cleanup, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans|docker\s+rm\s+-f|docker\s+stop|docker\s+volume\s+rm|docker\s+network\s+rm/i);
 });
 
+test("owner bootstrap counts only running containers as active port owners", (t) => {
+  const operatorPath = process.env.M18_OPERATOR_SCRIPT_PATH || "C:\\Users\\halil\\SeferPaktOwnerPublic\\Deploy-SeferPaktM18OwnerBootstrap.ps1";
+  if (!fs.existsSync(operatorPath)) {
+    console.log("OWNER_BOOTSTRAP_PORT_OWNER_REGRESSION=NOT_PROVEN");
+    t.skip("owner bootstrap script is not present on this host");
+    return;
+  }
+  const operatorSource = fs.readFileSync(operatorPath, "utf8");
+  const portOwnerBlock = operatorSource.match(/function Get-HostPortOwners[\s\S]*?\r?\n\}\r?\n/iu)?.[0];
+  assert.ok(portOwnerBlock, "owner bootstrap port-owner function must be present");
+  assert.match(portOwnerBlock, /docker\s+ps\s+-q(?![a-z])/iu);
+  assert.doesNotMatch(portOwnerBlock, /docker\s+ps\s+-aq/iu);
+  assert.match(portOwnerBlock, /stopped rollback containers remain|Only running containers own host ports/iu);
+});
+
 test("live disposable inventory keeps unregistered legacy resources fail-closed and rejects incomplete registered contract labels", (t) => {
   let raw;
   try {
