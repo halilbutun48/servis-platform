@@ -50,6 +50,7 @@
       "evidence": {
         "lifecycleInventory": "68 physical containers (32 running, 36 non-running) after two exact old DEMO/test container retirements; task baseline was 70/32/38; lifecycle registry 26 records retained",
         "safeContainerRemovalCandidates": 2,
+        "postCleanupSafeContainerRemovalCandidates": 0,
         "danglingImages": 0,
         "images": "192 total / 47 active; exact old cont34 images retired; Docker system df category delta 28.34GB -> 28.27GB",
         "namedVolumes": "1205 total / 11 active; 1194 dangling names preserved pending identity proof",
@@ -305,6 +306,7 @@
       "reason": "Active M18/M19 and protected rollback/backup runtimes remain online; logical cleanup did not return space from the non-sparse VHDX."
     },
     "safeRemovalCandidates": 2,
+    "postCleanupSafeRemovalCandidates": 0,
     "schedulerFixture": {
       "producerRegression": "10/10 PASS",
       "applyCommand": "npm run audit:docker-lifecycle-periodic -- --apply",
@@ -357,6 +359,7 @@
     "residualCleanup": {
       "status": "PASS_WITH_SCOPE",
       "safeRemovalCandidates": 2,
+      "postCleanupSafeRemovalCandidates": 0,
       "inventoryBasis": "Existing read-only Docker inventory plus direct pre-removal inspect; no probe resources were created",
       "volumeDecision": "Preserve all 1194 dangling volumes: 1176 anonymous/unlabelled and 2 named PostgreSQL-like volumes have no canonical disposable proof; labelled retained volumes carry backup, recovery, isolated-proof or canonical-demo roles.",
       "containerDecision": "Retired exactly two old cont34 API/frontend containers; preserve 36 remaining non-running containers because retention, rollback, historical evidence or incomplete lifecycle identity prevents exact safe removal.",
