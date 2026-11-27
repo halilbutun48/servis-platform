@@ -1,6 +1,46 @@
 # NEXT BACKLOG V1
 
-## Latest canonical handoff checkpoint (2026-11-27 — M18 security scope reconciliation)
+## Latest canonical handoff checkpoint (2026-11-27 — M18 technical closure follow-up)
+
+This additive checkpoint applies the approved scope reconciliation without
+creating a milestone or reopening accepted work. The bounded M18 technical
+closure is `PASS_WITH_SCOPE`; `M18_FULL_D_LEVEL_CLOSED=false` and
+`SAFE_TO_PROMOTE=false` remain unchanged because the #35/#36/#38 production
+security gates are still `BLOCKING_NOT_PROVEN`.
+
+- Final source HEAD: `545d8508a5ae579cd4f3128e264c4348fecf9b78`; source tree:
+  `004f158012cbafb9a1d11780d7d3c4b59ed22b07`. Healthcheck, isolated-demo
+  runtime recognition and role-bound Sefer Abi screen-catalog corrections are
+  in the same committed source line.
+- Test-only 53221 now serves API/frontend images from that HEAD. Both Docker
+  services are `healthy`; `/health` through the test HTTPS forwarding headers
+  is HTTP 200 with `ok=true` and `dbOk=true`. The restored DB remains
+  `seferpakt_cont67_demo/public`, migration state `75 finished / 0 pending`,
+  and no migration, seed or cutover was run.
+- Sefer Abi's authorized ROOM positive path was proven in real Chromium on
+  the final same-build isolated runtime at 1440/1024/390/320: the
+  `/shared/security-devices` context returned role-bound trusted-device
+  guidance, with no business-write action. Evidence screenshots are under
+  `output/playwright/`; the 53221 frontend serves the same image digest and
+  `index-BqxAqw6V.js` bundle.
+- Targeted verification: backend/security/catalog/HTTPS/isolated-runtime
+  tests `26/26 PASS`; Docker lifecycle contract `7/7 PASS`; global locked
+  invariant suite `PASS` with due-now fail/unproven/coverage-gap `0`. The
+  lifecycle inventory found no exact safe deletion candidate; protected
+  active, rollback, DB, volume and M19 proof resources remain retained.
+- The #19 merge remains preparation-only: no merge, push, migration approval,
+  seed or production/public cutover was performed. The current #19 acceptance
+  prerequisites remain separately tracked and are not silently promoted by
+  this M18 technical checkpoint.
+- Acceptance-ledger interpretation is explicit: technical M18 closure is
+  `PASS_WITH_SCOPE`; production security closure is
+  `BLOCKING_NOT_PROVEN`. Historical CLOSED function/route rows stay intact and
+  are not regenerated or reopened. The canonical ledger reference remains
+  `docs/evidence/m18-dlevel-acceptance-ledger-v1.json`.
+
+Evidence: `docs/evidence/m18-final-technical-closure-20261127.json`.
+
+## Prior handoff checkpoint (2026-11-27 — M18 security scope reconciliation; superseded by the follow-up above)
 
 This additive checkpoint stays inside the existing M18 closure and is not a
 new milestone. SUPER_ADMIN offline recovery, separate physical owner-device

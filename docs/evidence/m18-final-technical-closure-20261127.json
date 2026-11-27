@@ -1,0 +1,106 @@
+{
+  "schema": "M18_FINAL_TECHNICAL_CLOSURE_V1",
+  "recordedOn": "2026-11-27",
+  "scope": "Healthcheck, isolated-demo runtime identity, role-bound Sefer Abi guidance, lifecycle/harness closure and test-only 53221 publication; no production cutover, migration, seed, TOTP removal or physical operator action.",
+  "source": {
+    "branch": "codex/m18-final-technical-closure-20261127",
+    "head": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
+    "sourceTree": "004f158012cbafb9a1d11780d7d3c4b59ed22b07",
+    "commits": [
+      "a4cad9b8",
+      "7756401fb0eb09a2f4d489aea410b284b9c0da6d",
+      "abc2502e67e86ab34c10eee637da271c68bf833a",
+      "545d8508a5ae579cd4f3128e264c4348fecf9b78"
+    ]
+  },
+  "runtime": {
+    "scope": "test-only",
+    "api": {
+      "container": "seferpakt-cont75-owner-aec8bc74-20261127-api",
+      "image": "seferpakt-cont75-api:545d8508a5ae579cd4f3128e264c4348fecf9b78",
+      "digest": "sha256:9f801e6350ada644899d60791f1c532ac0ffc25cf43f3cf276238ccb7396c9a6",
+      "dockerHealth": "healthy"
+    },
+    "frontend": {
+      "container": "seferpakt-cont75-owner-aec8bc74-20261127-frontend",
+      "image": "seferpakt-cont75-frontend:545d8508a5ae579cd4f3128e264c4348fecf9b78",
+      "digest": "sha256:24ea2ef630301e40f8e16f2329ea13008cf2f8bd0dec730c9cda768085f2f80e",
+      "dockerHealth": "healthy",
+      "bundle": "/assets/index-BqxAqw6V.js",
+      "bundleContains": "TrustedDevicesPanel"
+    },
+    "port": 53221,
+    "health": {
+      "httpStatus": 200,
+      "ok": true,
+      "dbOk": true
+    }
+  },
+  "database": {
+    "target": "seferpakt_cont67_demo/public",
+    "container": "seferpakt-m18-backup-53e3526b-20261127",
+    "backupId": "bkp_53e3526b-2ea0-4a5d-b5a1-7835ddb31bb1",
+    "migrationFinished": 75,
+    "migrationPending": 0,
+    "historicalRolledBack": 1,
+    "auditHighWaterMark": 408,
+    "credentials": {
+      "credential4": "revoked",
+      "credential5": "active",
+      "credential6": "active",
+      "superAdminCredential": "active"
+    },
+    "runtimeWrite": "not used"
+  },
+  "chromium": {
+    "runtime": "seferpakt-m18-security-acceptance-20261127",
+    "port": 53222,
+    "route": "/shared/security-devices",
+    "role": "ROOM",
+    "result": "PASS_BOUNDED",
+    "viewports": ["1440x900", "1024x900", "390x844", "320x844"],
+    "semanticResult": "Sefer Abi returned authorized role-bound trusted-device guidance",
+    "businessWrite": "none",
+    "screenshots": "output/playwright/m18-technical-closure-545d8508-*.png"
+  },
+  "verification": {
+    "backendSecurityCatalogHttpsTests": "26/26 PASS",
+    "dockerLifecycleContract": "7/7 PASS",
+    "globalLockedInvariantSuite": "PASS; due-now fail=0, unproven=0, coverage-gap=0",
+    "lifecycleInventory": "43 disposable containers; 0 exact safe deletion candidates; protected resources retained"
+  },
+  "acceptanceLedger": {
+    "canonicalSource": "docs/evidence/m18-dlevel-acceptance-ledger-v1.json",
+    "technicalMilestoneClosure": "PASS_WITH_SCOPE",
+    "productionSecurityClosure": "BLOCKING_NOT_PROVEN",
+    "safeToPromote": false,
+    "closedFunctionRows": "PRESERVED_NOT_REOPENED",
+    "scopeNote": "This checkpoint adds the technical-versus-production status split; it does not rewrite historical CLOSED rows or convert deferred security gates to PASS."
+  },
+  "m19MergePreparation": {
+    "branch": "m19-copilot-natural-language-form-prep-01",
+    "head": "b4043a22ff7bbdbe173035d475ef1ea7da9f53ca",
+    "wip": "PRESERVED",
+    "merge": "NOT_PERFORMED",
+    "baseDependency": "Review against the M18 technical source line 545d8508a5ae579cd4f3128e264c4348fecf9b78 before merge; do not merge dirty WIP automatically.",
+    "migrationAcceptancePrerequisites": [
+      "MIGRATION_BACKUP_ID for the isolated M19 target with VERIFIED and RESTORE_TESTED manifest evidence",
+      "MIGRATION_CHANGE_CONTROL_ID from the real M19 task/evidence record",
+      "MIGRATION_APPROVAL=APPROVED scoped to the exact M19 HEAD and 127.0.0.1:55463 target",
+      "Only after those records are current: canonical migration and API/Chromium acceptance on M19 target"
+    ],
+    "operatorAction": "NONE_REQUESTED_IN_THIS_CHECKPOINT"
+  },
+  "productionGates": {
+    "#35": "BLOCKING_NOT_PROVEN",
+    "#36": "BLOCKING_NOT_PROVEN",
+    "#38": "BLOCKING_NOT_PROVEN"
+  },
+  "closure": {
+    "m18TechnicalClosure": "PASS_WITH_SCOPE",
+    "m18FullDLevelClosed": false,
+    "safeToPromote": false,
+    "m19Merge": "PREPARATION_ONLY",
+    "previousPassEvidence": "PRESERVED_NOT_REOPENED"
+  }
+}

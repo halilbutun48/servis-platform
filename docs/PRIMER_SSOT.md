@@ -6,7 +6,7 @@ Bu primer yaşayan hattın resmi özetidir.
 
 The Project Execution Operating System is adopted through the existing owners only. `docs/NEXT_BACKLOG_V1.md` is the sole `EXECUTING_ACTIVE_FRONTIER` owner; `docs/MILESTONE_REGISTRY_V1.md` owns Milestone Contract and Freeze provenance; `docs/LOCKED_INVARIANT_REGISTRY_V1.json` and its violation ledger own locked-invariant status; and the existing 40-step closure chain remains authoritative. Resume order is: latest concrete result → active frontier → blocker → next-if-green → smallest next action. Product state, evidence/harness state, and repository-closure state remain separate. M18 remains ACTIVE until its governed lifecycle changes.
 
-The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-10-14). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
+The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-11-27). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
 
 ### M18 security scope reconciliation (2026-11-27)
 
@@ -19,11 +19,14 @@ enabled and no USB or physical-device action is requested here.
 M18's bounded technical work is the fail-closed production step-up startup and
 owner-preflight guard plus read-only role-aware Sefer Abi guidance. Passkey
 remains scoped to SUPER_ADMIN/ROOM/COMPANY contexts; DRIVER's device-binding/PIN
-and PERSONEL/PARENT low-friction paths remain unchanged. Public HTTPS and
-same-build runtime provenance remain open because the retained stopped c7
-frontend still owns the 53221 binding; #35/#36/#38 acceptance also remains
-open. The active source ownership manifest now matches real file hashes and the
-security checker is 261/261; prior PASS evidence is not reopened.
+and PERSONEL/PARENT low-friction paths remain unchanged. The final technical
+source line `545d8508a5ae579cd4f3128e264c4348fecf9b78` is deployed only to the
+53221 test binding and its API/frontend health and restored isolated DB
+identity are proven; this does not close public/production acceptance.
+The #35/#36/#38 gates remain open and blocking. The active source ownership
+manifest matches real file hashes, the security checker is 261/261, and the
+new role-bound Sefer Abi positive path is proven without reopening prior PASS
+evidence.
 
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
