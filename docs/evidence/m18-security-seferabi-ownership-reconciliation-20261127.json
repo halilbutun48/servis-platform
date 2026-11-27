@@ -58,6 +58,20 @@
         "sourceCommit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86"
       },
       "deployment": "NOT_RUN: canonical operator preflight is blocked before container switch"
+    },
+    "cleanup": {
+      "dockerSnapshot": {
+        "totalContainers": 56,
+        "runningContainers": 30,
+        "disposableInventory": 49,
+        "stoppedDisposable": 14,
+        "removedContainers": [],
+        "reason": "all stopped disposable candidates retain cleanup-approved=false and/or lifecycle retention/rollback protection; active #18 and isolated #19 resources preserved"
+      },
+      "blockedPortOwner": "seferpakt-cont75-owner-c7aba4ef-20261126202319-frontend",
+      "blockedPortOwnerEvidence": "stopped, exit=137, mounts=0, port=53221, lifecycle state=failed, cleanupApproved=false, retention/rollback until 2026-11-28; replacement df55 runtime healthy",
+      "temporaryBackupHelpers": "removed after canonical backup verify/restore proof",
+      "repositoryCleanup": "17 prunable worktree metadata records pointing to nonexistent paths removed; active and dirty worktrees preserved"
     }
   },
   "ownershipDecision": {
