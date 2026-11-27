@@ -33,10 +33,10 @@ const CANONICAL_MIGRATIONS_DIR = path.join(BACKEND_ROOT, "prisma", "migrations")
 const OWNER_SCRIPT = path.join(BACKEND_ROOT, "scripts", "database_migration_baseline_and_live_adoption_01_owner.mjs");
 const EVIDENCE_DIR = path.join(BACKEND_ROOT, "artifacts", "data-integrity", "DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01");
 const EVIDENCE_PATH = path.join(EVIDENCE_DIR, "acceptance.json");
-// The canonical DEMO chain includes the twelve additive migrations that were
-// applied after the original 56-entry baseline.  Keep this explicit so a
+// The #13 historical baseline had 68 entries.  This HEAD adds six ordered
+// M18 Passkey migrations; keep the current source-chain count explicit so a
 // missing or unexpected migration still fails closed.
-const EXPECTED_MIGRATION_COUNT = 68;
+const EXPECTED_MIGRATION_COUNT = 74;
 const TEMP_DIRS = new Set();
 let lifecycleJob = null;
 let lifecycleRecordRoot = null;
@@ -591,9 +591,9 @@ async function futureMigrationContinuation(databaseUrl, shadowDatabaseUrl) {
   if (!/CREATE TABLE/i.test(generatedSql) || !/MigrationContinuationProbe/i.test(generatedSql)) throw new Error("isolated future migration SQL was not reviewed as the expected table change");
   runCliOrThrow(["migrate", "deploy", "--schema", schemaPath], databaseUrl, { timeout: 600_000 });
   const status = runCli(["migrate", "status", "--schema", schemaPath], databaseUrl);
-  // The isolated probe starts from the canonical 68-migration chain and adds
+  // The isolated probe starts from the current 74-migration chain and adds
   // exactly one disposable migration.
-  if (status.status !== 0 || !/69\s+migrations found/i.test(status.output) || !/up to date/i.test(status.output)) throw new Error(`isolated future migration status was not healthy: ${safeOutput(status.output)}`);
+  if (status.status !== 0 || !/75\s+migrations found/i.test(status.output) || !/up to date/i.test(status.output)) throw new Error(`isolated future migration status was not healthy: ${safeOutput(status.output)}`);
   return { createdMigration: created[0], sqlReviewed: true, statusHealthy: true };
 }
 
@@ -746,7 +746,7 @@ async function main() {
     const schemaRegression = proveSchemaRegressionAgainstPre13();
     if (!schemaRegression.pass) throw new Error(`#11 schema regression contains an unapproved change: ${JSON.stringify(schemaRegression)}`);
     report.regressions = {
-      "#7": { status: "PENDING", proof: "fresh 68-migration replay below" },
+      "#7": { status: "PENDING", proof: "fresh 74-migration replay below" },
       "#10": { status: "PASS", proof: "canonical generate and current generated-client integrity" },
       "#11": schemaRegression,
       "#12": { status: "PENDING", proof: "verified backup and isolated rollback below" },
@@ -823,7 +823,7 @@ async function main() {
     report.counters.FRESH_REPLAY_FAILED_MIGRATION_COUNT = 0;
     report.counters.PRISMA_FRESH_REPLAY_SEMANTIC_PARITY_PASS_COUNT = 1;
     report.counters.PRISMA_7_REGRESSION_PASS_COUNT = 1;
-    report.regressions["#7"] = { status: "PASS", proof: "68/68 migration replay, pending=0, failed=0, physical schema parity" };
+    report.regressions["#7"] = { status: "PASS", proof: "74/74 migration replay, pending=0, failed=0, physical schema parity" };
     report.counters.UNEXPLAINED_LIVE_SCHEMA_DRIFT_COUNT = 0;
     report.counters.POST_LIVE_SCHEMA_PARITY_PASS_COUNT = 1;
 
@@ -890,7 +890,7 @@ async function main() {
       freshReplaySchemaId: report.replay.schemaId,
       migrationHistoryIdentity: sha256(JSON.stringify(liveRows.map((row) => ({ name: row.migration_name, checksum: row.checksum, finished: row.finished_at, rolledBack: row.rolled_back_at })))),
       strategy: "NO_OP_ALREADY_CANONICAL",
-      reason: "68/68 immutable migration metadata rows are finished, checksums match, and DB/Prisma/fresh replay have exact semantic parity",
+      reason: "74/74 immutable migration metadata rows are finished, checksums match, and DB/Prisma/fresh replay have exact semantic parity",
       postValidation: "PASS",
     };
     fs.mkdirSync(EVIDENCE_DIR, { recursive: true });

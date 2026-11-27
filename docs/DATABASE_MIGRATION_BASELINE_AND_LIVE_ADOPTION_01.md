@@ -2,13 +2,17 @@
 
 ## Canonical decision
 
-The current canonical database already contains the complete migration history:
-68 local migration directories correspond to 68 successful distinct migration
-names in `_prisma_migrations`, with matching checksums and no failed or
-unfinished migration. The table retains one rolled-back history row for
-`20261115110000_guided_batch_idempotency_v1`; it is historical metadata, not a
-second source migration. The terminal migration is the current
-`20261115110000_guided_batch_idempotency_v1` entry.
+The original #13 baseline (source recovery HEAD `6aa15114`) contained 68 local
+migration directories and 68 successful distinct migration names in
+`_prisma_migrations`, with matching checksums. That historical baseline is
+preserved and is not silently rewritten.
+
+At the current M19 source HEAD `b4043a22ff7bbdbe173035d475ef1ea7da9f53ca`,
+the verified source chain contains 74 directories. Six ordered M18 Passkey
+migrations were added after the 68-entry baseline: foundation, secure
+enrollment, step-up P3A, recovery state, initial enrollment request and owner
+bootstrap. Current-head isolated acceptance therefore expects 74; the older
+68 expectation remains historical #13 evidence only.
 
 Therefore the #13 live-adoption action is:
 
@@ -53,9 +57,11 @@ The application does not silently establish a baseline at startup.
 6. Run canonical status, schema parity, runtime health, and representative read
    queries.
 
-For #13’s current state, step 5 is intentionally not executed because the
-metadata is already complete and the DB, corrected Prisma schema, and isolated
-68-migration replay are semantically identical.
+For the historical #13 state, step 5 was intentionally not executed because
+the metadata was already complete and the DB, corrected Prisma schema, and
+isolated 68-migration replay were semantically identical. A current-head
+isolated replay must use the 74-entry source chain and must not be written back
+as evidence for the historical 68-entry DB.
 
 ## Allowed and forbidden command boundaries
 

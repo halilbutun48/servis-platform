@@ -110,14 +110,14 @@ async function main() {
   const currentCommercialDefaults = (commercial.match(/updatedAt\s+DateTime\s+@default\(now\(\)\)\s+@updatedAt/g) || []).length;
   check("pre-#13 authorized defaults remain represented and current commercial defaults are complete", pre13AuthorizedDefaults && currentCommercialDefaults === 3,
     `pre13=${pre13AuthorizedDefaults} currentCommercialDefaults=${currentCommercialDefaults}`);
-  check("current migration chain has 68 SQL directories", migrations.length === 68, `found=${migrations.length}`);
+  check("current migration chain has 74 SQL directories", migrations.length === 74, `found=${migrations.length}`);
   check("no migration path is dirty", !status.some((line) => /backend\/prisma\/migrations\//.test(line)));
   check("protected runtime data is not staged", !status.some((line) => line[0] !== " " && line[0] !== "?" && protectedRuntimePaths.has(line.slice(3).trim())));
   check("acceptance is behavioral and uses isolated PostgreSQL", acceptance.includes('"migrate", "deploy"') && /startPostgres/.test(acceptance) && /physicalSchemaSnapshot/.test(acceptance));
   check("CI owner validates current migration history", /prisma:migration:ci/.test(workflow) || ci.includes("CI_MIGRATION_BASELINE_VALIDATION_PASS_COUNT"));
   check("current-head evidence is present", Boolean(evidence), `head=${evidence?.sourceHead || "missing"}`);
   check("current-head evidence is fresh", evidence?.sourceHead === head && evidence?.pass === true, `evidence=${evidence?.sourceHead || "missing"} head=${head}`);
-  check("corrected migration status sees all 68", statusResult.status === 0 && /68\s+migrations found/i.test(statusResult.output) && /up to date/i.test(statusResult.output));
+  check("corrected migration status sees all 74", statusResult.status === 0 && /74\s+migrations found/i.test(statusResult.output) && /up to date/i.test(statusResult.output));
 
   const requiredCounters = evidence?.mode === "CI_REAL"
     ? ["CI_MIGRATION_BASELINE_VALIDATION_PASS_COUNT", "CI_PRISMA_GENERATE_PASS_COUNT", "CI_GENERATED_CLIENT_INTEGRITY_PASS_COUNT"]

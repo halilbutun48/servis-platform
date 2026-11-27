@@ -18,9 +18,10 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), "../..");
 const PRISMA_CLI = path.join(BACKEND_ROOT, "node_modules", "prisma", "build", "index.js");
 const EVIDENCE_DIR = path.join(BACKEND_ROOT, "artifacts", "data-integrity", "DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01");
 const EVIDENCE_PATH = path.join(EVIDENCE_DIR, "ci.json");
-// Keep CI aligned with the canonical 68-entry migration chain.  The count is
-// deliberately explicit so missing or unexpected migrations fail closed.
-const EXPECTED_MIGRATION_COUNT = 68;
+// Keep CI aligned with the current 74-entry source migration chain.  The
+// historical #13 baseline was 68; the count stays explicit so missing or
+// unexpected migrations fail closed.
+const EXPECTED_MIGRATION_COUNT = 74;
 const DEFAULT_DATABASE_URL = "postgresql://prisma_ci:prisma_ci@127.0.0.1:5432/prisma_ci?schema=public";
 
 function safeUrl(value) {
@@ -81,8 +82,15 @@ async function main() {
     const status = runCli(["migrate", "status", "--schema", "prisma/schema.prisma"], databaseUrl);
     if (status.status !== 0 || !new RegExp(`${EXPECTED_MIGRATION_COUNT}\\s+migrations found`, "i").test(status.output) || !/up to date/i.test(status.output)) throw new Error(`CI migration status did not prove ${EXPECTED_MIGRATION_COUNT}/up-to-date: ${safeOutput(status.output)}`);
     const rows = await migrationRows(databaseUrl);
-    const failed = rows.filter((row) => row.finished_at == null || row.rolled_back_at != null);
-    if (rows.length !== EXPECTED_MIGRATION_COUNT || failed.length !== 0) throw new Error(`CI migration metadata is not ${EXPECTED_MIGRATION_COUNT}/0 failed: rows=${rows.length} failed=${failed.length}`);
+    const latestByName = new Map();
+    for (const row of rows) {
+      const previous = latestByName.get(row.migration_name);
+      if (!previous || new Date(row.started_at || 0).getTime() >= new Date(previous.started_at || 0).getTime()) latestByName.set(row.migration_name, row);
+    }
+    const activeRows = [...latestByName.values()].filter((row) => row.finished_at != null && row.rolled_back_at == null);
+    const failed = [...latestByName.values()].filter((row) => row.finished_at == null && row.rolled_back_at == null);
+    const rolledBackHistoryCount = rows.filter((row) => row.rolled_back_at != null).length;
+    if (activeRows.length !== EXPECTED_MIGRATION_COUNT || failed.length !== 0) throw new Error(`CI migration metadata is not ${EXPECTED_MIGRATION_COUNT}/0 failed: active=${activeRows.length} raw=${rows.length} failed=${failed.length} rolledBackHistory=${rolledBackHistoryCount}`);
     const diff = runCli(["migrate", "diff", "--from-url", databaseUrl, "--to-schema-datamodel", "prisma", "--script"], databaseUrl);
     if (diff.status !== 0 || !/empty migration/i.test(diff.output)) throw new Error(`CI DB/schema parity is not empty: ${safeOutput(diff.output)}`);
     const identity = await collectPrismaIdentity();
@@ -94,7 +102,9 @@ async function main() {
       clientApiId: identity.clientApiIdentity,
       prismaVersion: identity.prismaVersion.clientVersion,
     };
-    report.migrationRows = rows.length;
+    report.migrationRows = activeRows.length;
+    report.rawMigrationMetadataRows = rows.length;
+    report.rolledBackHistoryRows = rolledBackHistoryCount;
     report.failedMigrationRows = failed.length;
     report.status = "UP_TO_DATE";
     report.dbSchemaParity = "EXACT_SEMANTIC_PARITY";

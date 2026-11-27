@@ -84,6 +84,16 @@ export const CURRENT_HEAD_APPROVED_PRISMA_WORKTREE_ENTRIES = Object.freeze([
   { path: "backend/prisma/seed.js", sha256: "1C914232F65E1133FDDE0D4A180ABD9E240668AD4C3072BF438B1F5F4D81CDF7", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
 ]);
 
+// These exact M18 source identities are retained as immutable history so M19
+// can supersede the migration-chain governance without rewriting the accepted
+// M18 files or treating a new 74-entry source chain as the old 68-entry proof.
+const CURRENT_HEAD_RETAINED_M18_MIGRATION_GOVERNANCE_IDENTITIES = Object.freeze([
+  { path: "backend/scripts/database_migration_baseline_and_live_adoption_01_check.js", sha256: "37A33AB3DC21F52ECF98FCA4C1F22C195210A41C6ADBD5651C9BC696F9D64EEB", owner: "M18_CANONICAL_SOURCE_RECOVERY_SOURCE_CLOSURE_01" },
+  { path: "backend/scripts/database_migration_baseline_and_live_adoption_01_ci.mjs", sha256: "EC8A061E67A3DDA15BCEA80CDC192E6B82F75C6A4AB01FFBA4CA544E9D0D78BE", owner: "M18_CANONICAL_SOURCE_RECOVERY_SOURCE_CLOSURE_01" },
+  { path: "backend/scripts/database_migration_baseline_and_live_adoption_01.mjs", sha256: "CFCE68CC0B5787CC3EECF74D15504303117E38697CB96C1B205CC16ECA6B139A", owner: "M18_CANONICAL_SOURCE_RECOVERY_SOURCE_CLOSURE_01" },
+  { path: "backend/scripts/lib/currentHeadScopePolicy.js", sha256: "841CC034FFA08A7D041CA816A20546F8A41902717411A59C7CA8532C520D8D9C", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
+]);
+
 // Screen-context authority has a distinct owner from presentation identity.
 // These exact pins were accepted by the bounded route-policy, stale-context,
 // Floating/full Copilot and server-hint isolation contract. They do not grant
@@ -294,6 +304,7 @@ export const PRE18_HISTORICAL_CURRENT_HEAD_IDENTITIES = Object.freeze([
   ...CURRENT_HEAD_APPROVED_SCREEN_CONTEXT_AUTHORITY_ACCEPTANCE,
   ...CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE,
   ...CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES,
+  ...CURRENT_HEAD_RETAINED_M18_MIGRATION_GOVERNANCE_IDENTITIES,
 ]);
 
 export function getPre18HistoricalCurrentHeadIdentity(candidatePath) {
