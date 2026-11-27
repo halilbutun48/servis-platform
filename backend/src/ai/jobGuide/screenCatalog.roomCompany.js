@@ -423,6 +423,19 @@ export const ROOM = [
     ],
     chatQuestions: ['Açık geri bildirimi göster', 'Sorumlu rolü göster', 'Kritik geri bildirimleri sırala', 'Bu kayıt ne durumda?'],
   }),
+  screen(1190, "/shared/security-devices", "Güvenilir Cihazlar", {
+    menuPurpose: "ROOM güvenilir cihaz, Passkey ve kurtarma durumunu yetkili tenant kapsamı içinde okumak için kullanılır.",
+    forWhom: "ROOM hesabının kendi güvenlik durumunu yöneten yetkili kullanıcı içindir.",
+    firstStep: "Önce kayıtlı cihazları ve bekleyen talep durumunu oku.",
+    nextStep: "Yeni cihaz veya kurtarma işlemi gerekiyorsa mevcut şifre, işlem bağlı doğrulama ve yetkili onay koşullarını birlikte kontrol et.",
+    doNotDo: "Sefer Abi adına cihaz kaydı, kurtarma onayı veya fiziksel grant başlatma; başka tenant cihazını isteme.",
+    stepByStep: ["Kayıtlı cihazları ve son kullanım durumunu kontrol et.", "Bekleyen kayıt/kurtarma talebi varsa süresini ve bağlı oturumu doğrula.", "Yalnız yetkili ekranda açık onayla ilerle; başarısız veya süresi dolmuş talebi tekrar kullanma."],
+    commonMistakes: ["Cihaz yönetimini genel hesap ayarı sanmak.", "Talep oluşturmayı onay veya erişim verilmiş sanmak.", "Başka tenant cihazını ROOM kapsamına taşımaya çalışmak."],
+    doneChecklist: ["Doğru ROOM tenant kapsamı görüldü.", "Cihaz ve talep durumu okundu.", "Gerekli sonraki güvenli ekran belirlendi."],
+    buttonGuides: [button("Yenile", "Cihaz ve bekleyen talep durumunu yeniden okur.", "Ekrandaki güvenlik durumu eski kaldıysa kullan.", "Güncel güvenlik durumu görünür.")],
+    screenMenus: [{ label: "Güvenilir Cihazlar", path: "/shared/security-devices", purpose: "ROOM güvenlik ve cihaz durumunu okumak için açık kalır." }],
+    chatQuestions: ["Güvenilir cihazımı nereden yönetirim?", "Bekleyen cihaz talebim var mı?", "Kurtarma talebim hangi durumda?"],
+  }),
 ];
 
 export const COMPANY = [
@@ -947,6 +960,19 @@ export const COMPANY = [
       { label: 'Sorumlu Rol', meaning: 'Bu geri bildirime kimin bakması gerektiğini gösterir.' },
     ],
     chatQuestions: ['Bu ekran ne işe yarar?', 'Önce neye bakayım?', 'Hangi kayıt kritik?', 'Sorumlu kim?'],
+  }),
+  screen(2190, "/shared/security-devices", "Güvenilir Cihazlar", {
+    menuPurpose: "COMPANY güvenilir cihaz, Passkey ve kurtarma durumunu yalnız bağlı kurum ve tenant kapsamı içinde okumak için kullanılır.",
+    forWhom: "COMPANY hesabının kendi güvenlik durumunu yöneten yetkili kullanıcı içindir.",
+    firstStep: "Önce kayıtlı cihazları ve bekleyen talep durumunu oku.",
+    nextStep: "İşlem gerekiyorsa mevcut doğrulama, yetkili kurum onayı ve süre koşullarını birlikte kontrol et.",
+    doNotDo: "Okul/organizasyon bağlamını COMPANY yetkisi dışına genişletme; başka tenant cihazını veya fiziksel owner grant'ini isteme.",
+    stepByStep: ["Kayıtlı cihazları ve son kullanım durumunu kontrol et.", "Bekleyen kayıt/kurtarma talebi varsa süresini ve oturum bağını doğrula.", "Yalnız yetkili ekranda açık onayla ilerle; süresi dolmuş talebi tekrar kullanma."],
+    commonMistakes: ["Cihaz yönetimini kurumlar arası yetki sanmak.", "Talep oluşturmayı onay verilmiş sanmak.", "Okul veya organizasyon bağlamını bağlı COMPANY tenant'ından taşırmak."],
+    doneChecklist: ["Doğru kurum ve tenant kapsamı görüldü.", "Cihaz ve talep durumu okundu.", "Gerekli sonraki güvenli ekran belirlendi."],
+    buttonGuides: [button("Yenile", "Cihaz ve bekleyen talep durumunu yeniden okur.", "Ekrandaki güvenlik durumu eski kaldıysa kullan.", "Güncel güvenlik durumu görünür.")],
+    screenMenus: [{ label: "Güvenilir Cihazlar", path: "/shared/security-devices", purpose: "COMPANY güvenlik ve cihaz durumunu okumak için açık kalır." }],
+    chatQuestions: ["Güvenilir cihazımı nereden yönetirim?", "Bekleyen cihaz talebim var mı?", "Kurtarma talebim hangi durumda?"],
   }),
 ];
 
