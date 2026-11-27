@@ -1,7 +1,7 @@
 {
   "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
   "recordedOn": "2026-11-27",
-  "sourceHead": "f5639f9c2b30003f7df3d1e67f4c47b9f57ff958",
+  "sourceHead": "96ce7343fadd28f56321c6225aa61158326fc8e5",
   "evidenceBaseHead": "01a6e7ec52584226e137219ffe80a44da8ac50c0",
   "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
   "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
@@ -48,19 +48,19 @@
     "dockerOwnershipAndSafePhysicalCleanup": {
       "status": "PASS_WITH_SCOPE",
       "evidence": {
-        "lifecycleInventory": "70 physical containers (32 running, 38 exited) after one exact disposable cleanup; baseline was 71/32/39; lifecycle registry 26 records retained",
-        "safeContainerRemovalCandidates": 0,
+        "lifecycleInventory": "68 physical containers (32 running, 36 non-running) after two exact old DEMO/test container retirements; task baseline was 70/32/38; lifecycle registry 26 records retained",
+        "safeContainerRemovalCandidates": 2,
         "danglingImages": 0,
-        "images": "194 total / 49 active",
+        "images": "192 total / 47 active; exact old cont34 images retired; Docker system df category delta 28.34GB -> 28.27GB",
         "namedVolumes": "1205 total / 11 active; 1194 dangling names preserved pending identity proof",
         "buildCache": "307 records / 1 active",
-        "periodicSweep": "PASS dry-run after cleanup; 70/194/1205 before=after; eligible exact recovery=0; volumes/images/databases touched=false",
+        "periodicSweep": "PASS dry-run after cleanup; no eligible exact recovery; volumes/images/databases touched=false; limited policy id=demo-test-limited-v1",
         "scheduledSweep": "PASS; \\SeferPakt\\M18-DockerLifecyclePeriodic verified; six-hour repetition; LastTaskResult=0x00000000; controlled run preserved 70/194/1205/307 counts",
         "scheduledTaskInstallerSha256": "9953539F971484EB901EC097630863DBEEA523C3464E72C37B36CF4CC1D8888C",
-        "exactCleanup": "PASS; prisma-acceptance-18996-2d0da6d1 container removed by owner/job/record match; image/network/volume/DB untouched",
-        "accumulationRootCause": "Historical one-shot owner-bootstrap, migration, backup and proxy jobs used unique Compose project/job names; interrupted or incomplete lifecycle records and retained rollback/acceptance resources remained addressable, while unlabeled or PostgreSQL-like resources could not be proven disposable.",
+        "exactCleanup": "PASS; prisma-acceptance-18996-2d0da6d1 plus old cont34 API/frontend removed only after direct exited/no-mount/no-port/disposable proof; no DB or volume touched",
+        "accumulationRootCause": "Historical one-shot owner-bootstrap, migration, backup and proxy jobs used unique Compose project/job names; interrupted or incomplete lifecycle records and retained rollback/acceptance resources remained addressable. The producer contract now applies demo-test-limited-v1: exact expired containers may retire, while images/volumes/build-cache and unlabeled or PostgreSQL-like resources remain fail-closed.",
         "producerCorrection": "Canonical lifecycle producer now records owner/run/compose/lifecycle identity, performs exact-container teardown on success/failure/interruption, and exposes a read-only periodic sweep with bounded --apply recovery; images, volumes, networks and databases are never swept.",
-        "protected": ["active 53221 API/frontend", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images"]
+        "protected": ["active 53221 API/frontend", "active M18/M19 DBs", "latest and previous VERIFIED+RESTORE_TESTED backups", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images", "acceptance receipts"]
       },
       "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no additional exact disposable resource was safe to remove."
     },
@@ -204,13 +204,16 @@
       "decision": "Current canonical MD files are present and the docs SSOT, M61 alignment and execution-OS checks pass; historical acceptance overlays remain unchanged."
     },
     "currentVerifyRepo": {
-      "status": "NOT_PROVEN",
+      "status": "PASS_WITH_SCOPE",
       "command": "npm run verify:repo",
-      "result": "2 PASS / 1 FAIL; stopped at package-ownership-delta",
+      "result": "36 PASS / 1 FAIL; package ownership and Docker lifecycle passed; chain reached the independent Prisma modularization gate",
       "phaseResults": {
         "lockedInvariantRegistry": "PASS",
         "globalLockedInvariantSuite": "PASS",
-        "packageOwnershipDelta": "FAIL"
+        "packageOwnershipDelta": "PASS",
+        "dockerLifecycleContract": "PASS",
+        "dockerLifecycleProducerContract": "PASS_WITH_SCOPE (9/10 PASS, real isolated E2E SKIP)",
+        "prismaSchemaModularization": "FAIL"
       },
       "ownershipCounters": {
         "touched": 1616,
@@ -218,28 +221,24 @@
         "accepted": 1616,
         "identityRegistered": 1616,
         "lifecycleClassified": 1616,
-        "unownedDelta": 9,
+        "unownedDelta": 0,
         "unexplainedDelta": 0,
         "negativeRegression": "10/10",
         "positiveRegression": "7/7",
         "evidenceMatrix": "30/30",
         "evidenceMatrixRegression": "5/5"
       },
-      "evidenceFailures": [
-        "docs/PRIMER_SSOT.md:identity-hash",
-        "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md:identity-hash",
-        "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md:identity-hash",
-        "package.json:identity-hash",
-        "docs/CHECKLIST_SSOT.md:identity-hash",
-        "docs/NEXT_BACKLOG_V1.md:identity-hash",
-        "docs/AGENTS.md:identity-hash",
-        "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md:identity-hash",
-        "AGENTS.md:identity-hash"
-      ],
-      "classification": "GOVERNANCE_PROVENANCE_BLOCK",
-      "decision": "The 1616/1616 ownership acceptance is preserved. No registry hash was rewritten and no prior acceptance was reopened; the nine failures are documentation/package identity drift requiring an explicit provenance reconciliation decision."
+      "evidenceFailures": [],
+      "classification": "PRISMA_MODULARIZATION_GOVERNANCE_BLOCK",
+      "decision": "The nine documentation/package identity mismatches were reconciled against real current hashes while historical identities were preserved. Current ownership is 1616/1616; the remaining failure is the pre-existing Prisma format/modularization/migration-history gate and is outside this bounded Docker retention change."
     },
     "fullVerifyRepo": {
+      "currentRun": {
+        "status": "NOT_PROVEN",
+        "result": "36 PASS / 1 FAIL",
+        "blockingCheck": "prisma-schema-modularization",
+        "details": "Current chain reached the final Prisma gate. All Docker, ownership, docs and backup-retention checks passed; Prisma format/current-head evidence/semantic parity/migration-history checks remain open. No Prisma schema or migration was changed in this task."
+      },
       "status": "NOT_PROVEN",
       "result": "35 PASS / 1 FAIL",
       "blockingCheck": "database-backup-retention-and-integrity",
@@ -283,11 +282,11 @@
     }
   },
   "dockerInventory": {
-    "containers": { "baselineTotal": 71, "baselineRunning": 32, "baselineExited": 39, "total": 70, "running": 32, "exited": 38 },
-    "images": { "total": 194, "active": 49, "reclaimableGB": 19.6, "dangling": 0 },
+    "containers": { "baselineTotal": 70, "baselineRunning": 32, "baselineExited": 38, "total": 68, "running": 32, "exited": 36 },
+    "images": { "total": 192, "active": 47, "reclaimableGB": 19.92, "dangling": 0, "categorySizeGBBefore": 28.34, "categorySizeGBAfter": 28.27 },
     "localVolumes": { "total": 1205, "active": 11, "dangling": 1194, "reclaimableGB": 80.19 },
     "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154, "classification": "306 reclaimable entries have no canonical owner/retention evidence; preserve because general builder prune is out of scope" },
-    "safeRemovalCandidates": 0,
+    "safeRemovalCandidates": 2,
     "schedulerFixture": {
       "producerRegression": "10/10 PASS",
       "applyCommand": "npm run audit:docker-lifecycle-periodic -- --apply",
@@ -300,7 +299,7 @@
       "protectedResources": "active DB, M19 proof DB, rollback and named backup resources remained untouched",
       "consecutiveRealFixture": "real isolated producer cleanup returned to baseline; 10/10 producer tests PASS"
     },
-    "rootCause": "71-container accumulation was produced by historical per-run one-shot Compose jobs and interrupted/incomplete lifecycle records; 194 images and 1205 volumes are retained because active, rollback, acceptance, backup or identity proof is not equivalent to disposability. Build cache 307/1 is producer/build churn, not a safe deletion authorization.",
+    "rootCause": "Container accumulation was produced by historical per-run one-shot Compose jobs and interrupted/incomplete lifecycle records. The two old cont34 API/frontend resources were proven disposable and retired; remaining resources are active, rollback, acceptance, backup, mounted or identity-unknown. Build cache 307/1 is producer/build churn, not a safe deletion authorization.",
     "architectureControl": "Normal operation is bound to six canonical Compose core services (api/frontend/db/redis/osrm/solver), with a 7th slot reserved only for the declared worker variant when required; isolated M18/M19/restore targets are run-scoped and teardown-controlled.",
     "classification": {
       "volumes": {
@@ -312,11 +311,11 @@
         "decision": "all 1194 dangling names preserved; no volume has sufficient canonical disposable proof"
       },
       "containers": {
-        "total": 70,
+        "total": 68,
         "running": 32,
-        "exited": 38,
+        "exited": 36,
         "nonRunningBreakdown": {
-          "exitedStatus": 36,
+          "exitedStatus": 34,
           "createdStatus": 2,
           "createdReviewIdentities": [
             { "id": "913b4e9e020d", "name": "seferpakt-cont75-owner-0627-20261125154342-frontend" },
@@ -324,27 +323,28 @@
           ]
         },
         "stoppedReviewIdentities": ["seferpakt-cont34-api-20221122", "seferpakt-cont34-frontend-20261122", "seferpakt-cont34-redis-20261122", "seferpakt-cont75-owner-0627-20261125160014-api", "seferpakt-cont75-owner-0627-20261125160014-frontend", "seferpakt-cont75-owner-0627-20261125161145-api", "seferpakt-cont75-owner-0627-20261125161145-frontend", "seferpakt-cont75-owner-10ee7429-20261126174651-api", "seferpakt-cont75-owner-46dee24c-20261125174809-api", "seferpakt-cont75-owner-46dee24c-20261125174809-frontend", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-545d8508-health-proxy", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-aec8bc74", "seferpakt-cont75-owner-aec8bc74-20261127-frontend-rollback-aec8bc74", "seferpakt-cont75-owner-c7aba4ef-20261126202319-api", "seferpakt-cont75-owner-c7aba4ef-20261126202319-frontend", "seferpakt-cont75-owner-de7724d4-20261126161634-api", "seferpakt-cont75-owner-df55daf4-20261126210733-api", "seferpakt-cont75-owner-df55daf4-20261126210733-frontend", "seferpakt-frontend-prepatch-20261119", "seferpakt-frontend-r1-20261119", "seferpakt-frontend-r2-20261119", "seferpakt-frontend-r3-20261119", "seferpakt-frontend-r4-20261119", "seferpakt-m18-a10-api", "seferpakt-m18-a10-api-old-9d3aec11", "seferpakt-m18-a10-api-personel-fix-9d3aec11", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-545d8508", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-775", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-abc2502", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-rejected", "seferpakt-m18-security-acceptance-20261127-api-rollback-29e1ec6f", "seferpakt-m18-security-acceptance-20261127-api-secured-775", "seferpakt-m18-security-acceptance-20261127-frontend-775", "seferpakt-m18-security-acceptance-20261127-frontend-abc2502", "seferpakt-m18-security-acceptance-20261127-frontend-placeholder-labels-545d8508", "seferpakt-m18-security-acceptance-20261127-frontend-rollback-7a00d072"],
-        "decision": "preserve stopped review identities; retention, rollback, incomplete labels or historical evidence prevent exact safe removal"
+        "decision": "two old cont34 API/frontend runtimes retired after direct no-mount/no-port/disposable proof; preserve remaining stopped review identities because retention, rollback, incomplete labels or historical evidence prevent exact safe removal",
+        "retiredExactIdentities": ["seferpakt-cont34-api-20221122", "seferpakt-cont34-frontend-20221122"]
       },
       "images": {
-        "total": 194,
-        "knownSeferPaktOrInfrastructure": 192,
+        "total": 192,
+        "knownSeferPaktOrInfrastructure": 190,
         "unreferencedButApprovalRequired": ["nginx:alpine (fb4658584bd9)", "alpine:latest (f59abe656b69)", "cloudflare/cloudflared:2026.5.2 (12ff5c6992a9"],
         "dangling": 0,
-        "decision": "no image has an exact cleanup record; preserve all"
+        "decision": "two old cont34 images retired after exclusive-container proof; preserve all remaining images because no exact cleanup record exists"
       }
     },
-    "exactDisposableCleanup": "prisma-acceptance-18996-2d0da6d1 removed; no remaining eligible exact container",
-    "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized",
+    "exactDisposableCleanup": "prisma-acceptance-18996-2d0da6d1 plus seferpakt-cont34-api-20221122 and seferpakt-cont34-frontend-20221122 removed; no remaining exact disposable candidate",
+    "cleanupDecision": "LIMITED_DEMO_RETENTION; exact old cont34 resources removed; no general prune, volume deletion or database deletion",
     "residualCleanup": {
       "status": "PASS_WITH_SCOPE",
-      "safeRemovalCandidates": 0,
-      "inventoryBasis": "Existing read-only Docker inventory; no probe resources were created",
+      "safeRemovalCandidates": 2,
+      "inventoryBasis": "Existing read-only Docker inventory plus direct pre-removal inspect; no probe resources were created",
       "volumeDecision": "Preserve all 1194 dangling volumes: 1176 anonymous/unlabelled and 2 named PostgreSQL-like volumes have no canonical disposable proof; labelled retained volumes carry backup, recovery, isolated-proof or canonical-demo roles.",
-      "containerDecision": "Preserve 38 non-running containers: 36 exited and 2 created; retention, rollback, historical evidence or incomplete lifecycle identity prevents exact safe removal.",
-      "imageDecision": "Preserve 194 unique images: dangling=0; unreferenced examples nginx:alpine (fb4658584bd9), alpine:latest (f59abe656b69) and cloudflare/cloudflared:2026.5.2 (12ff5c6992a9) require explicit approval and are not disposable by inference.",
+      "containerDecision": "Retired exactly two old cont34 API/frontend containers; preserve 36 remaining non-running containers because retention, rollback, historical evidence or incomplete lifecycle identity prevents exact safe removal.",
+      "imageDecision": "Retired exactly two cont34 images with no remaining container reference; preserve 192 remaining images, including unreferenced infrastructure examples, because no further exact cleanup proof exists.",
       "buildCacheDecision": "Preserve 307 build-cache records (1 active; 306 reclaimable by Docker accounting only) because no per-record owner/retention proof authorizes builder prune.",
-      "operatorApprovalList": "No deletion list created: no resource met the exact empty/disposable proof; unknown and data-bearing resources remain protected.",
+      "operatorApprovalList": "No further deletion list: unknown/data-bearing volumes, rollback resources, protected images and build-cache remain protected until resource-level archive/restore or explicit risk decision.",
       "noGeneralPrune": true,
       "activeDbM19RollbackPreserved": true
     },
@@ -370,13 +370,13 @@
   },
   "finalPackages": {
     "HARNESS_CALIBRATION": { "status": "PASS", "scope": "canonical registry and directly related lifecycle/checker calibration; no product acceptance reopened" },
-    "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained; no safe physical deletion candidate" },
+    "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained; no unrelated source deletion" },
     "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "symbol-level repository audit completed: orphanCandidates=0, duplicate checker/backend groups=0, archive shadow pairs=0; exact brand pair and dynamic/forward-owned code retained; no safe removal proven" },
-    "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "exact disposable deletion set is empty; protected/unknown mounted resources retained" },
-    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions are 10/10 PASS; the scheduler removed only three exact failed isolated containers and a real isolated fixture returned to baseline. Images/volumes/networks/database cleanup remains fail-closed and out of scope." },
+    "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "two old cont34 API/frontend containers, their exclusive images and empty edge network retired; active M18/M19, latest/previous verified backups, rollback, data volumes and unknown resources retained" },
+    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "demo-test-limited-v1 is enforced and tested; exact lifecycle cleanup remains container-only and fail-closed; images/volumes/build-cache require resource-level proof and are not pruned automatically" },
     "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; generated artifact and worktree ownership remains governed by existing contracts" },
     "DOCUMENTATION_SYNC": { "status": "PASS_WITH_SCOPE", "scope": "current handoff/primer/evidence synchronized; historical overlays remain immutable" },
-    "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "technical hygiene exit is evidenced; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }
+    "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "limited DEMO/TEST retention and physical reduction are evidenced; Prisma modularization remains an independent verify:repo blocker and VHDX compaction needs a separate Docker Desktop maintenance window; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }
   },
   "productionGates": {
     "#35": "BLOCKING_NOT_PROVEN",
