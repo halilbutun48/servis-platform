@@ -255,6 +255,14 @@
         "total": 70,
         "running": 32,
         "exited": 38,
+        "nonRunningBreakdown": {
+          "exitedStatus": 36,
+          "createdStatus": 2,
+          "createdReviewIdentities": [
+            { "id": "913b4e9e020d", "name": "seferpakt-cont75-owner-0627-20261125154342-frontend" },
+            { "id": "2a5c76c71fa6", "name": "seferpakt-cont75-owner-0627-20261125154342-api" }
+          ]
+        },
         "stoppedReviewIdentities": ["seferpakt-cont34-api-20221122", "seferpakt-cont34-frontend-20261122", "seferpakt-cont34-redis-20261122", "seferpakt-cont75-owner-0627-20261125160014-api", "seferpakt-cont75-owner-0627-20261125160014-frontend", "seferpakt-cont75-owner-0627-20261125161145-api", "seferpakt-cont75-owner-0627-20261125161145-frontend", "seferpakt-cont75-owner-10ee7429-20261126174651-api", "seferpakt-cont75-owner-46dee24c-20261125174809-api", "seferpakt-cont75-owner-46dee24c-20261125174809-frontend", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-545d8508-health-proxy", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-aec8bc74", "seferpakt-cont75-owner-aec8bc74-20261127-frontend-rollback-aec8bc74", "seferpakt-cont75-owner-c7aba4ef-20261126202319-api", "seferpakt-cont75-owner-c7aba4ef-20261126202319-frontend", "seferpakt-cont75-owner-de7724d4-20261126161634-api", "seferpakt-cont75-owner-df55daf4-20261126210733-api", "seferpakt-cont75-owner-df55daf4-20261126210733-frontend", "seferpakt-frontend-prepatch-20261119", "seferpakt-frontend-r1-20261119", "seferpakt-frontend-r2-20261119", "seferpakt-frontend-r3-20261119", "seferpakt-frontend-r4-20261119", "seferpakt-m18-a10-api", "seferpakt-m18-a10-api-old-9d3aec11", "seferpakt-m18-a10-api-personel-fix-9d3aec11", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-545d8508", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-775", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-abc2502", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-rejected", "seferpakt-m18-security-acceptance-20261127-api-rollback-29e1ec6f", "seferpakt-m18-security-acceptance-20261127-api-secured-775", "seferpakt-m18-security-acceptance-20261127-frontend-775", "seferpakt-m18-security-acceptance-20261127-frontend-abc2502", "seferpakt-m18-security-acceptance-20261127-frontend-placeholder-labels-545d8508", "seferpakt-m18-security-acceptance-20261127-frontend-rollback-7a00d072"],
         "decision": "preserve stopped review identities; retention, rollback, incomplete labels or historical evidence prevent exact safe removal"
       },
