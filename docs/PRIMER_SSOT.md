@@ -39,6 +39,34 @@ remain protected. No broad prune, volume deletion, migration, seed or cutover
 was performed. `#35/#36/#38` remain `BLOCKING_NOT_PROVEN` and
 `SAFE_TO_PROMOTE=false`.
 
+### M18 HCAL and sustainability exit checkpoint (2026-11-27)
+
+The canonical harness registry was regenerated from the current package and
+executable inventory: 2,777 registry rows, 2,261 executable files,
+`NEEDS_UPDATE=0`, `REMOVE_CANDIDATE=0`, 8 overlap groups and 23 product
+coverage rows. No checker or gate was deleted or weakened. Exact current-head
+ownership provenance was reconciled for 17 accepted paths with the previous
+hashes retained as pre-reconciliation evidence; the package ownership delta
+is `unowned=0`, `unexplained=0`, negative `10/10`, positive `7/7`, and the
+evidence matrix is `30/30` with regression `5/5`.
+
+The current read-only closure checks are lifecycle `7/7`, producer contract
+`8/8` with one documented real-isolated-E2E skip, physical snapshot `0 fail /
+0 warning`, repo audit `orphanCandidates=0`, global locked invariants PASS and
+docs chain `3/3`. Docker remains fail-closed at 71 containers, 194 images,
+1,205 local volumes and 307 build-cache entries; no exact safe removal
+candidate exists, so protected DB, M19 proof, backup, rollback and active test
+resources remain untouched. This is a hygiene/runtime checkpoint only:
+`#35/#36/#38` remain `BLOCKING_NOT_PROVEN`, `SAFE_TO_PROMOTE=false`, and the
+545d8508/53221 evidence is not reopened or relabelled.
+
+The full `verify:repo` chain is `35 PASS / 1 FAIL`; its only stop is the
+existing #12 backup-retention gate, which requests fresh current-head real
+acceptance evidence for `01a6e7ec`. This is recorded as
+`GOVERNANCE_BLOCK / NOT_PROVEN`, not as a backup-integrity failure. The
+previous backup/restore acceptance was not reopened and no DB or migration
+operation was performed for this hygiene exit.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.

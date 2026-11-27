@@ -2,6 +2,7 @@
   "schema": "M18_FINAL_HYGIENE_SUSTAINABILITY_EXIT_V1",
   "recordedOn": "2026-11-27",
   "sourceHead": "e3b68ccc3e7a9bb4c10b0a0cc6f22d9bb714129a",
+  "evidenceBaseHead": "01a6e7ec52584226e137219ffe80a44da8ac50c0",
   "runtimeSourceHead": "545d8508a5ae579cd4f3128e264c4348fecf9b78",
   "scope": "M18 hygiene and sustainability exit; accepted functional/security evidence preserved; M19 WIP and protected DB/backup/rollback resources untouched.",
   "criteria": {
@@ -19,7 +20,7 @@
     "codeScriptRepositoryWorktreeAndTemporaryFiles": {
       "status": "PASS_WITH_SCOPE",
       "evidence": {
-        "worktree": "clean; tracked=3347; untracked=0",
+        "worktree": "pre-commit tracked=3348; generated evidence retained for commit",
         "repoAudit": "orphanCandidates=0; archiveShadowPairs=0; runtimeJsonFiles=0",
         "quarantinedExactTemporaryFiles": 14,
         "preserved": ["output/playwright/m18-technical-closure-545d8508-*.png", "M19 worktree and WIP"]
@@ -30,8 +31,10 @@
       "status": "PASS_WITH_SCOPE",
       "evidence": [
         "docs/AGENTS.md lifecycle and recovery ownership",
-        "docs/PRIMER_SSOT.md M18 technical-versus-production status split",
-        "docs/NEXT_BACKLOG_V1.md active handoff and hygiene checkpoint",
+        "docs/PRIMER_SSOT.md M18 technical-versus-production status split and HCAL checkpoint",
+        "docs/NEXT_BACKLOG_V1.md active handoff and HCAL checkpoint",
+        "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md current registry reconciliation",
+        "docs/LOCKED_INVARIANT_VIOLATION_LEDGER_V1.md current global suite result",
         "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md M19 migration/change-control boundary",
         "docs/evidence/m18-final-technical-closure-20261127.json"
       ],
@@ -96,6 +99,103 @@
     "head": "b4043a22ff7bbdbe173035d475ef1ea7da9f53ca",
     "wip": "PRESERVED",
     "merge": "NOT_PERFORMED"
+  },
+  "checks": {
+    "scriptHarnessConsolidation": {
+      "status": "PASS",
+      "command": "npm run check:scriptharnessconsolidation01 -- --write-doc",
+      "packageScripts": 516,
+      "executableFiles": 2261,
+      "registryRows": 2777,
+      "activeCore": 204,
+      "activeWebLint": 17,
+      "activeBackendLint": 2,
+      "manualSmoke": 10,
+      "manualReleaseTool": 14,
+      "activeReleaseOnly": 275,
+      "requiresEnv": 7,
+      "requiresAuthSession": 11,
+      "requiresDevice": 30,
+      "legacyCompat": 21,
+      "needsUpdate": 0,
+      "removeCandidate": 0,
+      "duplicateOverlapGroups": 8,
+      "productCoverageRows": 23
+    },
+    "packageOwnershipDelta": {
+      "status": "PASS",
+      "touched": 1614,
+      "owned": 1614,
+      "accepted": 1614,
+      "identity": 1614,
+      "lifecycleClassified": 1614,
+      "unowned": 0,
+      "unexplained": 0,
+      "negativeRegression": "10/10",
+      "positiveRegression": "7/7",
+      "evidenceMatrix": "30/30",
+      "evidenceMatrixRegression": "5/5",
+      "reconciliation": "17 exact accepted current paths; prior hashes retained as preReconciliation fields"
+    },
+    "repoAudit": {
+      "status": "PASS",
+      "orphanCandidates": 0,
+      "duplicateCheckGroups": 0,
+      "duplicateBackendScriptGroups": 0,
+      "compatibilityAliasPacks": 5,
+      "compatibilityAliasChecks": 3
+    },
+    "physicalSnapshot": {
+      "status": "PASS",
+      "fail": 0,
+      "warnings": 0,
+      "allowlisted": 170
+    },
+    "dockerLifecycle": {
+      "status": "PASS",
+      "contract": "7/7",
+      "producerContract": "8/8",
+      "producerRealIsolatedE2E": "SKIPPED",
+      "skipReason": "requires real isolated Docker producer lifecycle; no destructive fallback used"
+    },
+    "globalLockedInvariantSuite": {
+      "status": "PASS",
+      "dueNowFail": 0,
+      "unproven": 0,
+      "coverageGap": 0,
+      "unknownOwner": 0,
+      "violations": 0
+    },
+    "docsChain": {
+      "status": "PASS",
+      "checks": "3/3"
+    },
+    "fullVerifyRepo": {
+      "status": "NOT_PROVEN",
+      "result": "35 PASS / 1 FAIL",
+      "blockingCheck": "database-backup-retention-and-integrity",
+      "classification": "GOVERNANCE_BLOCK",
+      "details": "Current-head real acceptance evidence is missing/stale for 01a6e7ec and mandatory acceptance counters are not current.",
+      "decision": "Do not reopen prior backup/restore acceptance or run DB/restore/migration solely to satisfy this gate."
+    }
+  },
+  "dockerInventory": {
+    "containers": { "total": 71, "running": 32, "exited": 37 },
+    "images": { "total": 194, "active": 50, "reclaimableGB": 19.6 },
+    "localVolumes": { "total": 1205, "active": 11, "reclaimableGB": 80.19 },
+    "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154 },
+    "safeRemovalCandidates": 0,
+    "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized"
+  },
+  "finalPackages": {
+    "HARNESS_CALIBRATION": { "status": "PASS", "scope": "canonical registry and directly related lifecycle/checker calibration; no product acceptance reopened" },
+    "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained" },
+    "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "no orphan or duplicate implementation removal was proven safe; full symbol-level dead-code audit remains unclaimed" },
+    "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "exact disposable deletion set is empty; protected/unknown mounted resources retained" },
+    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; independent scheduled cleanup service was not introduced" },
+    "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; future generated artifact ownership remains governed by existing contracts" },
+    "DOCUMENTATION_SYNC": { "status": "PASS_WITH_SCOPE", "scope": "current handoff/primer/evidence synchronized; historical overlays remain immutable" },
+    "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "technical hygiene exit is evidenced; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }
   },
   "productionGates": {
     "#35": "BLOCKING_NOT_PROVEN",

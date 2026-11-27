@@ -1,5 +1,45 @@
 # NEXT BACKLOG V1
 
+## Latest canonical handoff checkpoint (2026-11-27 — M18 HCAL and sustainability exit)
+
+This additive checkpoint completes the bounded harness/repository/lifecycle
+exit work without reopening the 636/636 functions, 95/95 routes or prior
+security PASS evidence. The technical M18 closure remains `PASS_WITH_SCOPE`;
+`SAFE_TO_PROMOTE=false` and #35/#36/#38 remain `BLOCKING_NOT_PROVEN`.
+
+- `npm run check:scriptharnessconsolidation01 -- --write-doc` reconciled the
+  canonical registry to 2,777 rows from 2,261 executable files: 204
+  `ACTIVE_CORE`, 17 web lint, 2 backend lint, 10 manual smoke, 14 manual
+  release, 275 release-only, 7 environment, 11 auth-session, 30 device, 21
+  legacy-compat, `NEEDS_UPDATE=0`, `REMOVE_CANDIDATE=0`, 8 overlap groups and
+  23 product-coverage rows. No checker or security gate was removed or
+  weakened.
+- Exact ownership provenance was reconciled for 17 already-accepted current
+  paths; `check:package-ownership-delta` is `unowned=0`, `unexplained=0`,
+  negative regression `10/10`, positive regression `7/7`, evidence matrix
+  `30/30`, and regression `5/5`. Previous hashes remain recorded as
+  `preReconciliation*` fields.
+- Current read-only checks are lifecycle `7/7`, producer contract `8/8` with
+  one documented real-isolated-E2E skip, physical snapshot `0 fail / 0
+  warning`, repo audit `orphanCandidates=0`, global locked invariants PASS,
+  and docs chain `3/3`. The producer's historical missing-container messages
+  are inventory noise, not a cleanup authorization.
+- Docker inventory is retained fail-closed: 71 containers (32 running, 37
+  exited), 194 images (50 active), 1,205 local volumes (11 active), and 307
+  build-cache entries (1 active). No exact safe-removal candidate met owner,
+  retention, rollback, mount and approval conditions; no prune, volume delete,
+  database mutation or runtime cutover was performed.
+- The full `verify:repo` chain is `35 PASS / 1 FAIL`: the only stop is the
+  pre-existing #12 backup-retention gate requiring fresh current-head real
+  acceptance evidence for `01a6e7ec`. This was classified as
+  `GOVERNANCE_BLOCK / NOT_PROVEN`; no backup, restore, migration or DB
+  acceptance was reopened to manufacture a green result.
+- The 545d8508 runtime identity and existing 53221 health evidence remain
+  unchanged. M19 branch `m19-copilot-natural-language-form-prep-01` at
+  `b4043a22` remains dirty WIP and was not merged or modified.
+
+Evidence: `docs/evidence/m18-final-hygiene-sustainability-exit-20261127.json`.
+
 ## Latest canonical handoff checkpoint (2026-11-27 — M18 technical closure follow-up)
 
 This additive checkpoint applies the approved scope reconciliation without

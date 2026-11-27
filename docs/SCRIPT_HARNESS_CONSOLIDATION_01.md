@@ -1,14 +1,14 @@
 # SCRIPT HARNESS CONSOLIDATION 01
 
-Tarih: 2026-11-25
+Tarih: 2026-11-27
 Repo: `servis-platform`
 
 ## 1) Kısa Özet
 
 - Toplam package script entry: `516`
-- Toplam executable tracked file: `2253`
-- Combined registry row: `2769`
-- Root/backend/web/mobile package dağılımı: root `316`, backend `1638`, web `308`, mobile `201`
+- Toplam executable tracked file: `2261`
+- Combined registry row: `2777`
+- Root/backend/web/mobile package dağılımı: root `316`, backend `1644`, web `310`, mobile `201`
 - Tools executable dağılımı: tools `306`
 - Docs indexed: `69`
 - Public lead milestones: `PUBLIC-LANDING-01 -> PUBLIC-LANDING-PLATFORM-FIRST-01 -> PUBLIC-LANDING-01 FINAL PROMISE CHECK -> LEAD-CAPTURE-01 -> ONBOARDING-REVIEW-01 -> ONBOARDING-REVIEW-01 FINAL AUDIT -> INVITE-BASED-MEMBERSHIP-01 -> VERIFIED-SUPPLIER-01 -> UX-MARKETPLACE-PANELS-01 -> PRODUCT-FLOW-BUTTON-AUDIT-01 -> ...`
@@ -395,11 +395,11 @@ Repo: `servis-platform`
 - REMOVE_CANDIDATE: `0`
 - REMOVED: `3`
 - ARCHIVED: `31`
-- NEEDS_REVIEW: `1759`
+- NEEDS_REVIEW: `1767`
 - Duplicate/overlap groups: `8`
 - Product coverage rows: `23`
 - SKIP gerekçesi olan entry: `61`
-- Eski sistem term eşleşmesi: `563`
+- Eski sistem term eşleşmesi: `564`
 - Browser automation harness bulundu mu: `Hayır`
 - Remove candidate bulundu mu: `Hayır`
 
@@ -416,7 +416,7 @@ Repo: `servis-platform`
 | LEGACY_COMPAT | 21 |
 | MANUAL_RELEASE_TOOL | 14 |
 | MANUAL_SMOKE | 10 |
-| NEEDS_REVIEW | 1759 |
+| NEEDS_REVIEW | 1767 |
 | REQUIRES_AUTH_SESSION | 11 |
 | REQUIRES_DEVICE | 30 |
 | REQUIRES_ENV | 7 |
@@ -1153,6 +1153,7 @@ Repo: `servis-platform`
 | m18_cont350_seferabi_global_matrix.mjs | backend/scripts/m18_cont350_seferabi_global_matrix.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-350-SEFERABI-GLOBAL-MATRIX |  | Owner or chain unclear |  |
 | m18_cont351_seferabi_full_acceptance.mjs | backend/scripts/m18_cont351_seferabi_full_acceptance.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-351-SEFERABI-FULL-ACCEPTANCE |  | Owner or chain unclear |  |
 | m18_cont65_passkey_recovery_postgres_acceptance.mjs | backend/scripts/m18_cont65_passkey_recovery_postgres_acceptance.mjs | backend | backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | M-18-CONT-65-PASSKEY-RECOVERY-POSTGRES-ACCEPTANCE |  | Owner or chain unclear |  |
+| m18_cont76_passkey_cross_device_enrollment_check.mjs | backend/scripts/m18_cont76_passkey_cross_device_enrollment_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-CONT-76-PASSKEY-CROSS-DEVICE-ENROLLMENT-CHECK |  | Owner or chain unclear |  |
 | m18_continuation_morphology_01_check.js | backend/scripts/m18_continuation_morphology_01_check.js | backend |  | review | NEEDS_REVIEW |  | M-18-CONTINUATION-MORPHOLOGY-01-CHECK |  | Owner or chain unclear |  |
 | m18_demo_fixture_foundation_01_check.mjs | backend/scripts/m18_demo_fixture_foundation_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-DEMO-FIXTURE-FOUNDATION-01-CHECK |  | Owner or chain unclear |  |
 | m18_dlevel_bounded_natural_language_stress_01.mjs | backend/scripts/m18_dlevel_bounded_natural_language_stress_01.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-DLEVEL-BOUNDED-NATURAL-LANGUAGE-STRESS-01 |  | Owner or chain unclear |  |
@@ -2010,13 +2011,18 @@ Repo: `servis-platform`
 | superAdminOnboardingSemantic.test.js | backend/src/ai/superAdminOnboardingSemantic.test.js | backend |  | review | NEEDS_REVIEW |  | SUPER-ADMIN-ONBOARDING-SEMANTIC-TEST |  | Owner or chain unclear |  |
 | tools.js | backend/src/ai/tools.js | backend | root:check:brand, root:dev:reset | review | NEEDS_REVIEW |  | TOOLS |  | Owner or chain unclear |  |
 | audit.js | backend/src/audit.js | backend | root:accept:projectgapreadiness01, root:audit:repo, root:check:ai03bparaphraseintentaudit01, root:check:ai03bsemanticvisibleaudit01, root:check:auditlogandapprovaltrace01, root:check:cop04b, root:check:onboardingreviewfinal01, root:check:onboardingreviewfinalaudit01, root:check:productflowbuttonaudit01, root:check:projectgapreadiness01, root:check:projectwideturkishterminology01, root:check:testqualityandflakeaudit01, root:check:uiactionwiringaudit01, root:check:uxallpanelsrealityaudit01, root:check:uxlivepanelsmokeaudit01, root:check:uxmobileallrolespanelaudit01, root:check:uxpanelreality02c, root:check:uxsuperadminauditpanel01, root:smoke:productflowbuttonaudit01, root:smoke:projectgapreadiness01, root:smoke:projectwideturkishterminology01, root:smoke:uxallpanelsrealityaudit01, root:smoke:uxmobileallrolespanelaudit01 | product-extensions | NEEDS_REVIEW |  | AUDIT |  | Owner or chain unclear |  |
+| accessToken.js | backend/src/auth/accessToken.js | backend |  | review | NEEDS_REVIEW |  | ACCESS-TOKEN |  | Owner or chain unclear |  |
 | driverAccessGuard.js | backend/src/auth/driverAccessGuard.js | backend |  | review | NEEDS_REVIEW |  | DRIVER-ACCESS-GUARD |  | Owner or chain unclear |  |
 | google.js | backend/src/auth/google.js | backend |  | review | NEEDS_REVIEW |  | GOOGLE |  | Owner or chain unclear |  |
 | jwt.js | backend/src/auth/jwt.js | backend |  | review | NEEDS_REVIEW |  | JWT |  | Owner or chain unclear |  |
 | middleware.js | backend/src/auth/middleware.js | backend |  | review | NEEDS_REVIEW |  | MIDDLEWARE |  | Owner or chain unclear |  |
 | passkey.js | backend/src/auth/passkey.js | backend | backend:check:cont29-passkey-p1-contract, backend:check:cont31-passkey-secure-enrollment, backend:check:cont32-passkey-step-up-p3a, backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | PASSKEY |  | Owner or chain unclear |  |
+| passkeyCrossDeviceEnrollment.test.js | backend/src/auth/passkeyCrossDeviceEnrollment.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-CROSS-DEVICE-ENROLLMENT-TEST |  | Owner or chain unclear |  |
+| passkeyOperationGuard.test.js | backend/src/auth/passkeyOperationGuard.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OPERATION-GUARD-TEST |  | Owner or chain unclear |  |
 | passkeyOwnerGrant.js | backend/src/auth/passkeyOwnerGrant.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OWNER-GRANT |  | Owner or chain unclear |  |
 | passkeyOwnerGrant.test.js | backend/src/auth/passkeyOwnerGrant.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-OWNER-GRANT-TEST |  | Owner or chain unclear |  |
+| passkeyRecoveryState.test.js | backend/src/auth/passkeyRecoveryState.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-RECOVERY-STATE-TEST |  | Owner or chain unclear |  |
+| passkeyRegistrationOptions.test.js | backend/src/auth/passkeyRegistrationOptions.test.js | backend |  | review | NEEDS_REVIEW |  | PASSKEY-REGISTRATION-OPTIONS-TEST |  | Owner or chain unclear |  |
 | passwordChangeRequirementStore.js | backend/src/auth/passwordChangeRequirementStore.js | backend |  | review | NEEDS_REVIEW |  | PASSWORD-CHANGE-REQUIREMENT-STORE |  | Owner or chain unclear |  |
 | passwordPolicy.js | backend/src/auth/passwordPolicy.js | backend |  | review | NEEDS_REVIEW |  | PASSWORD-POLICY |  | Owner or chain unclear |  |
 | secretVault.js | backend/src/auth/secretVault.js | backend |  | review | NEEDS_REVIEW |  | SECRET-VAULT |  | Owner or chain unclear |  |
@@ -2681,6 +2687,8 @@ Repo: `servis-platform`
 | offerQualityRanking.js | web/src/utils/offerQualityRanking.js | web |  | review | NEEDS_REVIEW |  | OFFER-QUALITY-RANKING |  | Owner or chain unclear |  |
 | offlineQueue.js | web/src/utils/offlineQueue.js | web |  | review | NEEDS_REVIEW |  | OFFLINE-QUEUE |  | Owner or chain unclear |  |
 | passkey.js | web/src/utils/passkey.js | web | backend:check:cont29-passkey-p1-contract, backend:check:cont31-passkey-secure-enrollment, backend:check:cont32-passkey-step-up-p3a, backend:check:cont65-passkey-recovery-postgres | review | NEEDS_REVIEW |  | PASSKEY |  | Owner or chain unclear |  |
+| passkeyRegistrationFeedback.js | web/src/utils/passkeyRegistrationFeedback.js | web |  | review | NEEDS_REVIEW |  | PASSKEY-REGISTRATION-FEEDBACK |  | Owner or chain unclear |  |
+| passkeyRegistrationFeedback.test.js | web/src/utils/passkeyRegistrationFeedback.test.js | web |  | review | NEEDS_REVIEW |  | PASSKEY-REGISTRATION-FEEDBACK-TEST |  | Owner or chain unclear |  |
 | passkeyStepUp.js | web/src/utils/passkeyStepUp.js | web |  | review | NEEDS_REVIEW |  | PASSKEY-STEP-UP |  | Owner or chain unclear |  |
 | paths.js | web/src/utils/paths.js | web |  | review | NEEDS_REVIEW |  | PATHS |  | Owner or chain unclear |  |
 | planCenterOverlayLayer.js | web/src/utils/planCenterOverlayLayer.js | web |  | review | NEEDS_REVIEW |  | PLAN-CENTER-OVERLAY-LAYER |  | Owner or chain unclear |  |
