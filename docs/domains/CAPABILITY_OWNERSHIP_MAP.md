@@ -55,3 +55,9 @@ Each arrow is owned by the route/service/schema family named above. Current boun
 | MFA production policy | PLANNED_LOCKED_OWNER | #35 / #38 |
 | Physical-device proof | PLANNED_LOCKED_OWNER | #36 |
 | Production hardening | PLANNED_LOCKED_OWNER | #38 |
+
+This M18 checkpoint does not change or complete the future owners above. Final
+MFA/TOTP policy and production acceptance, separate physical owner-device proof,
+and production hardening/public same-build proof remain respectively
+`BLOCKING_NOT_PROVEN` under #35/#36/#38. M18 does not remove TOTP, create a
+physical-device proof or declare production readiness.

@@ -12,6 +12,7 @@ import {
   evaluateStorageCapacity,
   getCanonicalBackupInventory,
   getCanonicalBackupPolicy,
+  getCanonicalBackupSourceIdentity,
   pruneCanonicalBackups,
   restoreCanonicalBackup,
   verifyCanonicalBackup,
@@ -543,6 +544,7 @@ async function main() {
       largeBackupSourceRowCount: before.totalRows,
       largeBackupRestoredRowCount: after.totalRows,
       backupId: backup.backupId,
+      sourceProvenanceIdentity: getCanonicalBackupSourceIdentity(),
       counters: {
         CANONICAL_DATABASE_BACKUP_OWNER_COUNT: 1,
         UNEXPLAINED_BACKUP_CREATION_PATH_COUNT: 0,

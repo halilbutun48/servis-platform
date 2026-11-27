@@ -15,6 +15,10 @@ This handoff supersedes only the mutable active-frontier statement; historical c
 
 The active frontier is interpreted together with [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). Existing `verify:docs` / `verify:repo` checks confirm the reference at milestone start and closure. This does not create another state owner or authorize changing binding decisions without explicit user approval.
 
+### Preserved M18 technical handoff (2026-11-27)
+
+The bounded M18 technical closure remains `PASS_WITH_SCOPE`; `SAFE_TO_PROMOTE=false` and #35/#36/#38 remain `BLOCKING_NOT_PROVEN`. The 545d8508 test-runtime evidence, protected M18/M19/rollback resources and historical function/route acceptance remain unchanged. The six-service Compose lifecycle and the periodic exact-owner cleanup contract remain active; acceptance receipts do not require old runtime containers to remain indefinitely. The focused #12 acceptance is isolated-only and current-head-bound; it does not authorize active-DB restore, migration, seed or cutover. Evidence remains in the existing M18 handoff records, including `docs/evidence/m18-final-hygiene-sustainability-exit-20261127.json`.
+
 ## Deferred post-#18 closure phase — Sağlam Merdiven Repository Exit ve Test Altyapısı Kalibrasyonu
 
 Bu bölüm gelecekteki kapanış aşamasını tanımlar; mevcut aktif frontier'i,

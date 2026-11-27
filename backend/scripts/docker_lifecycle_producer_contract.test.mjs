@@ -14,6 +14,7 @@ import {
   invokeDockerLifecycleCleanup,
   recoverDockerLifecycleOrphans,
   registerDockerLifecycleContainer,
+  runDockerLifecyclePeriodicSweep,
   stopDockerLifecycleContainers,
 } from "./lib/dockerLifecycleContract.mjs";
 
@@ -336,6 +337,35 @@ setInterval(() => {}, 1000);`;
     if (previousDockerBin === undefined) delete process.env.SEFERPAKT_DOCKER_BIN;
     else process.env.SEFERPAKT_DOCKER_BIN = previousDockerBin;
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("periodic lifecycle sweep is read-only by default and preserves inventory counts", () => {
+  const dir = tempDir();
+  try {
+    const job = createDockerLifecycleJob({
+      recordDir: dir,
+      registryDir: dir,
+      owner: "cont63-periodic",
+      jobId: "cont63-periodic-job",
+      composeProject: "seferpakt-cont63-periodic",
+      evidenceId: "CONT63_PERIODIC_EVIDENCE",
+      retentionUntil: new Date(Date.now() - 1000),
+      rollbackUntil: new Date(Date.now() - 1000),
+    });
+    job.producerPid = 2147483647;
+    fs.writeFileSync(job.recordPath, `${JSON.stringify({ ...job, producerPid: job.producerPid }, null, 2)}\n`);
+    const result = runDockerLifecyclePeriodicSweep({ registryDir: dir, repoRoot, apply: false });
+    assert.equal(result.status, "PASS");
+    assert.equal(result.mode, "dry-run");
+    assert.equal(result.eligibleCount, 0);
+    assert.equal(result.results[0]?.status, "RETAIN_RECONCILED");
+    assert.deepEqual(result.inventoryBefore, result.inventoryAfter);
+    assert.equal(result.volumesTouched, false);
+    assert.equal(result.imagesTouched, false);
+    assert.equal(result.databasesTouched, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

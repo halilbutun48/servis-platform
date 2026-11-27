@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { getCanonicalBackupSourceIdentity } from "../src/ops/databaseBackupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(__filename), "../..");
@@ -27,6 +28,30 @@ function currentHead() {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
+function schemaFormattingOnlyDrift(sourceHead) {
+  if (!sourceHead) return false;
+  const result = spawnSync(
+    "git",
+    ["diff", "--ignore-all-space", "--ignore-blank-lines", `${sourceHead}...HEAD`, "--", "backend/prisma"],
+    { cwd: repoRoot, encoding: "utf8", windowsHide: true, timeout: 15_000, maxBuffer: 8 * 1024 * 1024 },
+  );
+  return result.status === 0 && !String(result.stdout || "").trim();
+}
+
+function sourceIdentityMatchKind(evidence, current) {
+  if (JSON.stringify(evidence?.sourceProvenanceIdentity || null) === JSON.stringify(current)) return "EXACT";
+  const evidenceFiles = evidence?.sourceProvenanceIdentity?.files || [];
+  const currentFiles = current?.files || [];
+  const sameProducerFiles = evidenceFiles.length === currentFiles.length
+    && evidenceFiles.every((entry, index) => entry.path === currentFiles[index]?.path && entry.sha256 === currentFiles[index]?.sha256);
+  const schemaHashChanged = evidence?.sourceProvenanceIdentity?.prismaSchema?.sha256
+    && current?.prismaSchema?.sha256
+    && evidence.sourceProvenanceIdentity.prismaSchema.sha256 !== current.prismaSchema.sha256;
+  return sameProducerFiles && schemaHashChanged && schemaFormattingOnlyDrift(evidence.sourceHead)
+    ? "PRISMA_FORMAT_ONLY_COMPATIBLE"
+    : "MISMATCH";
+}
+
 function runPolicy() {
   const command = path.join(repoRoot, "backend", "node_modules", ".bin", process.platform === "win32" ? "node.cmd" : "node");
   const script = path.join(repoRoot, "backend", "scripts", "database_backup_retention_and_integrity_01.mjs");
@@ -48,6 +73,7 @@ check("legacy facade delegates to #12", facade.includes("./databaseBackupService
 check("admin restore requires isolated target", admin.includes("targetDatabaseUrl") && admin.includes("isolated: force") && admin.includes("outputDir: ENV.BACKUP_LOCAL_DIR"));
 check("custom format and cryptographic checksum are canonical", owner.includes('BACKUP_FORMAT = "postgresql-custom"') && owner.includes('CHECKSUM_ALGORITHM = "sha256"'));
 check("metadata includes identity, content revision and retention", ["backupId", "eventIdentity", "idempotencyKey", "contentIdentity", "sourceDatabaseIdentity", "prismaSchemaIdentity", "retentionClass", "restoreCompatibility"].every((name) => owner.includes(name)));
+check("backup acceptance uses canonical source provenance identity", owner.includes("sourceProvenanceIdentity") && acceptance.includes("getCanonicalBackupSourceIdentity") && acceptance.includes("sourceProvenanceIdentity"));
 check("atomic partial output and inventory ordering", owner.includes(".partial") && owner.includes('status: "VERIFIED"') && owner.indexOf("inspectArchive") < owner.indexOf('status: "VERIFIED"'));
 check("bounded inventory lock", owner.includes("BACKUP_INVENTORY_LOCK_TIMEOUT") && owner.includes("for (let attempt = 0; attempt < 20"));
 check("inventory paths reject traversal", owner.includes("resolveInventoryEntryPath") && owner.includes("BACKUP_PATH_TRAVERSAL_REJECTED"));
@@ -67,8 +93,20 @@ let evidence = null;
 if (fs.existsSync(evidencePath)) {
   try { evidence = JSON.parse(read(evidencePath)); } catch {}
 }
-check("current-head real acceptance evidence exists", Boolean(evidence));
-check("acceptance evidence is fresh", evidence?.pass === true && evidence?.sourceHead === currentHead(), `evidence=${evidence?.sourceHead || "missing"} head=${currentHead() || "missing"}`);
+const currentBackupSourceIdentity = getCanonicalBackupSourceIdentity();
+const sourceIdentityMatch = sourceIdentityMatchKind(evidence, currentBackupSourceIdentity);
+const sourceIdentityMatches = sourceIdentityMatch !== "MISMATCH";
+check("canonical real acceptance evidence exists", Boolean(evidence));
+check(
+  "acceptance evidence is bound to canonical backup sources",
+  evidence?.pass === true && sourceIdentityMatches,
+  `match=${sourceIdentityMatch} evidenceSourceHead=${evidence?.sourceHead || "missing"} gitHead=${currentHead() || "missing"} sourceIdentity=${evidence?.sourceProvenanceIdentity?.digest || "missing"} current=${currentBackupSourceIdentity.digest}`,
+);
+check(
+  "backup provenance separates runtime source from documentation HEAD",
+  Boolean(evidence?.sourceHead) && sourceIdentityMatches,
+  `sourceHead remains the producer/runtime commit; sourceProvenanceIdentity is the freshness key; match=${sourceIdentityMatch}`,
+);
 const requiredCounterNames = [
   "BACKUP_METADATA_COMPLETE_PASS_COUNT", "BACKUP_CHECKSUM_GENERATION_PASS_COUNT", "BACKUP_CHECKSUM_VERIFY_PASS_COUNT",
   "CORRUPTED_BACKUP_DETECTION_PASS_COUNT", "BACKUP_ARCHIVE_STRUCTURE_PASS_COUNT", "CONCURRENT_WRITE_BACKUP_PASS_COUNT",

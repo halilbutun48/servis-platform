@@ -1615,6 +1615,12 @@ Bu bant güncel doğrulanmış üst hattır.
 - Ana konu: root/backend/web/mobile/tools/docs script/check/pack/export/wrapper envanterini tek registry’de sınıflandırmak; active, manual, release-only, legacy ve skip ayrımını görünür kılmak.
 - Bu check ürün davranışı değiştirmez; güvenli cleanup adaylarını raporlar ama körlemesine silme yapmaz.
 
+### M18-FINAL-SUSTAINABILITY — Docker lifecycle scheduler [OPERATIONS]
+- Sweep: `npm run audit:docker-lifecycle-periodic -- --once` (read-only) veya kanıtlı exact-owner recovery için `--apply`.
+- Host schedule: `\SeferPakt\M18-DockerLifecyclePeriodic`, altı saatlik tekrar; kurulum/doğrulama: `npm run install:docker-lifecycle-periodic`.
+- Yetki sınırı: yalnız eşleşen, süresi dolmuş, mount’suz disposable container; image/volume/network/DB, canonical Compose, M19 ve rollback kaynakları korunur.
+- Kanıt: scheduler `LastTaskResult=0x00000000` ve Docker before/after envanteri; açıklanamayan artışta görev `NOT_PROVEN` kabul edilir.
+
 ### DOCS-SSOT-BRAND-ARTIFACT-CLEANUP-01 — docs/brand/overlay/archive cleanup [CHECK]
 - Komut: `node backend\scripts\docs_ssot_brand_artifact_cleanup_01_check.js`
 - Root alias: `npm run check:docsbrandcleanup01`

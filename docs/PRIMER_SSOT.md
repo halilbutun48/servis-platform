@@ -6,7 +6,82 @@ Bu primer yaşayan hattın resmi özetidir.
 
 The Project Execution Operating System is adopted through the existing owners only. `docs/NEXT_BACKLOG_V1.md` is the sole `EXECUTING_ACTIVE_FRONTIER` owner; `docs/MILESTONE_REGISTRY_V1.md` owns Milestone Contract and Freeze provenance; `docs/LOCKED_INVARIANT_REGISTRY_V1.json` and its violation ledger own locked-invariant status; and the existing 40-step closure chain remains authoritative. Resume order is: latest concrete result → active frontier → blocker → next-if-green → smallest next action. Product state, evidence/harness state, and repository-closure state remain separate. M18 remains ACTIVE until its governed lifecycle changes.
 
-The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-10-14). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
+The current mutable progress checkpoint is the additive handoff at the top of `docs/NEXT_BACKLOG_V1.md` (2026-11-27). The dated overlays below are retained as historical contract/provenance material and must not override that handoff or current source/runtime evidence.
+
+### M18 security scope reconciliation (2026-11-27)
+
+Final MFA/TOTP policy and production acceptance remain owned by `#35`/`#38`,
+while separate physical owner-device proof remains owned by `#36`. Offline
+SUPER_ADMIN recovery, separate owner-device acceptance and final TOTP removal
+are `BLOCKING_NOT_PROVEN` production gates, not M18 PASS claims. TOTP remains
+enabled and no USB or physical-device action is requested here.
+
+M18's bounded technical work is the fail-closed production step-up startup and
+owner-preflight guard plus read-only role-aware Sefer Abi guidance. Passkey
+remains scoped to SUPER_ADMIN/ROOM/COMPANY contexts; DRIVER's device-binding/PIN
+and PERSONEL/PARENT low-friction paths remain unchanged. The final technical
+source line `545d8508a5ae579cd4f3128e264c4348fecf9b78` is deployed only to the
+53221 test binding and its API/frontend health and restored isolated DB
+identity are proven; this does not close public/production acceptance.
+The #35/#36/#38 gates remain open and blocking. The active source ownership
+manifest matches real file hashes, the security checker is 261/261, and the
+new role-bound Sefer Abi positive path is proven without reopening prior PASS
+evidence.
+
+### M18 final hygiene and sustainability exit (2026-11-27)
+
+The bounded exit preserves the distinction between repository/runtime hygiene
+and product/security acceptance. Lifecycle `7/7`, physical snapshot `0 fail / 0
+warning` and repo audit `orphanCandidates=0` are current evidence. Exact browser
+scratch files were moved to a reversible quarantine; accepted `output/playwright`
+copies, active DB, M19 proof DB, backups, named volumes and rollback resources
+remain protected. No broad prune, volume deletion, migration, seed or cutover
+was performed. `#35/#36/#38` remain `BLOCKING_NOT_PROVEN` and
+`SAFE_TO_PROMOTE=false`.
+
+### M18 HCAL and sustainability exit checkpoint (2026-11-27)
+
+The canonical harness registry was regenerated from the current package and
+executable inventory: 2,777 registry rows, 2,261 executable files,
+`NEEDS_UPDATE=0`, `REMOVE_CANDIDATE=0`, 8 overlap groups and 23 product
+coverage rows. No checker or gate was deleted or weakened. Exact current-head
+ownership provenance was reconciled for 17 accepted paths with the previous
+hashes retained as pre-reconciliation evidence; the package ownership delta
+is `unowned=0`, `unexplained=0`, negative `10/10`, positive `7/7`, and the
+evidence matrix is `30/30` with regression `5/5`.
+
+The current read-only closure checks are lifecycle `7/7`, producer contract
+`8/8` with one documented real-isolated-E2E skip, physical snapshot `0 fail /
+0 warning`, repo audit `orphanCandidates=0`, global locked invariants PASS and
+docs chain `3/3`. Docker remains fail-closed at 70 containers, 194 images,
+1,205 local volumes and 307 build-cache entries after one exact terminal
+disposable container was removed by the canonical owner/job/record cleanup
+path. The repository-owned periodic sweep measured unchanged 70/194/1,205
+counts and found zero exact recovery candidates. Stable six-service Compose
+ownership is the normal core; protected DB, M19 proof, backup, rollback and
+active test resources remain separate and untouched. This is a hygiene/runtime
+checkpoint only:
+`#35/#36/#38` remain `BLOCKING_NOT_PROVEN`, `SAFE_TO_PROMOTE=false`, and the
+545d8508/53221 evidence is not reopened or relabelled.
+
+The historical full `verify:repo` snapshot remains `35 PASS / 1 FAIL` and is not
+reopened by this bounded exit. The focused #12 acceptance now binds freshness
+to the exact canonical backup-source/schema identity, so documentation/checkpoint
+commits no longer create a needless backup cycle. The focused result is
+`24/24 PASS` with current `acceptance.json` evidence
+(`bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc`) and an isolated restore. No
+active-DB restore, migration or cutover was performed.
+
+The host-scheduler gap is now closed without broad cleanup authority: the
+idempotent `\SeferPakt\M18-DockerLifecyclePeriodic` task is registered and
+verified from `tools/register_docker_lifecycle_periodic_task.ps1`, invokes the
+canonical lifecycle entrypoint with `--apply` every six hours at limited
+interactive-user privilege, and completed a controlled run with
+`LastTaskResult=0x00000000`. Docker counts remained 70 containers, 194 images,
+1,205 volumes and 307 build-cache entries before and after; no image, volume,
+network or database was touched. The focused #12 proof touched only temporary
+isolated resources and cleaned them; source-provenance reconciliation prevents
+documentation commits from creating a new backup cycle.
 
 ## CANONICAL_MAINLINE_AND_M19_HANDOFF_V1 (2026-11-27)
 

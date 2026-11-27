@@ -10,19 +10,23 @@ import {
   cancelEnrollmentRequest,
   cancelRecoveryRequest,
   createEnrollmentRequest,
+  createCrossDeviceEnrollmentRequest,
   createRegistrationOptions,
   createRecoveryRequest,
+  createSessionStepUpOptions,
   createStepUpOptions,
   getEnrollmentRequest,
   getRecoveryRequest,
   issueEnrollmentApproval,
   issueOwnerBootstrapApproval,
+  hasOperationPasskeyStepUp,
   listEnrollmentApprovals,
   listEnrollmentRequests,
   listRecoveryRequests,
   listCredentials,
   revokeCredential,
   verifyRegistration,
+  verifySessionStepUp,
   verifyStepUp,
 } from "../auth/passkey.js";
 
@@ -33,12 +37,19 @@ function currentPassword(req) {
   return String(req.body?.currentPassword || "");
 }
 
-async function requireRegistrationReauth(req) {
+async function requireRegistrationReauth(req, { operationAction = null } = {}) {
   assertPasskeyRole(req.user);
   const password = currentPassword(req);
   if (!password) throw httpError(400, "CURRENT_PASSWORD_REQUIRED", "Güvenli cihaz kaydı için mevcut şifre gerekli.");
   const valid = await bcrypt.compare(password, req.user.passwordHash);
   if (!valid) throw httpError(401, "CURRENT_PASSWORD_INVALID", "Mevcut şifre doğrulanamadı.");
+
+  // requireStepUpWrite has already atomically consumed the exact operation
+  // proof and marked the request. Keep the password re-authentication, but do
+  // not demand a separate legacy session step-up for the same DEVICE_REVOKE
+  // operation. This preserves both independent factors without rejecting the
+  // operation-bound Passkey that just passed the canonical guard.
+  if (operationAction && hasOperationPasskeyStepUp(req, operationAction)) return;
 
   // In production-like privileged sessions, the first credential registration
   // must not become a password-only TOTP bypass. Existing step-up remains
@@ -90,6 +101,14 @@ passkeyRouter.post("/passkeys/enrollment-requests", authRequired(), asyncHandler
   }));
 }));
 
+passkeyRouter.post("/passkeys/cross-device-enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await createCrossDeviceEnrollmentRequest({
+    req,
+    currentPassword: req.body?.currentPassword,
+    idempotencyKey: req.body?.idempotencyKey,
+  }));
+}));
+
 passkeyRouter.get("/passkeys/enrollment-requests", authRequired(), asyncHandler(async (req, res) => {
   assertPasskeyRole(req.user);
   return res.json(await listEnrollmentRequests({ req }));
@@ -135,6 +154,7 @@ passkeyRouter.post("/passkeys/registration/options", authRequired(), asyncHandle
     enrollmentApprovalId: req.body?.enrollmentApprovalId,
     enrollmentAction: req.body?.enrollmentAction,
     passkeyStepUpToken: req.body?.passkeyStepUpToken,
+    authenticatorAttachment: req.body?.authenticatorAttachment,
   }));
 }));
 
@@ -155,7 +175,7 @@ passkeyRouter.get("/security/devices", authRequired(), asyncHandler(async (req, 
 }));
 
 passkeyRouter.post("/security/devices/:id/revoke", authRequired(), requireStepUpWrite("ROOM", "SUPER_ADMIN", "COMPANY"), asyncHandler(async (req, res) => {
-  await requireRegistrationReauth(req);
+  await requireRegistrationReauth(req, { operationAction: "DEVICE_REVOKE" });
   return res.json(await revokeCredential({ req, credentialRecordId: req.params.id }));
 }));
 
@@ -168,6 +188,19 @@ passkeyRouter.post("/passkeys/step-up/verify", authRequired(), asyncHandler(asyn
   assertPasskeyRole(req.user);
   const response = req.body?.response || req.body?.credential || req.body;
   return res.json(await verifyStepUp({
+    req,
+    response,
+    challengeId: req.body?.challengeId,
+  }));
+}));
+
+passkeyRouter.post("/passkeys/session-step-up/options", authRequired(), asyncHandler(async (req, res) => {
+  return res.json(await createSessionStepUpOptions({ req }));
+}));
+
+passkeyRouter.post("/passkeys/session-step-up/verify", authRequired(), asyncHandler(async (req, res) => {
+  const response = req.body?.response || req.body?.credential || req.body;
+  return res.json(await verifySessionStepUp({
     req,
     response,
     challengeId: req.body?.challengeId,

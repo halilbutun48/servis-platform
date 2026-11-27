@@ -298,6 +298,8 @@
     "check:product-extensions": "node backend/scripts/run_product_extensions_check_chain.js",
     "check:docker-lifecycle": "node --test backend/scripts/canonical_docker_lifecycle.continuation234.test.js",
     "check:docker-lifecycle-producer": "node --test backend/scripts/docker_lifecycle_producer_contract.test.mjs",
+    "audit:docker-lifecycle-periodic": "node backend/scripts/lib/dockerLifecycleContract.mjs",
+    "install:docker-lifecycle-periodic": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/register_docker_lifecycle_periodic_task.ps1",
     "check:package-ownership-delta": "node backend/scripts/package_ownership_delta_01_check.js",
     "check:core-regression": "node backend/scripts/run_guard_regression_chain.js --tier core",
     "check:extended-regression": "node backend/scripts/run_guard_regression_chain.js --tier extended",

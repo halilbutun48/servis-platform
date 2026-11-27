@@ -9,14 +9,45 @@ const panelSource = fs.readFileSync(path.join(directory, "panels/shared/TrustedD
 const apiSource = fs.readFileSync(path.join(directory, "api.js"), "utf8");
 const appSource = fs.readFileSync(path.join(directory, "App.jsx"), "utf8");
 const navSource = fs.readFileSync(path.join(directory, "utils/roleNavigation.js"), "utf8");
+const screenRegistrySource = fs.readFileSync(path.join(directory, "copilot/screenRegistry.js"), "utf8");
+
+function registryRoleBlock(role) {
+  const start = screenRegistrySource.indexOf(`  ${role}: [`);
+  assert.notEqual(start, -1, `${role} registry missing`);
+  const next = screenRegistrySource.indexOf("\n  ],", start);
+  return screenRegistrySource.slice(start, next === -1 ? screenRegistrySource.length : next);
+}
 
 test("trusted device UX keeps the safe enrollment and recovery boundary visible", () => {
+  assert.match(panelSource, /const SUPPORTED_ROLES = new Set\(\["SUPER_ADMIN", "ROOM", "COMPANY"\]\)/);
+  assert.match(panelSource, /const adminRecovery = \["ROOM", "SUPER_ADMIN"\]/);
   assert.match(panelSource, /getPasskeyRegistrationOptions/);
   assert.match(panelSource, /createPasskeyEnrollmentRequest/);
   assert.match(panelSource, /İlk cihaz kaydı için onay iste/);
+  assert.match(panelSource, /createPasskeyCrossDeviceEnrollmentRequest/);
+  assert.match(panelSource, /trusted-device-cross-device-request/);
+  assert.match(panelSource, /Başka cihaz kayıt talebiniz mevcut güvenilir cihazınızın işlem bağlı Passkey onayını bekliyor/);
+  assert.match(panelSource, /Başka cihaz kaydını onayla/);
+  assert.match(panelSource, /CROSS_DEVICE_ENROLLMENT/);
   assert.match(panelSource, /INITIAL_ENROLLMENT/);
   assert.match(panelSource, /listPasskeyEnrollmentApprovals\(token\)/);
-  assert.match(panelSource, /Yetkili kurum onayının süresi dolmuş/);
+  assert.match(panelSource, /getCrossDeviceApprovalUnavailableMessage/);
+  assert.match(panelSource, /enrollmentRequestId/);
+  assert.match(panelSource, /crossDeviceRequestStatus/);
+  assert.match(panelSource, /String\(item\.enrollmentRequestId\) === String\(crossDeviceRequest\.id\)/);
+  assert.match(panelSource, /Bu bilgisayarı/);
+  assert.match(panelSource, /Bu telefonu/);
+  assert.match(panelSource, /güvenilir cihaz olarak kaydedildi/);
+  assert.match(panelSource, /Telefonla QR \/ başka cihaz üzerinden doğrulama/);
+  assert.match(panelSource, /trusted-device-registration-attachment/);
+  assert.match(panelSource, /authenticatorAttachment: registrationAttachment/);
+  assert.match(panelSource, /Yeni cihaz kayıt talebi aç/);
+  assert.match(panelSource, /trusted-device-cross-device-expired/);
+  assert.match(panelSource, /PASSKEY_REGISTRATION_STEPS/);
+  assert.match(panelSource, /getPasskeyRegistrationFailureMessage/);
+  assert.match(panelSource, /cancelCrossDeviceEnrollment/);
+  assert.match(panelSource, /status: "CANCELED"/);
+  assert.match(panelSource, /Başka cihaz kayıt talebi iptal edildi/);
   assert.match(panelSource, /trusted-device-enrollment-approval/);
   assert.match(panelSource, /İlk cihaz kaydını onayla/);
   assert.match(panelSource, /ENROLLMENT_APPROVAL_ISSUE/);
@@ -24,17 +55,27 @@ test("trusted device UX keeps the safe enrollment and recovery boundary visible"
   assert.match(panelSource, /getOptionalAdminPasskeyStepUpToken/);
   assert.match(apiSource, /issuePasskeyEnrollmentApproval[\s\S]*x-passkey-step-up-token/);
   assert.match(apiSource, /issuePasskeyRecoveryApproval[\s\S]*x-passkey-step-up-token/);
+  assert.match(apiSource, /cross-device-enrollment-requests/);
   assert.match(apiSource, /issuePasskeyOwnerBootstrapApproval[\s\S]*owner-bootstrap\/approvals/);
   assert.match(panelSource, /VITE_PASSKEY_OWNER_BOOTSTRAP_ENABLED/);
   assert.match(panelSource, /trusted-device-owner-bootstrap-grant/);
   assert.match(panelSource, /İzole yönetici onayını uygula/);
   assert.match(panelSource, /PASSKEY_OWNER_BOOTSTRAP_TARGET_MISMATCH/);
   assert.match(panelSource, /currentPassword/);
+  assert.match(panelSource, /recoveryCancelPassword/);
+  assert.match(panelSource, /trusted-device-recovery-cancel-password/);
+  assert.match(panelSource, /Talebi iptal etmek için mevcut şifrenizi yazın/);
+  assert.match(panelSource, /currentPassword: recoveryCancelPassword/);
+  assert.match(panelSource, /setRecoveryCancelPassword\(""\)/);
   assert.match(panelSource, /PASSKEY_REGISTRATION_REAUTH_REQUIRED/);
   assert.match(panelSource, /Son güvenilir cihaz kaldırılamaz/);
   assert.match(panelSource, /yalnızca cihaz kimliğiyle geri vermiyoruz/);
   assert.match(panelSource, /Hesap kurtarma onayı bulundu/);
   assert.match(panelSource, /önceki güvenilir cihazlar iptal edilir/);
+  assert.match(panelSource, /preserveRecoveryCompletion/);
+  assert.match(panelSource, /Kurtarma tamamlandı\. Yeni güvenilir cihazınızla devam edebilirsiniz/);
+  assert.match(panelSource, /removeItem\(`seferpakt_passkey_recovery_request_/);
+  assert.match(panelSource, /status: "CONSUMED"/);
   assert.match(panelSource, /Cihaz PIN'i veya biyometrik doğrulama tarayıcının kendi güvenli penceresinde alınır/);
   assert.doesNotMatch(panelSource, /challengeId.*Kullanıcı/);
 });
@@ -44,4 +85,10 @@ test("trusted device UX is a real protected shared route with supported-role nav
   assert.match(appSource, /\/shared\/security-devices/);
   assert.match(navSource, /Güvenilir Cihazlar/);
   assert.match(navSource, /TRUSTED_DEVICES_ENTRY/);
+  assert.match(registryRoleBlock("ROOM"), /TRUSTED_DEVICES/);
+  assert.match(registryRoleBlock("COMPANY"), /TRUSTED_DEVICES/);
+  assert.match(registryRoleBlock("SUPER_ADMIN"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("DRIVER"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("PERSONEL"), /TRUSTED_DEVICES/);
+  assert.doesNotMatch(registryRoleBlock("PARENT"), /TRUSTED_DEVICES/);
 });

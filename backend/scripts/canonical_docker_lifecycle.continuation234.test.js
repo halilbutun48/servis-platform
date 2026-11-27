@@ -4,9 +4,11 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { classifyDemoTestResource, DEMO_TEST_RETENTION_POLICY } from "./lib/dockerLifecycleContract.mjs";
 
 const root = process.cwd();
 const composePath = path.join(root, "infra/docker-compose.clean-demo.yml");
+const backendDockerfilePath = path.join(root, "backend/Dockerfile");
 const deployPath = path.join(root, "tools/deploy_clean_demo.ps1");
 const cleanupPath = path.join(root, "tools/cleanup_clean_demo_temp.ps1");
 const lifecycleRegistryPath = path.join(os.tmpdir(), "seferpakt-docker-lifecycle-v1");
@@ -43,6 +45,21 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   assert.match(compose, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
 });
 
+test("API healthcheck HTTPS guard ile proxy başlık sözleşmesini korur", () => {
+  const compose = fs.readFileSync(composePath, "utf8");
+  const dockerfile = fs.readFileSync(backendDockerfilePath, "utf8");
+  assert.match(
+    compose,
+    /fetch\('http:\/\/127\.0\.0\.1:3000\/health',\{headers:\{'x-forwarded-proto':'https'\}\}\)/
+  );
+  assert.match(
+    dockerfile,
+    /fetch\('http:\/\/127\.0\.0\.1:3000\/health',\{headers:\{'x-forwarded-proto':'https'\}\}\)/
+  );
+  assert.doesNotMatch(compose, /REQUIRE_HTTPS\s*:\s*["']?0/);
+  assert.doesNotMatch(dockerfile, /REQUIRE_HTTPS\s*:\s*["']?0/);
+});
+
 test("canonical six services and data resources are protected by explicit lifecycle labels", () => {
   const compose = fs.readFileSync(composePath, "utf8");
   for (const service of ["db", "redis", "api", "frontend", "osrm", "solver"]) {
@@ -55,6 +72,34 @@ test("canonical six services and data resources are protected by explicit lifecy
   }
   assert.match(compose, /clean_demo_pgdata:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
   assert.match(compose, /clean_demo_net:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
+});
+
+test("limited DEMO/TEST retention protects data and retires only exact expired disposable containers", () => {
+  assert.equal(DEMO_TEST_RETENTION_POLICY.id, "demo-test-limited-v1");
+  assert.equal(classifyDemoTestResource({ kind: "container", name: "seferpakt-db-1", state: "running" }).status, "PROTECTED");
+  assert.equal(classifyDemoTestResource({ kind: "volume", name: "anonymous-volume" }).status, "UNKNOWN");
+  assert.equal(classifyDemoTestResource({ kind: "image", name: "old-demo-image" }).status, "UNKNOWN");
+  const expired = {
+    retentionUntil: new Date(Date.now() - 2_000).toISOString(),
+    rollbackUntil: new Date(Date.now() - 1_000).toISOString(),
+    state: "completed",
+    cleanupApproved: true,
+  };
+  assert.equal(classifyDemoTestResource({
+    kind: "container",
+    name: "old-demo-api",
+    labels: { "com.seferpakt.lifecycle": "codex-disposable-v1", "com.seferpakt.scope": "disposable" },
+    state: "exited",
+    lifecycleRecord: expired,
+  }).status, "ELIGIBLE_FOR_RETIREMENT");
+  assert.equal(classifyDemoTestResource({
+    kind: "container",
+    name: "old-demo-api",
+    labels: { "com.seferpakt.lifecycle": "codex-disposable-v1", "com.seferpakt.scope": "disposable" },
+    state: "exited",
+    mounted: true,
+    lifecycleRecord: expired,
+  }).status, "UNKNOWN");
 });
 
 test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {
@@ -78,6 +123,21 @@ test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {
   assert.match(cleanup, /-not \$hasMounts/);
   assert.match(cleanup, /ComposeProject\s+-ne\s+"seferpakt"/);
   assert.doesNotMatch(cleanup, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans|docker\s+rm\s+-f|docker\s+stop|docker\s+volume\s+rm|docker\s+network\s+rm/i);
+});
+
+test("owner bootstrap counts only running containers as active port owners", (t) => {
+  const operatorPath = process.env.M18_OPERATOR_SCRIPT_PATH || "C:\\Users\\halil\\SeferPaktOwnerPublic\\Deploy-SeferPaktM18OwnerBootstrap.ps1";
+  if (!fs.existsSync(operatorPath)) {
+    console.log("OWNER_BOOTSTRAP_PORT_OWNER_REGRESSION=NOT_PROVEN");
+    t.skip("owner bootstrap script is not present on this host");
+    return;
+  }
+  const operatorSource = fs.readFileSync(operatorPath, "utf8");
+  const portOwnerBlock = operatorSource.match(/function Get-HostPortOwners[\s\S]*?\r?\n\}\r?\n/iu)?.[0];
+  assert.ok(portOwnerBlock, "owner bootstrap port-owner function must be present");
+  assert.match(portOwnerBlock, /docker\s+ps\s+-q(?![a-z])/iu);
+  assert.doesNotMatch(portOwnerBlock, /docker\s+ps\s+-aq/iu);
+  assert.match(portOwnerBlock, /stopped rollback containers remain|Only running containers own host ports/iu);
 });
 
 test("live disposable inventory keeps unregistered legacy resources fail-closed and rejects incomplete registered contract labels", (t) => {

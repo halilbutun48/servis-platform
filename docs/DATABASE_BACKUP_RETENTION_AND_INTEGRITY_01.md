@@ -111,11 +111,27 @@ Production restore, canonical DB overwrite, migration reset, reseed and blind mi
 - npm --prefix backend run backup:acceptance
 - npm run check:databasebackupretentionandintegrity01
 
-Scheduled execution is deployment-owned. #12 provides one deterministic service/CLI owner and does not start a second scheduler or run backup generation on every API startup.
+Scheduled backup generation remains deployment-owned and is not triggered by the
+lifecycle task. Lifecycle reconciliation is separate and uses the repository-owned
+bounded sweep; on the supported Windows host its canonical schedule is the
+idempotent `\SeferPakt\M18-DockerLifecyclePeriodic` task:
+
+```powershell
+npm run audit:docker-lifecycle-periodic -- --once
+# install or verify the six-hour host task
+npm run install:docker-lifecycle-periodic
+# --apply is explicit and still removes only exact, expired, mountless,
+# approved disposable containers; it never prunes images/volumes/networks/DBs
+```
+
+#12 provides one deterministic backup service/CLI owner and does not start a
+second backup scheduler or run backup generation on every API startup. The
+lifecycle sweep does not generate backups and cannot authorize a backup,
+restore, migration or canonical cutover.
 
 ## 9) Acceptance evidence
 
-Current acceptance evidence is written to backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json and is bound to sourceHead. The focused checker rejects missing, stale or failed evidence.
+Current acceptance evidence is written to `backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json`. `sourceHead` records the actual producer/runtime commit that created the proof; it is not compared to the later Git `HEAD` when a checkpoint changes only documentation or evidence ownership. Freshness is bound to the exact `sourceProvenanceIdentity` emitted by the canonical backup producer: the backup service, archive facade, admin restore route, acceptance producer and canonical Prisma schema source set. A semantic change to any of those sources requires fresh acceptance; docs-only checkpoint commits do not create a new backup cycle. A Prisma source change that is proven by Git to be whitespace/blank-line-only, with every executable backup-producer file unchanged, is accepted as `PRISMA_FORMAT_ONLY_COMPATIBLE`; this does not accept a model, field, migration, backup-owner or restore-behavior change. The focused checker rejects missing, failed, semantically mismatched or unproven evidence and never accepts a source-only or hash-only receipt.
 
 Required proof includes:
 
@@ -128,7 +144,7 @@ Required proof includes:
 - retention, protected-backup, low-disk, path-traversal and failure-observability negatives
 - no secrets, runtime-data access, backup payload tracking or temporary artifact leak
 
-Observed isolated fixture in the current proof: sourceRows=149, restoredRows=149, PostgreSQL 16.13, and dbOk=true.
+Observed isolated fixture in the current proof: sourceRows=173, restoredRows=173, PostgreSQL 16.13, and dbOk=true. The current proof is backup `bkp_ca90c9e9-0641-4ca2-91d7-b9921b01fffc`, archive SHA-256 `ec9bbb5132b3e7af6fe23688f5fa976ac2d31ec5701d9bed7a3a438fdd2180df`, with source-provenance digest `462ba46441b5091eb00fe84bdd3546b3684ba296af6157475d3561f6fb3e56a4`; the focused checker result is `24/24 PASS` and no active database was restored or overwritten.
 
 ## 10) Release gate and non-goals
 

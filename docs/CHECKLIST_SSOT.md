@@ -30,6 +30,28 @@ Before milestone start and closure, read [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-
 - Sonraki kontrollü iş: `M90`
 - Tam güven için `tools\verify_living_static.ps1` ve `tools\verify_living_runtime.ps1 -To 89` birlikte okunmalıdır.
 
+## M18 production pre-launch blockers — 2026-11-27
+
+- `#35 BLOCKING_NOT_PROVEN`: final MFA/step-up policy, TOTP removal decision,
+  provider matrix and production security acceptance.
+- `#36 BLOCKING_NOT_PROVEN`: separate physical owner-device proof for offline
+  SUPER_ADMIN recovery; same-PC/USB DEMO preparation is not production proof.
+- `#38 BLOCKING_NOT_PROVEN`: production hardening and public HTTPS/current-build
+  release proof.
+- `PRISMA_PROVENANCE`: active source ownership and Prisma identity are reconciled
+  from real file hashes; `security_kvkk_final_01_check.js` is `261/261 PASS`.
+  Package ownership is `1616/1616 PASS` with `unowned=0` and `unexplained=0`;
+  the focused #12 backup-retention acceptance is `24/24 PASS` with current
+  producer provenance and isolated restore evidence; inherited WIP ownership
+  is not a blocker. Same-build/public and #35/#36/#38 production gates remain
+  separately blocking and are not reopened here.
+- Docker lifecycle scheduler: `\SeferPakt\M18-DockerLifecyclePeriodic` is
+  verified by `tools\register_docker_lifecycle_periodic_task.ps1`; it runs the
+  exact-owner container-only sweep every six hours and preserves images,
+  volumes, networks, DBs, M19 and rollback resources.
+- `M18_FULL_D_LEVEL_CLOSED=false` and `SAFE_TO_PROMOTE=false`; no migration,
+  seed, restore, TOTP removal, USB action, public cutover or merge is implied.
+
 ## PRE-#18 current foundation state
 
 ### Immutable closure stage (2026-09-25)

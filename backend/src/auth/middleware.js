@@ -158,6 +158,15 @@ export function requireStepUp(...roles) {
       }
     }
 
+    const sessionPasskeyOnly = String(req.auth?.stepUpProvider || "").toLowerCase() === "passkey"
+      && String(req.auth?.stepUpScope || "").toLowerCase() === "session"
+      && Number(req.auth?.stepUpUntil || 0) >= Date.now();
+    if (operationAction && sessionPasskeyOnly) {
+      // A session-scoped Passkey assertion never authorizes an operation-scoped
+      // write. The caller must obtain the exact action proof above.
+      return passkeyStepUpRequiredResponse(res);
+    }
+
     const provider = getStepUpProvider();
     if (provider === "sms") {
       return sendErrorResponse(res, httpError(503, "STEP_UP_PROVIDER_NOT_READY", "SMS doğrulama henüz bağlı değil."));

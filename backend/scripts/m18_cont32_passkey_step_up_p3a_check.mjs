@@ -13,6 +13,11 @@ const middleware = read("src/auth/middleware.js");
 const passkey = read("src/auth/passkey.js");
 const schema = read("prisma/schema/identity.prisma");
 const migration = read("prisma/migrations/20261122180000_m18_passkey_step_up_p3a/migration.sql");
+const passkeysRoute = read("src/routes/passkeys.js");
+const authRoute = read("src/routes/auth.js");
+const webApi = fs.readFileSync(path.join(root, "..", "web/src/api.js"), "utf8");
+const webCard = fs.readFileSync(path.join(root, "..", "web/src/panels/shared/TotpStepUpCard.jsx"), "utf8");
+const webMiddleware = read("src/auth/middleware.js");
 
 const checks = [];
 async function check(name, fn) {
@@ -54,6 +59,30 @@ await check("enrollment_approval_and_device_revoke_keep_step_up_boundary", () =>
   assert.match(read("src/routes/passkeys.js"), /security\/devices\/:id\/revoke[\s\S]*requireStepUpWrite\("ROOM", "SUPER_ADMIN", "COMPANY"\)/);
   assert.match(passkey, /requireExistingStepUp\(req, PASSKEY_OPERATION_ACTIONS\.ENROLLMENT_APPROVAL_ISSUE\)/);
   assert.match(middleware, /req\.passkeyStepUpAction = operationAction/);
+});
+
+await check("session_passkey_step_up_has_separate_routes_and_scope", () => {
+  assert.match(passkeysRoute, /passkeys\/session-step-up\/options/);
+  assert.match(passkeysRoute, /passkeys\/session-step-up\/verify/);
+  assert.match(passkey, /PASSKEY_SESSION_STEP_UP_ACTION = "SESSION_STEP_UP"/);
+  assert.match(passkey, /stepUpProvider: "passkey"/);
+  assert.match(passkey, /stepUpScope: "session"/);
+  assert.match(authRoute, /passkeyStepUpEnabled: isPasskeyStepUpEnabled\(\)/);
+});
+
+await check("session_proof_never_authorizes_operation_proof", () => {
+  assert.match(webMiddleware, /sessionPasskeyOnly/);
+  assert.match(webMiddleware, /session-scoped Passkey assertion never authorizes an operation-scoped/);
+  assert.match(passkey, /sessionPasskeyOnly/);
+  assert.match(passkey, /işlem bağlı Passkey doğrulaması gerekli/);
+});
+
+await check("security_banner_exposes_passkey_without_removing_totp", () => {
+  assert.match(webApi, /getPasskeySessionStepUpOptions/);
+  assert.match(webApi, /verifyPasskeySessionStepUp/);
+  assert.match(webCard, /Passkey ile doğrula/);
+  assert.match(webCard, /setupTotp/);
+  assert.match(webCard, /passkeyStepUpEnabled/);
 });
 
 const req = {

@@ -179,7 +179,7 @@ export async function verifyTotp(token, code) {
 
 // CONT-29 P1 foundation. These helpers do not replace the existing TOTP
 // guard yet; the corrective integration remains opt-in until accepted.
-export async function getPasskeyRegistrationOptions({ currentPassword, token, label, enrollmentApprovalId, enrollmentAction, passkeyStepUpToken } = {}) {
+export async function getPasskeyRegistrationOptions({ currentPassword, token, label, enrollmentApprovalId, enrollmentAction, passkeyStepUpToken, authenticatorAttachment } = {}) {
   return api("/api/auth/passkeys/registration/options", {
     method: "POST",
     token,
@@ -189,6 +189,7 @@ export async function getPasskeyRegistrationOptions({ currentPassword, token, la
       ...(enrollmentApprovalId ? { enrollmentApprovalId } : {}),
       ...(enrollmentAction ? { enrollmentAction } : {}),
       ...(passkeyStepUpToken ? { passkeyStepUpToken } : {}),
+      ...(authenticatorAttachment ? { authenticatorAttachment } : {}),
     },
   });
 }
@@ -217,6 +218,14 @@ export async function createPasskeyEnrollmentRequest({ currentPassword, idempote
   });
 }
 
+export async function createPasskeyCrossDeviceEnrollmentRequest({ currentPassword, idempotencyKey, token } = {}) {
+  return api("/api/auth/passkeys/cross-device-enrollment-requests", {
+    method: "POST",
+    token,
+    body: { currentPassword, idempotencyKey },
+  });
+}
+
 export async function listPasskeyEnrollmentRequests(token) {
   return api("/api/auth/passkeys/enrollment-requests", { method: "GET", token });
 }
@@ -233,12 +242,12 @@ export async function cancelPasskeyEnrollmentRequest({ id, currentPassword, toke
   });
 }
 
-export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, token, passkeyStepUpToken } = {}) {
+export async function issuePasskeyEnrollmentApproval({ targetUserId, enrollmentRequestId, action = "INITIAL_ENROLLMENT", token, passkeyStepUpToken } = {}) {
   return api("/api/auth/passkeys/enrollment-approvals", {
     method: "POST",
     token,
     headers: passkeyStepUpToken ? { "x-passkey-step-up-token": passkeyStepUpToken } : undefined,
-    body: { targetUserId, action: "INITIAL_ENROLLMENT", enrollmentRequestId },
+    body: { targetUserId, action, enrollmentRequestId },
   });
 }
 
@@ -298,6 +307,18 @@ export async function getPasskeyStepUpOptions({ action, token } = {}) {
 
 export async function verifyPasskeyStepUp({ challengeId, response, token } = {}) {
   return api("/api/auth/passkeys/step-up/verify", {
+    method: "POST",
+    token,
+    body: { challengeId, response },
+  });
+}
+
+export async function getPasskeySessionStepUpOptions(token) {
+  return api("/api/auth/passkeys/session-step-up/options", { method: "POST", token, body: {} });
+}
+
+export async function verifyPasskeySessionStepUp({ challengeId, response, token } = {}) {
+  return api("/api/auth/passkeys/session-step-up/verify", {
     method: "POST",
     token,
     body: { challengeId, response },

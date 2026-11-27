@@ -19,7 +19,8 @@ SeferPakt, servis tedarikini buluşturan, sözleşmeden vardiyaya otomatik opera
 - Overlay geçmişi: `docs/overlays/`
 
 ## Mevcut teknik fotoğraf
-- Kapasite/load baz cizgisi tekil infra envelope üzerinde okunur: `1x api + 1x db + 1x redis + 1x osrm + 1x solver`.
+- Normal Compose işletimi `--profile routing` ile sabit altı core servisi çalıştırır: `db + redis + api + frontend + osrm + solver`; M19, kabul/restore ve rollback kaynakları run-scoped ve ayrı tutulur. Salt varsayılan profil yalnız `db/redis/api/frontend` gösterir; routing profili altı-servis hedefinin parçasıdır.
+- Docker lifecycle sweep’i `\SeferPakt\M18-DockerLifecyclePeriodic` göreviyle altı saatte bir çalışır. Kurulum/doğrulama: `npm run install:docker-lifecycle-periodic`; sweep yalnızca eşleşen, süresi dolmuş, mount’suz disposable container’ları temizleyebilir; image/volume/network/DB prune etmez.
 - 500 araç cliff'i queue/worker split ile kapandı; 1000 araç 120s staggered kısa ve soak temiz.
 - 2 yıllık retention politikasında `GpsPoint` ile `AuditLog` aynı sınıfta değildir; archive / hot ayrımı yapılır.
 - Region/sharding yönü logical region, super-admin yüzeyleri ve field rollout runbook ile resmi hale geldi.

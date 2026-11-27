@@ -408,6 +408,78 @@ function roleKey(user) {
   return role;
 }
 
+const ROLE_SECURITY_GUIDANCE = Object.freeze({
+  SUPER_ADMIN: Object.freeze({
+    key: "PASSKEY_TRUSTED_DEVICE_ADMIN",
+    reply: "Güvenilir cihaz ve Passkey yönetimi için yetkili ekran Güvenilir Cihazlar. Mevcut Passkey, onaylı kurtarma ve işlem bağlı ek doğrulama birlikte korunur. Offline owner recovery, ayrı fiziksel owner cihazı ve TOTP kararı üretim ön koşuludur; burada otomatik olarak açılmaz.",
+    nextAction: "Güvenilir Cihazlar ekranını açıp yalnız kendi SUPER_ADMIN kapsamındaki durumu oku; onay veya fiziksel grant işlemi başlatma.",
+    path: "/shared/security-devices",
+  }),
+  ROOM: Object.freeze({
+    key: "PASSKEY_TRUSTED_DEVICE_ROOM",
+    reply: "ROOM için güvenilir cihaz kaydı, mevcut cihazla işlem bağlı Passkey doğrulaması ve yetkili kurum onayıyla Güvenilir Cihazlar ekranında yürür. Kurtarma talebi tüketilince yeni cihaz kaydı tamamlanır; tenant dışına çıkılmaz.",
+    nextAction: "Güvenilir Cihazlar ekranını aç; mevcut cihazı, bekleyen talebi ve onay durumunu kontrol et. Sefer Abi adına kayıt veya onay yazmıyorum.",
+    path: "/shared/security-devices",
+  }),
+  COMPANY: Object.freeze({
+    key: "PASSKEY_TRUSTED_DEVICE_COMPANY",
+    reply: "COMPANY için güvenilir cihaz ve Passkey işlemleri Güvenilir Cihazlar ekranındaki yetkili hesap ve kurum kapsamıyla sınırlıdır. Okul veya organizasyon bağlamı COMPANY yetkisini genişletmez; başka tenant cihazı veya kurtarma kaydı gösterilmez.",
+    nextAction: "Güvenilir Cihazlar ekranında kendi kurum kapsamını kontrol et; işlem bağlı onay olmadan cihaz ekleme veya kurtarma başlatma.",
+    path: "/shared/security-devices",
+  }),
+  SCHOOL: Object.freeze({
+    key: "PASSKEY_TRUSTED_DEVICE_COMPANY_CONTEXT",
+    reply: "Okul bağlamı COMPANY kimliğiyle aynı yetkili Güvenilir Cihazlar yüzeyini kullanır; Passkey kuralı kurum ve tenant sınırı içinde kalır. Bu ekran okul dışı kullanıcı veya gizli kayıt açmaz.",
+    nextAction: "Güvenilir Cihazlar ekranında yalnız bağlı okul kurumunun durumunu oku; yetki kapsamı dışındaki kayıtları isteme.",
+    path: "/shared/security-devices",
+  }),
+  ORGANIZATION: Object.freeze({
+    key: "PASSKEY_TRUSTED_DEVICE_COMPANY_CONTEXT",
+    reply: "Organizasyon bağlamı COMPANY kimliğiyle aynı yetkili Güvenilir Cihazlar yüzeyini kullanır; Passkey ve kurtarma yalnız bağlı organizasyon kapsamındadır. Başka tenant cihazı veya yönetici grant'i açılmaz.",
+    nextAction: "Güvenilir Cihazlar ekranında bağlı organizasyon kapsamını kontrol et; yönetici veya fiziksel owner işlemi başlatma.",
+    path: "/shared/security-devices",
+  }),
+  DRIVER: Object.freeze({
+    key: "DEVICE_BINDING_PIN_DRIVER",
+    reply: "DRIVER için kanonik güvenlik yolu mevcut cihaz bağlama ve PIN akışıdır; bütün rollere Passkey zorunluluğu uygulanmaz. PIN veya cihaz sorunu için sürücü ekranındaki yetkili akışı kullanılır.",
+    nextAction: "PIN değişikliği için PIN Değiştir ekranını aç; cihaz bağını veya PIN bilgisini paylaşma.",
+    path: "/driver/change-pin",
+  }),
+  PERSONEL: Object.freeze({
+    key: "LOW_FRICTION_PERSONEL",
+    reply: "PERSONEL için düşük sürtünmeli erişim korunur; zorunlu Passkey veya fiziksel owner işlemi dayatılmaz. Sefer Abi yalnız kendi servis ve yetkili ekran bağlamını açıklar.",
+    nextAction: "Kendi Servisim veya Canlı ekranından devam et; güvenlik ayarı gerekiyorsa yetkili yönetici ekranına yönel.",
+    path: "/personel/live",
+  }),
+  PARENT: Object.freeze({
+    key: "LOW_FRICTION_PARENT",
+    reply: "PARENT için düşük sürtünmeli erişim korunur; zorunlu Passkey veya fiziksel owner işlemi dayatılmaz. Sefer Abi yalnız çocuğunuzun bağlı servis ve görünür durumunu açıklar.",
+    nextAction: "Canlı ekranından devam et; hesap veya cihaz güvenliği sorunu varsa yetkili kurum yöneticisine başvur.",
+    path: "/parent/live",
+  }),
+});
+
+export function buildRoleSecurityGuidance({ user, message } = {}) {
+  const role = roleKey(user);
+  const policy = ROLE_SECURITY_GUIDANCE[role];
+  const text = normalize(message);
+  if (!policy || !/(passkey|güvenilir cihaz|guvenilir cihaz|kurtarma|recovery|totp|mfa|iki asamali|iki aşamalı|cihaz.*(?:kaydet|ekle|sil|bagla|bağla)|pin)/iu.test(text)) return null;
+  const supportsTrustedDevices = ["SUPER_ADMIN", "ROOM", "COMPANY", "SCHOOL", "ORGANIZATION"].includes(role);
+  return {
+    role,
+    policyKey: policy.key,
+    reply: policy.reply,
+    nextAction: policy.nextAction,
+    navigationTarget: supportsTrustedDevices && policy.path === "/shared/security-devices"
+      ? { label: "Güvenilir Cihazlar", path: policy.path, purpose: "Rolün yetkili güvenlik ve cihaz durumunu okumak için açılır." }
+      : { label: role === "DRIVER" ? "PIN Değiştir" : role === "PERSONEL" ? "Canlı" : "Canlı", path: policy.path, purpose: "Rolün kanonik güvenlik veya servis ekranını açmak için kullanılır." },
+    dataSources: ["kanonik rol güvenlik politikası", "yetkili ekran kataloğu"],
+    retrievedFacts: [`role.security.policy=${policy.key}`, `role.security.passkeyRequired=${supportsTrustedDevices ? "scoped" : "no"}`],
+    reasoning: "Güvenlik rehberi yalnız oturumdaki rol bağlamından üretildi; Sefer Abi cihaz kaydı, kurtarma onayı, grant veya iş verisi yazmadı.",
+    priority: "Rol güvenlik yolu",
+  };
+}
+
 // The parent live screen exposes an authorized selected service/vehicle. A
 // generic question such as "Çocuğumun bugün servisi var mı?" must stay bound
 // to that selected record; it must not fall through to a cross-domain count
@@ -1347,6 +1419,18 @@ export async function buildAuthorizedReasoningAnswer({ user, message, screenCont
       relatedEntityType: conversationState.selectedRelatedEntityType,
     } : null,
   });
+  const roleSecurityGuidance = buildRoleSecurityGuidance({ user, message });
+  if (roleSecurityGuidance) {
+    return reasoningResult({
+      role,
+      domainMap,
+      topic: "ROLE_SECURITY_GUIDANCE",
+      ...roleSecurityGuidance,
+      records: [],
+      retrievedFacts: roleSecurityGuidance.retrievedFacts,
+      semanticPlan: { ...semanticPlan, family: "UI_GUIDANCE", intentFamily: "UI_GUIDANCE" },
+    });
+  }
   const authorizationDecision = await authorizeSemanticRequest({ user, plan: semanticPlan });
   if (authorizationDecision.status === "DENY") {
     return reasoningResult({

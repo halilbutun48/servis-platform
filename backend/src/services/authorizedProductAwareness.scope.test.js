@@ -2,12 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildPersonnelKindScope,
+  buildRoleSecurityGuidance,
   buildRoomSelectedShiftScope,
   buildRoleScopedShiftNavigationTarget,
   isSelectedAgreementReadContext,
   mergeParentSelectedPersonnelFacts,
   resolveRoleScopedNavigationPath,
 } from "./authorizedProductAwareness.js";
+
+test("role security guidance preserves the canonical eight-role boundary", () => {
+  const supported = ["SUPER_ADMIN", "ROOM", "COMPANY", "SCHOOL", "ORGANIZATION"];
+  for (const role of supported) {
+    const result = buildRoleSecurityGuidance({ user: { role }, message: "Güvenilir cihazımı nereden yönetirim?" });
+    assert.equal(result.navigationTarget.path, "/shared/security-devices");
+    assert.match(result.reply, /Güvenilir Cihazlar|Passkey/);
+  }
+
+  const driver = buildRoleSecurityGuidance({ user: { role: "DRIVER" }, message: "Passkey herkese zorunlu mu, PIN yolum ne?" });
+  assert.equal(driver.navigationTarget.path, "/driver/change-pin");
+  assert.match(driver.reply, /PIN/);
+  assert.match(driver.reply, /uygulanmaz/);
+
+  for (const role of ["PERSONEL", "PARENT"]) {
+    const result = buildRoleSecurityGuidance({ user: { role }, message: "Güvenlik için Passkey gerekir mi?" });
+    assert.equal(result.navigationTarget.path, role === "PERSONEL" ? "/personel/live" : "/parent/live");
+    assert.match(result.reply, /düşük sürtünmeli|zorunlu Passkey/);
+  }
+});
 
 test("SCHOOL selected shift navigation stays inside the SCHOOL surface", () => {
   assert.deepEqual(

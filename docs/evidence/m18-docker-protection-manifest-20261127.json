@@ -1,0 +1,159 @@
+{
+  "schema": "M18_DOCKER_PROTECTION_MANIFEST_V1",
+  "manifestType": "evidence-only-protection-manifest",
+  "createdOn": "2026-11-27",
+  "sourceHead": "889176a8d81202f11d415274884e29dc98282055",
+  "scope": "M18 clean Docker baseline transition preparation; no anonymous-volume ownership rescan; no stop/reset/migration/cutover.",
+  "cleanupReceipt": {
+    "path": "docs/evidence/m18-final-hygiene-sustainability-exit-20261127.json",
+    "jsonValid": true,
+    "gitDiffCheck": "PASS",
+    "physicalDelta": {
+      "containers": "58 -> 57 (22 running)",
+      "volumes": "760 -> 753 (10 active)",
+      "buildCache": "298 / 8.638GB -> 206 / 7.136GB",
+      "exactVolumeBytesReclaimed": 424990608,
+      "buildCacheGBReclaimed": 1.502
+    }
+  },
+  "protectedContainers": {
+    "canonicalCore": [
+      "seferpakt-api",
+      "seferpakt-frontend",
+      "seferpakt-db-1",
+      "seferpakt-redis-1",
+      "seferpakt-osrm-1",
+      "seferpakt-solver-1"
+    ],
+    "m18OwnerRuntime53221": [
+      "seferpakt-cont75-owner-aec8bc74-20261127-api",
+      "seferpakt-cont75-owner-aec8bc74-20261127-frontend",
+      "seferpakt-cont75-owner-aec8bc74-20261127-redis"
+    ],
+    "m18SecurityAcceptance53222": [
+      "seferpakt-m18-security-acceptance-20261127-api",
+      "seferpakt-m18-security-acceptance-20261127-frontend",
+      "seferpakt-m18-security-acceptance-20261127-redis"
+    ],
+    "m18DatabasesAndBackups": [
+      "seferpakt-cont67-db-20261124125240-34320",
+      "seferpakt-m18-backup-53e3526b-20261127",
+      "seferpakt-m18-backup-ba1810d7-20261127",
+      "seferpakt-m18-backup-ce9b09ea-20261127",
+      "seferpakt-cont75-recovery-bkp21aca-20261127"
+    ],
+    "m19Proof": ["seferpakt-m19-copilot-proof-db-20261125"],
+    "otherKnownProtectedDemo": ["seferpakt-cont34-db-20261122"],
+    "rollbackContainers": [
+      "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-545d8508-health-proxy",
+      "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-aec8bc74",
+      "seferpakt-cont75-owner-aec8bc74-20261127-frontend-rollback-aec8bc74",
+      "seferpakt-m18-security-acceptance-20261127-api-rollback-29e1ec6f",
+      "seferpakt-m18-security-acceptance-20261127-frontend-rollback-7a00d072"
+    ]
+  },
+  "protectedVolumes": {
+    "named": [
+      "seferpakt_clean_demo_pgdata",
+      "seferpakt-m18-backup-53e3526b-20261127-pgdata",
+      "seferpakt-m18-backup-ba1810d7-20261127-pgdata",
+      "seferpakt-m18-backup-ce9b09ea-20261127-pgdata",
+      "seferpakt_cont75_recovery_bkp21aca_20261127_pgdata",
+      "seferpakt-cont34-dbdata-20261122"
+    ],
+    "knownDirectRuntimeVolumes": [
+      "99a5594fa405f333ff443cc9f29cf1b2a0ad597483b34394adaf13d3a090f060",
+      "21bd679ac4119e24c3c2740cc267dd18a022a3115058ae1592d5f4ab770722f2",
+      "ac76b7f829aa582896c69d5cbaa39c21ae86047867d8e55d27138cc48469dfa8",
+      "9ca82d129ac3401798db1216d2d097afda29620b41d0562ad5ead1d4e8a1f358"
+    ],
+    "bindMounts": ["D:/servis-platform/infra/osrm-data -> /data (canonical OSRM)"]
+  },
+  "protectedImages": [
+    "sha256:04bbf113376347eda836bb8ab957b3bd9eb5df6a9cae5ee5c8087d1a75964116",
+    "sha256:24ea2ef630301e40f8e16f2329ea13008cf2f8bd0dec730c9cda768085f2f80e",
+    "sha256:2586e2a95d1c9b31cb2967feb562948f7d364854453d703039b6efa45fe48417",
+    "sha256:6b65d34568f0a4405987f092f65424d199b3086e6c47eefa1f41a7c3fc5ebebe",
+    "sha256:9f801e6350ada644899d60791f1c532ac0ffc25cf43f3cf276238ccb7396c9a6",
+    "sha256:a5995dfdf108997f8a7c9587f54fad5e94ed5848de5236a6b28119e99efd67e0",
+    "sha256:af5d4a83fb90086a43b1ae2ca22872e6768766ad5fcbb07a29ff90ec644ee409",
+    "sha256:b6ff1c6bb1bfbf145784e5a567f062230488687cd9d954c2c180e3f6f5b22439"
+  ],
+  "protectedOtherProjectOrLegacyNamedVolumes": [
+    "a3b_room_auth_pgdata",
+    "infra_servis_pgdata",
+    "servis-core-v1_pgdata",
+    "servis-core-v1-fixed_pgdata",
+    "servis-core-v1-fixed2_pgdata",
+    "servis-core-v1-fixed3_pgdata",
+    "servis-core-v1-fixed4_pgdata",
+    "servis-core-v1-fixed5_pgdata",
+    "servis-platform_servis_pg",
+    "servis-platform_servis_pgdata",
+    "servis-platform_v3_postgres_data",
+    "servis-platform_v5_fix2_postgres_data",
+    "servis-platform_v5_fix3_postgres_data",
+    "servis-platform_v5_postgres_data",
+    "servis-platform-eski_servis_pgdata"
+  ],
+  "protectedEvidence": {
+    "directory": "docs/evidence",
+    "currentReceipt": "m18-final-hygiene-sustainability-exit-20261127.json",
+    "technicalClosure": "m18-final-technical-closure-20261127.json",
+    "legacyRetirement": "m18-legacy-demo-docker-retirement-20261127.json",
+    "roomRecoveryReceipts": [
+      "m18-room-recovery-acceptance-receipt-20261126.json",
+      "m18-room-recovery-rebind-acceptance-receipt-20261126.json"
+    ],
+    "m18SecurityAndProvenance": [
+      "m18-security-seferabi-ownership-reconciliation-20261127.json",
+      "m18-provenance-acceptance-root-fix-continuation-01.json",
+      "m18-hcal-01-harness-architecture-checkpoint.json"
+    ],
+    "retentionRule": "Receipts are immutable evidence; their historical runtime containers are not automatically retained."
+  },
+  "baselineTransition": {
+    "decision": "FEASIBLE_AS_BOUNDED_MAINTENANCE; NOT_EXECUTED",
+    "normalArchitecture": "Six canonical Compose services: api, frontend, db, redis, osrm, solver. M18/M19 and backup/rollback targets remain run-scoped exceptions.",
+    "migrationPrinciple": "Carry only the protected manifest resources and canonical Compose source; do not migrate the legacy anonymous-volume population.",
+    "preconditions": [
+      "Protected manifest revalidated immediately before maintenance",
+      "Canonical and protected runtime health evidence captured",
+      "Operator-approved Docker Desktop/WSL maintenance window",
+      "Rollback storage or an equivalent verified Docker data-root recovery point",
+      "No active acceptance, backup, restore or build job"
+    ],
+    "excluded": [
+      "Unknown anonymous volumes",
+      "Other-project/legacy named volumes",
+      "Historical runtime containers not present in the protection manifest",
+      "Unreferenced images without exact protected-image proof"
+    ]
+  },
+  "vhdxRecoveryPlan": {
+    "path": "C:/Users/halil/AppData/Local/Docker/wsl/disk/docker_data.vhdx",
+    "currentBytes": 212909162496,
+    "currentGB": 198.29,
+    "sparse": false,
+    "hostCFreeGB": 18.06,
+    "status": "NOT_PROVEN; compaction not performed",
+    "safeSequence": [
+      "Freeze new Docker jobs and record protected health/port state",
+      "Obtain the separate maintenance-window and rollback-storage decision",
+      "Stop Docker Desktop and WSL cleanly",
+      "Run Docker Desktop disk-image compact or diskpart compact vdisk on the same VHDX",
+      "Restart Docker Desktop, verify the protected manifest, health, ports and rollback images",
+      "Abort and restore the approved recovery point if the data root or protected runtime does not reconcile"
+    ],
+    "notPerformedBecause": "Stopping Docker Desktop/WSL and creating a rollback point require operator maintenance approval; the current host has only 18.06GB free and no full VHDX copy was created."
+  },
+  "forbiddenInThisTransition": [
+    "anonymous-volume ownership rescan",
+    "Docker Desktop or WSL stop",
+    "general prune",
+    "data-root reset",
+    "database restore/migration/seed",
+    "production cutover"
+  ],
+  "decision": "PROTECTED_BASELINE_READY; VHDX_RECLAIM_AND_PHYSICAL_DATA_ROOT_TRANSITION_REMAIN_OPERATOR-GATED"
+}

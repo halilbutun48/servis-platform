@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { getTotpStatus, setupTotp, enableTotp, verifyTotp } from "../../api";
+import { getTotpStatus, setupTotp, enableTotp, verifyTotp, getPasskeySessionStepUpOptions, verifyPasskeySessionStepUp } from "../../api";
 import { useSession } from "../../state/session";
 import { getStepUpProvider, isStepUpEnabled, isTotpStepUpEnabled } from "../../utils/stepUp";
+import { startPasskeyAuthentication } from "../../utils/passkey";
 import { financeUserFacingError, financeUserFacingText } from "./financeUserFacingLabels.js";
 
 export default function TotpStepUpCard() {
@@ -11,6 +12,7 @@ export default function TotpStepUpCard() {
   const providerReady = provider === "totp" ? isTotpStepUpEnabled() : false;
   const shouldShow = isStepUpEnabled() && provider !== "none" && (role === "ROOM" || role === "SUPER_ADMIN" || role === "COMPANY");
   const [busy, setBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [status, setStatus] = useState(null);
   const [setupData, setSetupData] = useState(null);
   const [code, setCode] = useState("");
@@ -35,10 +37,11 @@ export default function TotpStepUpCard() {
 
   const statusProvider = String(status?.provider || provider || "");
   const statusProviderReady = typeof status?.providerReady === "boolean" ? status.providerReady : providerReady;
+  const passkeyAvailable = status?.passkeyStepUpEnabled === true;
   const providerMessage = financeUserFacingText(status?.providerMessage, "");
   const isSmsProvider = statusProvider === "sms";
 
-  if (provider !== "none" && !statusProviderReady) {
+  if (provider !== "none" && !statusProviderReady && !passkeyAvailable) {
     return (
       <div className="card" style={{ marginBottom: 12, borderColor: "#8a6d1f" }}>
         <div className="title">Güvenlik — {isSmsProvider ? "Telefon doğrulaması" : "Ek güvenlik doğrulaması"}</div>
@@ -97,6 +100,22 @@ export default function TotpStepUpCard() {
     }
   }
 
+  async function onPasskeyVerify() {
+    setPasskeyBusy(true);
+    setErr("");
+    try {
+      const options = await getPasskeySessionStepUpOptions(token);
+      const response = await startPasskeyAuthentication(options);
+      const result = await verifyPasskeySessionStepUp({ challengeId: options.challengeId, response, token });
+      if (result?.token) setToken(result.token);
+      await refreshStatus();
+    } catch (e) {
+      setErr(financeUserFacingError(e, "Passkey doğrulaması tamamlanamadı."));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  }
+
   const enabled = !!status?.enabled;
   const steppedUp = !!status?.stepUpSatisfied;
   const needsSetup = !enabled;
@@ -106,14 +125,27 @@ export default function TotpStepUpCard() {
     <div className="card" style={{ marginBottom: 12, borderColor: steppedUp ? "#1f7a1f" : "#8a6d1f" }}>
       <div className="title">Güvenlik — {providerLabel}</div>
       <div className="muted" style={{ marginTop: 6 }}>
-        {needsSetup
-          ? `Bu rol için ${providerLabel} kurulumu zorunlu. Kritik taşımacılık firması / hizmet alan firma / süper yönetici işlemleri kurulum tamamlanmadan açılmaz.`
-          : steppedUp
-          ? "Ek doğrulama aktif. Kritik işlemler bu oturumda açık."
+        {steppedUp
+          ? status?.stepUpMethod === "passkey"
+            ? "Passkey doğrulaması aktif. Kritik işlem yetkileri için işlem bağlı doğrulama ayrıca istenir."
+            : "Ek doğrulama aktif. Kritik işlemler bu oturumda açık."
+          : needsSetup
+          ? passkeyAvailable
+            ? "Bu oturum kayıtlı Passkey ile doğrulanabilir. TOTP kurulumu yalnızca mevcut yedek doğrulama yolu olarak korunur."
+            : `Bu rol için ${providerLabel} kurulumu zorunlu. Kritik taşımacılık firması / hizmet alan firma / süper yönetici işlemleri kurulum tamamlanmadan açılmaz.`
           : `${providerLabel} kurulu ama ek doğrulama yapılmamış. Kritik işlemler için kod doğrulayın.`}
       </div>
 
-      {!enabled ? (
+      {!steppedUp && passkeyAvailable ? (
+        <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+          <div className="muted">Kayıtlı güvenilir cihazınızla bu oturumu doğrulayabilirsiniz. Kritik işlemler için ayrı işlem doğrulaması korunur.</div>
+          <button className="btn sm" disabled={passkeyBusy || busy} onClick={onPasskeyVerify}>
+            {passkeyBusy ? "Passkey doğrulanıyor..." : "Passkey ile doğrula"}
+          </button>
+        </div>
+      ) : null}
+
+      {!steppedUp && !enabled ? (
         <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
           {!setupData ? (
             <button className="btn sm" disabled={busy} onClick={onSetup}>{busy ? "..." : "Kurulum Başlat"}</button>

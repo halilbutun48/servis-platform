@@ -1,0 +1,207 @@
+{
+  "evidenceVersion": "M18-LEGACY-DEMO-DOCKER-RETIREMENT-01",
+  "recordedAt": "2026-11-27T14:54:19.1681911Z",
+  "sourceHead": "45d549a52ebb59991b8e69114669ab7a98943513",
+  "scope": "One-time physical retirement of legacy DEMO/test Docker resources created before complete lifecycle records. No database or protected business-volume data was changed; only exact-proven disposable dependency volumes were removed. No migration, seed, restore, cutover or Docker Desktop stop was performed.",
+  "protectedResources": [
+    "seferpakt_clean_demo active core runtime and database",
+    "active M18 seferpakt_cont67_demo DB/Redis/API/frontend",
+    "M18 53221 owner runtime and 53222 security acceptance runtime",
+    "M19 proof DB on 55463",
+    "latest and previous VERIFIED+RESTORE_TESTED backup targets and volumes",
+    "rollback resources and acceptance evidence",
+    "unknown or data-bearing volumes",
+    "Docker Desktop VHDX"
+  ],
+  "runningContainerReconciliation": {
+    "before": { "total": 68, "running": 32, "stopped": 36 },
+    "after": { "total": 58, "running": 22, "stopped": 36 },
+    "runningBreakdownBefore": {
+      "canonicalCore": 6,
+      "m18Owner53221": 3,
+      "m18SecurityAcceptance53222": 3,
+      "verifiedBackupTargets": 3,
+      "staleRecoveryRestoreTarget": 1,
+      "m19ProofDb55463": 1,
+      "activeCont67M18Stack": 4,
+      "legacyCont71": 2,
+      "legacyCont73And73b": 4,
+      "legacyCont74AndSecure": 4,
+      "mountedCont34Db": 1
+    },
+    "legacyRetired": [
+      "seferpakt-cont71-api-20261124165200",
+      "seferpakt-cont71-frontend-20261124165200",
+      "seferpakt-cont73-api-20261124190500",
+      "seferpakt-cont73-frontend-20261124190500",
+      "seferpakt-cont73b-api-20261124191000",
+      "seferpakt-cont73b-frontend-20261124191000",
+      "seferpakt-cont74-api-20261124200000",
+      "seferpakt-cont74-frontend-20261124200000",
+      "seferpakt-cont74-secure-api-20261124200000",
+      "seferpakt-cont74-secure-frontend-20261124200000"
+    ],
+    "retirementProof": {
+      "publishedPorts": [53201, 53202, 53203, 53204, 53205, 53206, 53207, 53208, 53209, 53210],
+      "establishedConnectionsBefore": 0,
+      "mountsBefore": 0,
+      "databaseTarget": "seferpakt_cont67_demo/public",
+      "cont67DatabaseAndRedisPreserved": true,
+      "stopMode": "graceful docker stop followed by exact docker rm",
+      "remainingLegacyNames": 0
+    },
+    "remainingIsolatedDecision": {
+      "runningExceptions": 16,
+      "protectedOrRequired": [
+        "M18 owner 53221 runtime (3)",
+        "M18 security acceptance 53222 runtime (3; frontend has an active local connection)",
+        "three VERIFIED+RESTORE_TESTED backup targets (3)",
+        "recovery restore rollback target (1)",
+        "M19 proof DB (1)",
+        "active cont67 M18 stack (4)",
+        "data-bearing cont34 DB (1)"
+      ],
+      "retirableCount": 0,
+      "reason": "No remaining running exception met the exact retirement boundary: protected retention/rollback, active M18/M19 use, active 53222 connection, or unidentified data-bearing DB. No runtime was stopped."
+    }
+  },
+  "volumeClassification": {
+    "before": { "total": 1205, "active": 11, "dangling": 1194, "sizeGB": 80.78 },
+    "after": { "total": 760, "active": 11, "dangling": 749, "sizeGB": 45.29 },
+    "emptyDisposableRemoved": {
+      "count": 120,
+      "proof": "anonymous 64-hex name, links=0, docker system df size=0B, docker volume inspect succeeded, present in dangling set",
+      "sortedNameListSha256": "3887419e3e334382864c85fdee0ac0f6baf43cd54c936e3864eea5d57cfc385f",
+      "dataGBReclaimed": 0
+    },
+    "reproducibleDependencyVolumesRemoved": {
+      "count": 325,
+      "sortedNameListSha256": "e7a05da01552ddca03052851821185d8cd2f496afa5da848242d07390278ec46",
+      "proof": "dangling anonymous volume; no links; root contained only .package-lock.json/.prisma/.bin dependency markers; no PG_VERSION/base+global or Redis persistence markers; no protected relationship",
+      "dataGBReclaimed": 35.49
+    },
+    "remaining": {
+      "anonymousDataBearingDangling": 749,
+      "postgresDataVolumes": 507,
+      "redisDataVolumes": 242,
+      "namedNonEmptyOrProtected": 29,
+      "unknownDataPolicy": "no unknown anonymous roots remained after marker classification; PostgreSQL and Redis roots remain protected until verified archive plus restore proof or explicit risk decision",
+      "knownProtectedExamples": [
+        "seferpakt_clean_demo_pgdata",
+        "seferpakt-cont34-dbdata-20261122",
+        "seferpakt-cont34-redisdata-20261122",
+        "seferpakt-m18-backup-53e3526b-20261127-pgdata",
+        "seferpakt-m18-backup-ce9b09ea-20261127-pgdata",
+        "seferpakt-m18-backup-ba1810d7-20261127-pgdata",
+        "seferpakt-cont75-recovery-bkp21aca-20261127-pgdata",
+        "seferpakt-m19-copilot-proof-db-20261125"
+      ]
+    },
+    "generalVolumePrune": false
+  },
+  "imageClassification": {
+    "before": { "total": 192, "active": 47, "categorySizeGB": 28.27 },
+    "after": { "total": 53, "active": 38, "categorySizeGB": 6.207 },
+    "unreferencedLegacyRefsRemoved": 139,
+    "retirementAllowlist": {
+      "historicalBeforeRunningGroup": 130,
+      "retiredWithRunningGroup": 9,
+      "total": 139,
+      "sortedRefListSha256": "f34f0f80046608681669afe46ec2b138b1b1c4e24ebfc53b1bd97d2cc1dc9028",
+      "proof": "zero container references; exact SeferPakt legacy repository/tag; protected cont75, backup, M19, core and infrastructure repositories excluded"
+    },
+    "logicalCategoryReductionGB": 22.063,
+    "remainingZeroContainerImages": "15: protected cont75 rollback/security tags plus nginx:alpine, alpine:latest and cloudflare/cloudflared:2026.5.2",
+    "generalImagePrune": false
+  },
+  "buildCache": {
+    "before": { "total": 307, "active": 1, "sizeGB": 9.06 },
+    "after": { "total": 298, "active": 1, "sizeGB": 8.638 },
+    "boundedCleanup": { "command": "docker builder prune --builder desktop-linux --filter until=168h --reserved-space 4GB --force", "removedRecords": 9, "reclaimedGB": 0.422, "imagesVolumesContainersChanged": false },
+    "decision": "PASS_WITH_SCOPE; bounded age-filtered cleanup removed only reclaimable cache older than 168h while retaining a 4GB reserved-space floor. Remaining cache has no per-record producer/retention identity and remains protected from broader deletion.",
+    "safeProcedure": "Read-only docker builder du --verbose; require zero active builds; classify shared/private/reclaimable, created/last-used and producer/run owner; preserve shared or protected records; use only an exact age/space-filtered buildx prune in an approved maintenance window with reserved-space floor. Current Docker CLI has no safe per-record delete, so broader cache deletion remains blocked.",
+    "futureControl": "Builds must use stable named contexts and run/lifecycle ownership; cache cleanup requires a resource-level owner-aware command, never broad prune."
+  },
+  "diskAndVhdx": {
+    "containerCategoryMB": { "before": 8.782, "after": 8.208, "reclaimed": 0.574 },
+    "volumeCategoryGB": { "before": 80.78, "after": 45.29, "reclaimed": 35.49 },
+    "buildCacheCategoryGB": { "before": 9.06, "after": 8.638, "reclaimed": 0.422 },
+    "vhdxPath": "C:/Users/halil/AppData/Local/Docker/wsl/disk/docker_data.vhdx",
+    "vhdxBytes": 212909162496,
+    "vhdxGB": 212.91,
+    "vhdxGiB": 198.29,
+    "vhdxSparse": false,
+    "hostCFreeGBAfter": 18.28,
+    "vhdxCompactionPerformed": false,
+    "safeNextStep": "During a separately approved maintenance window, verify backup/restore first, stop Docker Desktop and WSL, compact via Docker Desktop disk-image maintenance or diskpart compact vdisk, then restart and recheck health."
+  },
+  "lifecycle": {
+    "scheduledTask": "\\SeferPakt\\M18-DockerLifecyclePeriodic",
+    "state": "Ready",
+    "lastRun": "2026-11-27T14:29:13+03:00",
+    "nextRun": "2026-11-27T20:29:13+03:00",
+    "action": "D:/servis-platform-final-m18/backend/scripts/lib/dockerLifecycleContract.mjs --apply",
+    "policy": "demo-test-limited-v1; exact-owner containers only; no automatic image/volume/build-cache/network/DB deletion",
+    "legacyProcedure": "docs/AGENTS.md#canonical-compose-lifecycle",
+    "futureAccumulationControl": "stable six-service Compose identities; immutable owner/job/evidence/retention labels; exact teardown; legacy resources require this one-time allowlist; dependency-volume and build-cache procedures are resource-class specific"
+  },
+  "targetedVerification": {
+    "packageOwnershipDelta": "PASS; 1616/1616 owned, accepted, identity-registered and lifecycle-classified; negatives 10/10; regressions 5/5",
+    "dockerLifecycle": "PASS; 8/8 contract tests",
+    "dockerLifecycleProducer": "PASS_WITH_SCOPE; 9 passed, 1 real isolated E2E skipped by the existing opt-in boundary",
+    "prismaModularizationCheck": "FAIL_WITH_ENVIRONMENT_BLOCK; source/format/semantic checks pass; only current evidence completeness and 68/75 migration-history checks remain red",
+    "dockerCountsAfter": { "containers": 58, "running": 22, "images": 53, "volumes": 760, "activeVolumes": 11, "buildCache": 298 },
+    "backupRetentionCheck": "PASS 24/24; PRISMA_FORMAT_ONLY_COMPATIBLE provenance path"
+  },
+  "prismaModularization": {
+    "formatFix": "PASS; mechanical Prisma formatting of PasskeyEnrollmentRequest fields only; no semantic schema or migration change",
+    "focusedCheck": "FAIL_WITH_ENVIRONMENT_BLOCK",
+    "sourceChecks": "PASS: root, ownership, validation, generation, parity and negative sensitivity",
+    "target": "seferpakt_clean_demo/public via canonical API credentials, read-only acceptance",
+    "targetResolution": "The canonical checker target is the seferpakt-api clean-demo runtime, not the isolated cont67/backup targets. The clean-demo target is currently 68/75; redirecting the checker to cont67 or a backup target would create a false canonical PASS and is not performed.",
+    "migrationHistory": { "expected": 75, "active": 68, "rolledBackHistory": 1, "unresolved": 0 },
+    "missingMigrations": [
+      "20261122120000_m18_passkey_foundation_01",
+      "20261122170000_m18_passkey_secure_enrollment_01",
+      "20261122180000_m18_passkey_step_up_p3a",
+      "20261124120000_m18_passkey_recovery_state_01",
+      "20261124190000_m18_passkey_initial_enrollment_request",
+      "20261124234500_m18_passkey_owner_bootstrap_01",
+      "20261125210000_m18_passkey_cross_device_enrollment"
+    ],
+    "readOnlyEvidence": "backend/artifacts/browser-smoke/PRISMA_SCHEMA_MODULARIZATION_01/acceptance.json",
+    "decision": "Do not migrate or seed this target in this retirement task. The remaining red check is the canonical DEMO database being 68/75, not a modularization semantic defect; it remains NOT_PROVEN until an authorized migration run closes the seven-migration gap. The isolated cont67/backup targets are not substituted for the canonical checker target. The focused #12 checker now accepts the existing evidence as PRISMA_FORMAT_ONLY_COMPATIBLE; no backup cycle was started."
+  },
+  "demoRetentionPlan": {
+    "dataVolumeDisposition": "PRESERVE_UNRESOLVED_DATA",
+    "postgresql": { "count": 507, "retireNow": 0, "retirementCondition": "exact source owner plus verified archive/restore proof or explicit risk decision; active/rollback/backup targets remain protected" },
+    "redis": { "count": 242, "retireNow": 0, "retirementCondition": "prove disposable queue/cache role, no active runtime dependency, retention expiry and reversible archive if data-bearing" },
+    "noIndefiniteRetentionDecision": "Old DEMO/test data is not protected merely because it is old; it is retained only until the exact owner, data purpose, last-use, backup/restore path and retention expiry are proven. No evidence currently identifies a safe exact subset among the anonymous PostgreSQL/Redis roots.",
+    "nextControlledAction": "Build a source-owner allowlist from historical container/volume metadata, archive and restore-test only the exact retained data classes, then remove exact expired disposable IDs; no broad prune or marker-only deletion."
+  },
+  "canonicalOwnershipReconciliation": {
+    "canonicalOwner": "seferpakt_clean_demo/public via seferpakt-api and canonical Compose project seferpakt",
+    "canonicalStatus": "PROTECT; 68/75 is the actual current canonical migration state",
+    "isolatedM18Owner": "seferpakt_cont67_demo via 53221/cont67 runtime",
+    "isolatedM18Status": "PROTECT AS ISOLATED; 75/75 evidence does not transfer canonical ownership",
+    "retireDecision": "Do not retire either database in this task. Retiring cont67 requires the M18 acceptance/rollback owner to close its isolated runtime and confirm no active acceptance dependency; changing canonical ownership requires explicit change-control and cutover approval.",
+    "requiredChangeControl": "A future promotion must name the canonical-owner switch, target database identity/schema, source/runtime commit, migration state, VERIFIED+RESTORE_TESTED backup IDs, rollback target and public/runtime validation. No such owner-switch approval was applied here; no migration or cutover was run."
+  },
+  "verifyRepo": {
+    "result": "35 PASS / 1 FAIL",
+    "failedGate": "database-backup-retention-and-integrity",
+    "failure": "Existing #12 acceptance evidence is bound to sourceHead 3ee3c3a9 and sourceProvenanceIdentity 462ba4...; current source identity is d351fd... after the real Prisma formatting correction.",
+    "decision": "Historical full-chain snapshot retained. The focused #12 checker now passes 24/24 through the format-only compatibility rule; no backup receipt or active DB/backup target was changed.",
+    "currentFocusedCheck": "DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01 PASS 24/24; producer files match exactly and Git proves Prisma-only whitespace drift"
+  },
+  "status": {
+    "legacyPhysicalRetirement": "PASS_WITH_SCOPE",
+    "volumeCleanup": "PASS_WITH_SCOPE",
+    "imageCleanup": "PASS",
+    "buildCacheCleanup": "PASS_WITH_SCOPE; 9 old reclaimable records removed with 168h filter and 4GB reserved-space floor; residual cache retained",
+    "vhdxReclaim": "NOT_PROVEN_PENDING_MAINTENANCE_WINDOW",
+    "prismaModularization": "PASS_WITH_SCOPE; source gate fixed, database migration gate remains open",
+    "productionSecurityGates": "BLOCKING_NOT_PROVEN; #35/#36/#38 unchanged",
+    "m19": "untouched"
+  }
+}
