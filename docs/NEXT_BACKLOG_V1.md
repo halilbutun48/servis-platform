@@ -11,6 +11,10 @@ The active development model is one living `seferpakt_clean_demo` target under t
 
 This handoff supersedes only the mutable active-frontier statement; historical checkpoint entries below remain immutable provenance.
 
+### Binding mainline decision
+
+The active frontier is interpreted together with [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). Existing `verify:docs` / `verify:repo` checks confirm the reference at milestone start and closure. This does not create another state owner or authorize changing binding decisions without explicit user approval.
+
 ## Deferred post-#18 closure phase — Sağlam Merdiven Repository Exit ve Test Altyapısı Kalibrasyonu
 
 Bu bölüm gelecekteki kapanış aşamasını tanımlar; mevcut aktif frontier'i,

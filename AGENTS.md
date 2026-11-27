@@ -13,6 +13,12 @@ The canonical state owners remain unchanged:
 
 Do not create a competing governance registry, state owner or platform-specific interpretation of these rules. Preserve the current repository/source precedence, locked product and security decisions, immutable evidence, and the existing 40-step closure chain.
 
+## Binding mainline decision record (2026-11-27)
+
+The user-approved binding development decisions are recorded in [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). It is the governing decision reference, not a second SSOT, milestone or harness. Historical acceptance evidence remains immutable.
+
+At every milestone start and closure, use the existing `npm run verify:docs` / `npm run verify:repo` chain to confirm this reference and the canonical-document links. Changing a binding decision requires explicit user approval.
+
 The default standing conditional local `personel_api` restart policy, and the narrower current-task project-owner authorization for verified local DEMO/TEST changes, are defined in `docs/AGENTS.md`. Neither permits production/customer changes, repository reset/clean/stash, database reset/restore/reseed, unrelated service restarts, or starting a second canonical backend.
 
 ## Permanent acceptance boundaries

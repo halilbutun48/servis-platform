@@ -3,6 +3,10 @@
 Tarih: 2026-11-25
 Repo: `servis-platform`
 
+## Bağlayıcı ana çizgi referansı (2026-11-27)
+
+Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md) kararlarıyla uyumlu tutulur. Milestone başlangıç/kapanış doğrulaması mevcut `verify:docs` ve `verify:repo` zincirinden yapılır; bu kayıt yeni bir harness veya acceptance owner oluşturmaz. Bağlayıcı karar değişiklikleri açık kullanıcı onayı gerektirir.
+
 ## 1) Kısa Özet
 
 - Toplam package script entry: `516`

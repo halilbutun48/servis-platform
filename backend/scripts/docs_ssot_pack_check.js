@@ -82,6 +82,11 @@ async function main() {
   const docsPackRunbook = read("docs/RUNBOOK_DOCS_SSOT_PACK.md");
   const markerPolicy = read("docs/REPO_CONTRACT_MARKER_POLITIKASI_V1.md");
   const scriptGuide = read("docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md");
+  const rootAgents = read("AGENTS.md");
+  const docsAgents = read("docs/AGENTS.md");
+  const mainlineDecisionRel = "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md";
+  const mainlineDecisionName = path.basename(mainlineDecisionRel);
+  const mainlineDecision = read(mainlineDecisionRel);
 
   must("state latest master pack is 89", Number(state.latestMasterPack) === 89);
   must("state latest historical master pack is 79", Number(state.latestHistoricalMasterPack) === 79);
@@ -103,6 +108,27 @@ async function main() {
   must("docs pack runbook explains runbook/checklist same roof", includesAnyText(docsPackRunbook, ["Runbook + checklist", "tek çatı", "milestone_pack_manifest.json"]));
   must("marker policy explains state first and historical split", includesAnyText(markerPolicy, ["latestHistoricalMasterPack", "historicalNextMilestone", "docsContractMode", "state-first-canonical-history-split"]));
   must("script guide says canonical single guide", includesAnyText(scriptGuide, ["tek resmi rehber", "M0'dan M89'a", "M90", "M92", "repo verification spine"]));
+
+  must(`${mainlineDecisionRel} exists`, exists(mainlineDecisionRel));
+  must("binding mainline decision is explicitly user-approved", includesAnyText(mainlineDecision, ["kullanıcı tarafından onaylanan bağlayıcı", "açık kullanıcı kararıyla"]));
+  const bindingReferenceDocs = [
+    ["AGENTS.md", rootAgents],
+    ["docs/AGENTS.md", docsAgents],
+    ["README.md", readme],
+    ["docs/PRIMER_SSOT.md", primer],
+    ["docs/CHECKLIST_SSOT.md", checklist],
+    ["docs/MILESTONE_REGISTRY_V1.md", registry],
+    ["docs/NEXT_BACKLOG_V1.md", backlog],
+    ["docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md", scriptGuide],
+    ["docs/SCRIPT_HARNESS_CONSOLIDATION_01.md", read("docs/SCRIPT_HARNESS_CONSOLIDATION_01.md")],
+    ["docs/RUNBOOK_DOCS_SSOT_PACK.md", docsPackRunbook],
+    ["docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md", read("docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md")],
+    ["docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md", read("docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md")],
+    ["docs/E2E_SMOKE_01_DEMO_ACCEPTANCE.md", read("docs/E2E_SMOKE_01_DEMO_ACCEPTANCE.md")],
+  ];
+  bindingReferenceDocs.forEach(([label, content]) => {
+    must(`${label} binds the mainline decision`, includesAnyText(content, [mainlineDecisionRel, mainlineDecisionName]));
+  });
 
   console.log("\nOK DOCS / SSOT PACK CHECK PASS");
 }

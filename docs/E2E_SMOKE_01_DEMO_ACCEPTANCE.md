@@ -1,5 +1,9 @@
 # E2E-SMOKE-01 Demo Acceptance Pack
 
+## Binding mainline decision
+
+Demo acceptance follows [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md): one living canonical DEMO, real role/tenant evidence, preserved security gates and lifecycle-controlled temporary isolation. This reference does not turn fixture or checker output into product PASS.
+
 ## Amaç
 Bu paket, manuel ya da yarı-manuel hazırlanan demo veriyle uçtan uca kabul / smoke hazırlığını tek checklist altında toplar.
 

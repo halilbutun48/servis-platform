@@ -12,6 +12,7 @@ SeferPakt, servis tedarikini buluşturan, sözleşmeden vardiyaya otomatik opera
 - Startpack: `docs/STARTPACK_V1.md`
 - Docs/brand cleanup audit: `docs/DOCS_SSOT_BRAND_ARTIFACT_CLEANUP_01.md`
 - Milestone registry: `docs/MILESTONE_REGISTRY_V1.md`
+- Binding mainline decision record: `docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 - Tek rehber: `docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md`
 - 10/10 kabul kapısı: [KABUL_KRITERLERI_10_10.md](docs/KABUL_KRITERLERI_10_10_VARDIS.md) (historical evidence)
 - Parent access akışı: `docs/PARENT_ACCESS_FLOW.md`

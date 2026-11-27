@@ -10,6 +10,10 @@ The controlled M18-M19 candidate remains gated on M18 mandatory security ownersh
 
 The older milestone overlays below are historical freeze/provenance material and do not override this current handoff.
 
+### Binding decision reference
+
+The user-approved development baseline is [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). Milestone entry and closure continue to use the existing `verify:docs` / `verify:repo` chain; this record does not replace milestone ownership or historical freeze evidence. Changes require explicit user approval.
+
 ## Current variable-progress pointer (2026-10-14)
 
 Milestone contract and freeze provenance remain owned by this registry. The latest mutable M18/ROOM progress, WP-08 recovery boundary and next frontier are maintained only in [docs/NEXT_BACKLOG_V1.md](NEXT_BACKLOG_V1.md); historical HEAD/status overlays below are not a replacement for that current handoff.

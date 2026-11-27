@@ -1,5 +1,9 @@
 # #13 Database Migration Baseline and Live Adoption
 
+## Binding mainline decision
+
+Migration baseline/live-adoption work follows [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md), especially its single-canonical-DEMO, change-control, rollback and acceptance boundaries. The record does not authorize migration or cutover by itself; the existing approval and backup contract remains required.
+
 ## Canonical decision
 
 The original #13 baseline (source recovery HEAD `6aa15114`) contained 68 local

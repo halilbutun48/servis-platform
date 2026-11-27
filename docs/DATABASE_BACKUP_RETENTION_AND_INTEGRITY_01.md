@@ -1,5 +1,9 @@
 # DATABASE-BACKUP-RETENTION-AND-INTEGRITY-01
 
+## Binding mainline decision
+
+Backup and restore evidence is interpreted with [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). The six-service/single-DEMO lifecycle and rollback rules supplement this owner document; they do not relax VERIFIED, RESTORE_TESTED, retention or change-control requirements.
+
 ## 1) Scope and canonical boundary
 
 This milestone owns provider-independent PostgreSQL backup creation, verification, retention inventory and isolated restore rehearsal. It prepares a trustworthy recovery package; it does not post accounting entries, write business records, make payments or mutate the canonical production database.

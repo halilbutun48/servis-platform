@@ -12,6 +12,10 @@
 - Locked-invariant status is owned by `docs/LOCKED_INVARIANT_REGISTRY_V1.json` and its violation ledger.
 - Resume in this order: latest concrete result, active frontier, blocker, next-if-green, smallest next action. Do not broaden scope or create a second state owner.
 
+### Binding mainline decision record (2026-11-27)
+
+Read [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md) at milestone entry and before closure. It is the user-approved binding decision reference, not a parallel SSOT, milestone or harness. Existing `verify:docs` and `verify:repo` checks enforce its presence and canonical-document references; do not change it without explicit user approval.
+
 ## Demo data readiness and field-launch boundary
 
 SeferPakt is pre-field-launch; current working records are DEMO/WORKING data unless a canonical project decision explicitly establishes a production/customer environment. This policy applies to every supported role (`ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT`, `SUPER_ADMIN`) and every current or future milestone. Demo/test preparation is an authorized development activity, not a product business-write capability.

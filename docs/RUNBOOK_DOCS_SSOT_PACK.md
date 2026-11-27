@@ -2,6 +2,10 @@
 
 Amaç: Runbook + checklist + registry + primer + tools readme setini **tek çatı** altında doğrulamak.
 
+## Bağlayıcı ana çizgi
+
+Pack, [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md) kaydını mevcut SSOT/roadmap/runbook zincirinin kullanıcı-onaylı karar referansı olarak doğrular. Kayıt paralel SSOT değildir; karar değişikliği yalnız açık kullanıcı onayıyla yapılır.
+
 ## Kanonik komut
 - `tools\pack_docs_ssot.ps1 -RepoRoot D:\servis-platform`
 

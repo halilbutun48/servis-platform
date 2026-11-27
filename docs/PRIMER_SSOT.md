@@ -16,6 +16,10 @@ M19 isolated functional acceptance is `PASS` for the bounded ROOM/COMPANY natura
 
 The next controlled candidate must use the current M18/M19 source together, a clean empty DEMO database, the full applicable migration chain, separate migrator/app/worker/read-only roles, canonical seed, affected real-role acceptance and rollback/lifecycle evidence. Existing canonical resources remain protected until that candidate is proven. M18 mandatory security gates #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`; no later record may relabel them PASS.
 
+## BINDING_MAINLINE_DECISION_RECORD_V2 (2026-11-27)
+
+The user-approved binding decision reference is [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). It governs the single living DEMO, six-core-service baseline, milestone entry/closure checks, lifecycle, acceptance and change-control boundaries without becoming a parallel SSOT. Existing `verify:docs` and `verify:repo` checks enforce the reference; only explicit user approval may change binding decisions.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.

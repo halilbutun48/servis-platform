@@ -4,6 +4,10 @@ Tarihsel başlangıç: 2026-04-08
 Repo: `servis-platform`  
 Kapsam: Bu doküman, M0'dan güncel latest milestone'a kadar milestone ve script ilişkisini **tek resmi rehberde** toplar.
 
+## Bağlayıcı ana çizgi referansı (2026-11-27)
+
+[`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md) tek kullanıcı-onaylı karar referansıdır. Script ve milestone kontrolleri mevcut `verify:docs` / `verify:repo` zinciri üzerinden bu kaydın varlığını ve kanonik doküman referanslarını doğrular; yeni paralel harness/checker oluşturulmaz.
+
 ## PRE-#18 current-state overlay (2026-09-24)
 
 ## PRE-#18 immutable closure overlay (2026-09-25)
