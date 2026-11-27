@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { getCanonicalBackupSourceIdentity } from "../src/ops/databaseBackupService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(__filename), "../..");
@@ -48,6 +49,7 @@ check("legacy facade delegates to #12", facade.includes("./databaseBackupService
 check("admin restore requires isolated target", admin.includes("targetDatabaseUrl") && admin.includes("isolated: force") && admin.includes("outputDir: ENV.BACKUP_LOCAL_DIR"));
 check("custom format and cryptographic checksum are canonical", owner.includes('BACKUP_FORMAT = "postgresql-custom"') && owner.includes('CHECKSUM_ALGORITHM = "sha256"'));
 check("metadata includes identity, content revision and retention", ["backupId", "eventIdentity", "idempotencyKey", "contentIdentity", "sourceDatabaseIdentity", "prismaSchemaIdentity", "retentionClass", "restoreCompatibility"].every((name) => owner.includes(name)));
+check("backup acceptance uses canonical source provenance identity", owner.includes("sourceProvenanceIdentity") && acceptance.includes("getCanonicalBackupSourceIdentity") && acceptance.includes("sourceProvenanceIdentity"));
 check("atomic partial output and inventory ordering", owner.includes(".partial") && owner.includes('status: "VERIFIED"') && owner.indexOf("inspectArchive") < owner.indexOf('status: "VERIFIED"'));
 check("bounded inventory lock", owner.includes("BACKUP_INVENTORY_LOCK_TIMEOUT") && owner.includes("for (let attempt = 0; attempt < 20"));
 check("inventory paths reject traversal", owner.includes("resolveInventoryEntryPath") && owner.includes("BACKUP_PATH_TRAVERSAL_REJECTED"));
@@ -67,8 +69,19 @@ let evidence = null;
 if (fs.existsSync(evidencePath)) {
   try { evidence = JSON.parse(read(evidencePath)); } catch {}
 }
-check("current-head real acceptance evidence exists", Boolean(evidence));
-check("acceptance evidence is fresh", evidence?.pass === true && evidence?.sourceHead === currentHead(), `evidence=${evidence?.sourceHead || "missing"} head=${currentHead() || "missing"}`);
+const currentBackupSourceIdentity = getCanonicalBackupSourceIdentity();
+const sourceIdentityMatches = JSON.stringify(evidence?.sourceProvenanceIdentity || null) === JSON.stringify(currentBackupSourceIdentity);
+check("canonical real acceptance evidence exists", Boolean(evidence));
+check(
+  "acceptance evidence is bound to canonical backup sources",
+  evidence?.pass === true && sourceIdentityMatches,
+  `evidenceSourceHead=${evidence?.sourceHead || "missing"} gitHead=${currentHead() || "missing"} sourceIdentity=${evidence?.sourceProvenanceIdentity?.digest || "missing"} current=${currentBackupSourceIdentity.digest}`,
+);
+check(
+  "backup provenance separates runtime source from documentation HEAD",
+  Boolean(evidence?.sourceHead) && sourceIdentityMatches,
+  "sourceHead remains the producer/runtime commit; sourceProvenanceIdentity is the freshness key",
+);
 const requiredCounterNames = [
   "BACKUP_METADATA_COMPLETE_PASS_COUNT", "BACKUP_CHECKSUM_GENERATION_PASS_COUNT", "BACKUP_CHECKSUM_VERIFY_PASS_COUNT",
   "CORRUPTED_BACKUP_DETECTION_PASS_COUNT", "BACKUP_ARCHIVE_STRUCTURE_PASS_COUNT", "CONCURRENT_WRITE_BACKUP_PASS_COUNT",

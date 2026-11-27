@@ -107,11 +107,24 @@ Production restore, canonical DB overwrite, migration reset, reseed and blind mi
 - npm --prefix backend run backup:acceptance
 - npm run check:databasebackupretentionandintegrity01
 
-Scheduled execution is deployment-owned. #12 provides one deterministic service/CLI owner and does not start a second scheduler or run backup generation on every API startup.
+Scheduled backup generation remains deployment-owned. Lifecycle reconciliation is
+separate and uses the repository-owned bounded sweep:
+
+```powershell
+npm run audit:docker-lifecycle-periodic -- --once
+# deployment scheduler may use --watch --interval-ms 21600000
+# --apply is explicit and still removes only exact, expired, mountless,
+# approved disposable containers; it never prunes images/volumes/networks/DBs
+```
+
+#12 provides one deterministic backup service/CLI owner and does not start a
+second backup scheduler or run backup generation on every API startup. The
+lifecycle sweep does not generate backups and cannot authorize a backup,
+restore, migration or canonical cutover.
 
 ## 9) Acceptance evidence
 
-Current acceptance evidence is written to backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json and is bound to sourceHead. The focused checker rejects missing, stale or failed evidence.
+Current acceptance evidence is written to `backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json`. `sourceHead` records the actual producer/runtime commit that created the proof; it is not compared to the later Git `HEAD` when a checkpoint changes only documentation or evidence ownership. Freshness is bound to the exact `sourceProvenanceIdentity` emitted by the canonical backup producer: the backup service, archive facade, admin restore route, acceptance producer and canonical Prisma schema source set. A change to any of those sources requires fresh acceptance; docs-only checkpoint commits do not create a new backup cycle. The focused checker still rejects missing, failed or source-identity-mismatched evidence and never accepts a source-only or hash-only receipt.
 
 Required proof includes:
 

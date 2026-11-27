@@ -24,14 +24,21 @@ security PASS evidence. The technical M18 closure remains `PASS_WITH_SCOPE`;
   warning`, repo audit `orphanCandidates=0`, global locked invariants PASS,
   and docs chain `3/3`. The producer's historical missing-container messages
   are inventory noise, not a cleanup authorization.
-- Docker inventory is retained fail-closed: 71 containers (32 running, 37
-  exited), 194 images (50 active), 1,205 local volumes (11 active), and 307
-  build-cache entries (1 active). No exact safe-removal candidate met owner,
-  retention, rollback, mount and approval conditions; no prune, volume delete,
-  database mutation or runtime cutover was performed.
-- The full `verify:repo` chain is `35 PASS / 1 FAIL`: the only stop is the
-  pre-existing #12 backup-retention gate requiring fresh current-head real
-  acceptance evidence for `01a6e7ec`. This was classified as
+- Docker inventory is retained fail-closed: baseline 71 containers (32
+  running, 39 exited), 194 images and 1,205 volumes; one exact terminal
+  disposable container was then removed through the owner/job/record cleanup
+  path. Current inventory is 70 containers (32 running, 38 exited), 194 images
+  (49 active, 0 dangling), 1,205 local volumes (11 active, 1,194 dangling
+  names) and 307 build-cache entries (1 active). The periodic sweep now
+  measures 70/194/1,205 before and after, returns zero exact recovery
+  candidates and touches no volume, image or database. No broad prune, volume
+  delete, database mutation or runtime cutover was performed. Stable
+  six-service Compose ownership remains the normal core; isolated/rollback
+  resources remain separate and protected.
+- The full `verify:repo` chain remains `35 PASS / 1 FAIL`: #12 now uses the
+  exact canonical backup-source/schema identity instead of invalidating proof
+  on a documentation/checkpoint HEAD, but this worktree still has no matching
+  `acceptance.json` with the mandatory counters. It remains
   `GOVERNANCE_BLOCK / NOT_PROVEN`; no backup, restore, migration or DB
   acceptance was reopened to manufacture a green result.
 - The 545d8508 runtime identity and existing 53221 health evidence remain

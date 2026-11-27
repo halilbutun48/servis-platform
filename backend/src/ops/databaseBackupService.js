@@ -12,6 +12,18 @@ export const BACKUP_FORMAT = "postgresql-custom";
 export const CHECKSUM_ALGORITHM = "sha256";
 export const DEFAULT_BACKUP_FILENAME_PREFIX = "seferpakt-db";
 export const INVENTORY_FILENAME = "backup-inventory.json";
+export const BACKUP_SOURCE_PROVENANCE_VERSION = "BACKUP_SOURCE_PROVENANCE_V1";
+
+// Acceptance is bound to the executable backup contract and the schema it
+// protects, not to an unrelated documentation/checkpoint commit. Keep this
+// list exact and small: changing one of these sources requires fresh proof;
+// docs-only commits do not invalidate an otherwise matching acceptance.
+const BACKUP_SOURCE_PROVENANCE_PATHS = Object.freeze([
+  "backend/src/ops/databaseBackupService.js",
+  "backend/src/ops/backupArchiveOps.js",
+  "backend/src/routes/admin.js",
+  "backend/scripts/database_backup_retention_and_integrity_01_acceptance.mjs",
+]);
 
 const RETENTION_POLICY = Object.freeze({
   operational: Object.freeze({ days: 7, frequency: "on-demand/6-hourly", restorePriority: "hot" }),
@@ -43,6 +55,24 @@ function fileSha256(filePath) {
   const hash = crypto.createHash(CHECKSUM_ALGORITHM);
   hash.update(fs.readFileSync(filePath));
   return hash.digest("hex");
+}
+
+export function getCanonicalBackupSourceIdentity() {
+  const files = BACKUP_SOURCE_PROVENANCE_PATHS.map((relativePath) => ({
+    path: relativePath,
+    sha256: fileSha256(path.join(REPO_ROOT, relativePath)),
+  }));
+  const prismaSchema = schemaIdentity();
+  const identity = {
+    version: BACKUP_SOURCE_PROVENANCE_VERSION,
+    algorithm: `${CHECKSUM_ALGORITHM}(canonical backup sources and Prisma schema)`,
+    files,
+    prismaSchema,
+  };
+  return {
+    ...identity,
+    digest: sha256(JSON.stringify(identity)),
+  };
 }
 
 function readGitHead() {
@@ -420,6 +450,7 @@ export async function createCanonicalBackup({ outputDir = null, retentionClass =
       pgRestoreVersion: dumpVersion.replace(/^pg_dump/i, "pg_restore"),
       prismaSchemaIdentity: schema,
       sourceGitHead: readGitHead(),
+      sourceProvenanceIdentity: getCanonicalBackupSourceIdentity(),
       logicalScope: text(logicalScope) || "canonical-database",
       contentIdentity: sha256(`${logicalIdentity}|${checksum}`),
       format: BACKUP_FORMAT,

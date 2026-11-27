@@ -53,19 +53,24 @@ evidence matrix is `30/30` with regression `5/5`.
 The current read-only closure checks are lifecycle `7/7`, producer contract
 `8/8` with one documented real-isolated-E2E skip, physical snapshot `0 fail /
 0 warning`, repo audit `orphanCandidates=0`, global locked invariants PASS and
-docs chain `3/3`. Docker remains fail-closed at 71 containers, 194 images,
-1,205 local volumes and 307 build-cache entries; no exact safe removal
-candidate exists, so protected DB, M19 proof, backup, rollback and active test
-resources remain untouched. This is a hygiene/runtime checkpoint only:
+docs chain `3/3`. Docker remains fail-closed at 70 containers, 194 images,
+1,205 local volumes and 307 build-cache entries after one exact terminal
+disposable container was removed by the canonical owner/job/record cleanup
+path. The repository-owned periodic sweep measured unchanged 70/194/1,205
+counts and found zero exact recovery candidates. Stable six-service Compose
+ownership is the normal core; protected DB, M19 proof, backup, rollback and
+active test resources remain separate and untouched. This is a hygiene/runtime
+checkpoint only:
 `#35/#36/#38` remain `BLOCKING_NOT_PROVEN`, `SAFE_TO_PROMOTE=false`, and the
 545d8508/53221 evidence is not reopened or relabelled.
 
-The full `verify:repo` chain is `35 PASS / 1 FAIL`; its only stop is the
-existing #12 backup-retention gate, which requests fresh current-head real
-acceptance evidence for `01a6e7ec`. This is recorded as
-`GOVERNANCE_BLOCK / NOT_PROVEN`, not as a backup-integrity failure. The
-previous backup/restore acceptance was not reopened and no DB or migration
-operation was performed for this hygiene exit.
+The full `verify:repo` chain is `35 PASS / 1 FAIL`; #12 now binds freshness to
+the exact canonical backup-source/schema identity, so documentation/checkpoint
+commits no longer create a needless backup cycle. A matching current
+`acceptance.json` with mandatory counters is still absent, so the gate remains
+`GOVERNANCE_BLOCK / NOT_PROVEN`, not a backup-integrity failure. The previous
+backup/restore acceptance was not reopened and no DB or migration operation
+was performed for this hygiene exit.
 
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 

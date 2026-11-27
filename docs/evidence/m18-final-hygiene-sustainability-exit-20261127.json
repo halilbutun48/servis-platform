@@ -25,7 +25,7 @@
         "quarantinedExactTemporaryFiles": 14,
         "preserved": ["output/playwright/m18-technical-closure-545d8508-*.png", "M19 worktree and WIP"]
       },
-      "scopeNote": "Canonical source, evidence, runbook, backup and rollback families were preserved; no broad reset/clean/delete was used."
+      "scopeNote": "Canonical source, evidence, runbook, backup and rollback families were preserved; no broad reset/clean/delete was used. Symbol-level audit found no safe orphan/import/export/duplicate removal candidate; backend syntax/lint, web lint and mobile hygiene checks passed, with only existing web hook warnings."
     },
     "documentationSsotOperationsRecovery": {
       "status": "PASS_WITH_SCOPE",
@@ -43,10 +43,16 @@
     "dockerOwnershipAndSafePhysicalCleanup": {
       "status": "PASS_WITH_SCOPE",
       "evidence": {
-        "lifecycleInventory": "43 disposable containers; current-contract=24; legacy-review=23",
+        "lifecycleInventory": "70 physical containers (32 running, 38 exited) after one exact disposable cleanup; baseline was 71/32/39; lifecycle registry 26 records retained",
         "safeContainerRemovalCandidates": 0,
         "danglingImages": 0,
-        "namedVolumes": 13,
+        "images": "194 total / 49 active",
+        "namedVolumes": "1205 total / 11 active; 1194 dangling names preserved pending identity proof",
+        "buildCache": "307 records / 1 active",
+        "periodicSweep": "PASS dry-run after cleanup; 70/194/1205 before=after; eligible exact recovery=0; volumes/images/databases touched=false",
+        "exactCleanup": "PASS; prisma-acceptance-18996-2d0da6d1 container removed by owner/job/record match; image/network/volume/DB untouched",
+        "accumulationRootCause": "Historical one-shot owner-bootstrap, migration, backup and proxy jobs used unique Compose project/job names; interrupted or incomplete lifecycle records and retained rollback/acceptance resources remained addressable, while unlabeled or PostgreSQL-like resources could not be proven disposable.",
+        "producerCorrection": "Canonical lifecycle producer now records owner/run/compose/lifecycle identity, performs exact-container teardown on success/failure/interruption, and exposes a read-only periodic sweep with bounded --apply recovery; images, volumes, networks and databases are never swept.",
         "protected": ["active 53221 API/frontend", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images"]
       },
       "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no volume/image/container deletion was safe."
@@ -55,6 +61,7 @@
       "status": "PASS_WITH_SCOPE",
       "evidence": {
         "canonicalCore": "6 Compose services: api, frontend, db, redis, osrm, solver",
+        "binding": "Stable Compose project/service identity is the normal operating target; isolated acceptance/restore resources are created only for a declared run and are never counted as core services.",
         "activeTestAdditions": "53221 isolated runtime, M18 isolated acceptance runtime and M19 proof DB are separate protected acceptance resources",
         "targetDecision": "Do not collapse protected test/rollback resources into the six core services"
       }
@@ -65,9 +72,9 @@
         "dockerLifecycleContract": "7/7 PASS",
         "repoAudit": "orphanCandidates=0",
         "physicalSnapshot": "fail=0; warning=0",
-        "cleanupPolicy": "exact owner/job, expired retention and rollback, cleanup approval, no mounts, non-canonical project"
+        "cleanupPolicy": "exact owner/job, expired retention and rollback, cleanup approval, no mounts, non-canonical project; periodic sweep defaults read-only and delegates --apply to the same recovery owner"
       },
-      "scopeNote": "The repository contains durable fail-closed checks; no independent scheduled cleanup service was introduced or claimed."
+      "scopeNote": "Fail-closed lifecycle/producer regressions pass; the repository-owned periodic dry-run/apply entrypoint and teardown regression are present, while host scheduler installation remains deployment-owned."
     }
   },
   "cleanup": {
@@ -124,18 +131,18 @@
     },
     "packageOwnershipDelta": {
       "status": "PASS",
-      "touched": 1614,
-      "owned": 1614,
-      "accepted": 1614,
-      "identity": 1614,
-      "lifecycleClassified": 1614,
+      "touched": 1616,
+      "owned": 1616,
+      "accepted": 1616,
+      "identity": 1616,
+      "lifecycleClassified": 1616,
       "unowned": 0,
       "unexplained": 0,
       "negativeRegression": "10/10",
       "positiveRegression": "7/7",
       "evidenceMatrix": "30/30",
       "evidenceMatrixRegression": "5/5",
-      "reconciliation": "17 exact accepted current paths; prior hashes retained as preReconciliation fields"
+      "reconciliation": "1614 previously accepted paths preserved; two #12 source/checker paths added with exact current identity; 1616/1616 owned and accepted"
     },
     "repoAudit": {
       "status": "PASS",
@@ -154,7 +161,7 @@
     "dockerLifecycle": {
       "status": "PASS",
       "contract": "7/7",
-      "producerContract": "8/8",
+      "producerContract": "9/9 PASS; 1 SKIP",
       "producerRealIsolatedE2E": "SKIPPED",
       "skipReason": "requires real isolated Docker producer lifecycle; no destructive fallback used"
     },
@@ -175,25 +182,28 @@
       "result": "35 PASS / 1 FAIL",
       "blockingCheck": "database-backup-retention-and-integrity",
       "classification": "GOVERNANCE_BLOCK",
-      "details": "Current-head real acceptance evidence is missing/stale for 01a6e7ec and mandatory acceptance counters are not current.",
+    "details": "#12 now keys freshness to canonical backup source identity rather than documentation HEAD; a matching current acceptance.json with mandatory counters is still absent in this worktree, so the gate remains NOT_PROVEN without rerunning backup/restore.",
       "decision": "Do not reopen prior backup/restore acceptance or run DB/restore/migration solely to satisfy this gate."
     }
   },
   "dockerInventory": {
-    "containers": { "total": 71, "running": 32, "exited": 37 },
-    "images": { "total": 194, "active": 50, "reclaimableGB": 19.6 },
-    "localVolumes": { "total": 1205, "active": 11, "reclaimableGB": 80.19 },
+    "containers": { "baselineTotal": 71, "baselineRunning": 32, "baselineExited": 39, "total": 70, "running": 32, "exited": 38 },
+    "images": { "total": 194, "active": 49, "reclaimableGB": 19.6, "dangling": 0 },
+    "localVolumes": { "total": 1205, "active": 11, "dangling": 1194, "reclaimableGB": 80.19 },
     "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154 },
     "safeRemovalCandidates": 0,
+    "rootCause": "71-container accumulation was produced by historical per-run one-shot Compose jobs and interrupted/incomplete lifecycle records; 194 images and 1205 volumes are retained because active, rollback, acceptance, backup or identity proof is not equivalent to disposability. Build cache 307/1 is producer/build churn, not a safe deletion authorization.",
+    "architectureControl": "Normal operation is bound to six canonical Compose core services (api/frontend/db/redis/osrm/solver), with a 7th slot reserved only for the declared worker variant when required; isolated M18/M19/restore targets are run-scoped and teardown-controlled.",
+    "exactDisposableCleanup": "prisma-acceptance-18996-2d0da6d1 removed; no remaining eligible exact container",
     "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized"
   },
   "finalPackages": {
     "HARNESS_CALIBRATION": { "status": "PASS", "scope": "canonical registry and directly related lifecycle/checker calibration; no product acceptance reopened" },
-    "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained" },
-    "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "no orphan or duplicate implementation removal was proven safe; full symbol-level dead-code audit remains unclaimed" },
+    "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained; no safe physical deletion candidate" },
+    "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "symbol-level repository audit completed: orphanCandidates=0, duplicate checker/backend groups=0, archive shadow pairs=0; exact brand pair and dynamic/forward-owned code retained; no safe removal proven" },
     "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "exact disposable deletion set is empty; protected/unknown mounted resources retained" },
-    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; independent scheduled cleanup service was not introduced" },
-    "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; future generated artifact ownership remains governed by existing contracts" },
+    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; repository-owned periodic dry-run/apply entrypoint and teardown regression added, while host scheduler installation remains deployment-owned" },
+    "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; generated artifact and worktree ownership remains governed by existing contracts" },
     "DOCUMENTATION_SYNC": { "status": "PASS_WITH_SCOPE", "scope": "current handoff/primer/evidence synchronized; historical overlays remain immutable" },
     "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "technical hygiene exit is evidenced; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }
   },

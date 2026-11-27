@@ -188,7 +188,7 @@ export function finalizeDockerLifecycleJob(job, { state, cleanupApproved = false
 
 function inspectDockerLifecycleContainer(job, containerName) {
   try {
-    const raw = execFileSync(dockerExecutable(), dockerExecutableArgs(["inspect", containerName]), { encoding: "utf8", windowsHide: true, maxBuffer: 1024 * 1024 });
+    const raw = execFileSync(dockerExecutable(), dockerExecutableArgs(["inspect", containerName]), { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1024 * 1024 });
     const item = JSON.parse(raw)[0];
     const labels = item?.Config?.Labels || {};
     const owned = labels["com.seferpakt.scope"] === "disposable"
@@ -355,6 +355,125 @@ export function recoverDockerLifecycleOrphans({ registryDir: requestedRegistryDi
   return results;
 }
 
+function dockerInventorySnapshot() {
+  const count = (kind, args = []) => {
+    try {
+      const output = execFileSync(dockerExecutable(), dockerExecutableArgs([kind, ...args, "-q"]), {
+        encoding: "utf8",
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      });
+      return new Set(output.split(/\r?\n/u).map((value) => value.trim()).filter(Boolean)).size;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    containers: count("ps", ["-a"]),
+    images: count("images"),
+    volumes: count("volume", ["ls"]),
+  };
+}
+
+// This is the bounded periodic entrypoint for deployment-owned scheduling. It
+// defaults to an inventory/read-only sweep; --apply delegates to the exact
+// orphan recovery function above and therefore inherits every fail-closed
+// owner, retention, mount and rollback guard. It never operates on images,
+// volumes, networks or databases.
+export function runDockerLifecyclePeriodicSweep({
+  registryDir: requestedRegistryDir = registryDir(),
+  repoRoot = repoRootFromThisModule(),
+  now = new Date(),
+  apply = false,
+} = {}) {
+  const before = dockerInventorySnapshot();
+  if (apply) {
+    const recovery = recoverDockerLifecycleOrphans({ registryDir: requestedRegistryDir, repoRoot, now });
+    const terminalRetry = [];
+    if (fs.existsSync(requestedRegistryDir)) {
+      for (const filename of fs.readdirSync(requestedRegistryDir).filter((entry) => entry.endsWith(".json"))) {
+        try {
+          const job = readLifecycleRecord(path.join(requestedRegistryDir, filename));
+          if (job.state === "completed" && job.cleanupApproved && lifecyclePolicyExpired(job, now)) {
+            const cleanup = invokeDockerLifecycleCleanup(job, { repoRoot, minimumAgeHours: 0 });
+            recordDockerLifecycleCleanup(job, cleanup);
+            terminalRetry.push({ jobId: job.jobId, ...cleanup });
+          }
+        } catch (error) {
+          terminalRetry.push({ jobId: filename.replace(/\.json$/u, ""), status: "BLOCKED", reason: safeMessage(error) });
+        }
+      }
+    }
+    return {
+      status: recovery.every((item) => ["PASS", "RETAIN", "RETAIN_ACTIVE", "RETAIN_TERMINAL"].includes(item.status))
+        && terminalRetry.every((item) => ["PASS", "RETAIN", "NOT_PROVEN"].includes(item.status)) ? "PASS" : "BLOCKED",
+      mode: "apply",
+      inventoryBefore: before,
+      recovery,
+      terminalRetry,
+      inventoryAfter: dockerInventorySnapshot(),
+      containersOnly: true,
+      volumesTouched: false,
+      imagesTouched: false,
+      networksTouched: false,
+      databasesTouched: false,
+    };
+  }
+  const results = [];
+  if (fs.existsSync(requestedRegistryDir)) {
+    for (const filename of fs.readdirSync(requestedRegistryDir).filter((entry) => entry.endsWith(".json"))) {
+      const recordPath = path.join(requestedRegistryDir, filename);
+      try {
+        const job = readLifecycleRecord(recordPath);
+        const state = processState(job.producerPid);
+        if (state === "ALIVE") {
+          results.push({ jobId: job.jobId, status: "RETAIN_ACTIVE" });
+          continue;
+        }
+        if (state === "UNKNOWN") {
+          results.push({ jobId: job.jobId, status: "BLOCKED", reason: "producer process state is unknown" });
+          continue;
+        }
+        const inspections = job.containerNames.map((name) => ({ name, inspection: inspectDockerLifecycleContainer(job, name) }));
+        const blocked = inspections.find(({ inspection }) => inspection.status === "BLOCKED");
+        if (blocked) {
+          results.push({ jobId: job.jobId, status: "RETAIN", reason: blocked.inspection.reason });
+          continue;
+        }
+        const existing = inspections.filter(({ inspection }) => inspection.status !== "ABSENT");
+        if (existing.length === 0) {
+          results.push({ jobId: job.jobId, status: "RETAIN_RECONCILED", reason: "all recorded containers are already absent" });
+          continue;
+        }
+        if (!lifecyclePolicyExpired(job, now)) {
+          results.push({ jobId: job.jobId, status: "RETAIN", reason: "retention or rollback window is active" });
+          continue;
+        }
+        if (job.state === "completed" && job.cleanupApproved) {
+          results.push({ jobId: job.jobId, status: "ELIGIBLE_FOR_EXACT_RECOVERY", containerCount: existing.length, reason: "terminal cleanup retry" });
+          continue;
+        }
+        results.push({ jobId: job.jobId, status: "ELIGIBLE_FOR_EXACT_RECOVERY", containerCount: inspections.length });
+      } catch (error) {
+        results.push({ jobId: filename.replace(/\.json$/u, ""), status: "BLOCKED", reason: safeMessage(error) });
+      }
+    }
+  }
+  return {
+    status: "PASS",
+    mode: "dry-run",
+    inventoryBefore: before,
+    inventoryAfter: dockerInventorySnapshot(),
+    results,
+    eligibleCount: results.filter((item) => item.status === "ELIGIBLE_FOR_EXACT_RECOVERY").length,
+    containersOnly: true,
+    volumesTouched: false,
+    imagesTouched: false,
+    networksTouched: false,
+    databasesTouched: false,
+  };
+}
+
 export function recordDockerLifecycleCleanup(job, result) {
   job.cleanupAttempts.push({
     at: new Date().toISOString(),
@@ -387,6 +506,21 @@ export function invokeDockerLifecycleCleanup(job, { repoRoot, minimumAgeHours = 
     reason: result.status === 0 ? "cleanup tool completed" : String(result.stderr || result.stdout || "cleanup tool failed").slice(-500),
     output: String(result.stdout || "").slice(-2000),
   };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  const apply = process.argv.includes("--apply");
+  const watch = process.argv.includes("--watch");
+  const intervalIndex = process.argv.indexOf("--interval-ms");
+  const intervalMs = intervalIndex >= 0 ? Number(process.argv[intervalIndex + 1]) : 6 * 60 * 60 * 1000;
+  if (!Number.isFinite(intervalMs) || intervalMs < 60_000) {
+    console.error("--interval-ms must be at least 60000");
+    process.exitCode = 2;
+  } else {
+    const run = () => console.log(JSON.stringify(runDockerLifecyclePeriodicSweep({ apply }), null, 2));
+    run();
+    if (watch && process.exitCode !== 2) setInterval(run, intervalMs);
+  }
 }
 
 export function createDefaultLifecycleRecordDir(prefix = "seferpakt-docker-lifecycle-") {
