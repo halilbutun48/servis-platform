@@ -324,20 +324,20 @@ enum PasskeyEnrollmentApprovalIssuerType {
 // authorized approver can see the same auditable lifecycle without weakening
 // the existing enrollment approval contract.
 model PasskeyEnrollmentRequest {
-  id               Int                            @id @default(autoincrement())
-  targetUserId     Int
-  approvedByUserId Int?
-  roomId           Int?
-  companyId        Int?
-  action           PasskeyEnrollmentAction       @default(INITIAL_ENROLLMENT)
+  id                 Int                            @id @default(autoincrement())
+  targetUserId       Int
+  approvedByUserId   Int?
+  roomId             Int?
+  companyId          Int?
+  action             PasskeyEnrollmentAction        @default(INITIAL_ENROLLMENT)
   sessionBindingHash String?
-  status           PasskeyEnrollmentRequestStatus @default(PENDING)
-  idempotencyKey   String                         @unique
-  expiresAt        DateTime
-  approvedAt       DateTime?
-  consumedAt       DateTime?
-  canceledAt       DateTime?
-  createdAt        DateTime                       @default(now())
+  status             PasskeyEnrollmentRequestStatus @default(PENDING)
+  idempotencyKey     String                         @unique
+  expiresAt          DateTime
+  approvedAt         DateTime?
+  consumedAt         DateTime?
+  canceledAt         DateTime?
+  createdAt          DateTime                       @default(now())
 
   targetUser         User                       @relation("PasskeyEnrollmentRequestTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
   approvedBy         User?                      @relation("PasskeyEnrollmentRequestApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)

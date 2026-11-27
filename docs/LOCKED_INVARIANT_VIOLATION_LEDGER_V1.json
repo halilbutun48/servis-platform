@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-27T12:39:33.069Z",
-  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=f9a22707f3fc8676ffa9d28bb8396da31c4a28eb;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-27T13:14:29.300Z",
+  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=45d549a52ebb59991b8e69114669ab7a98943513;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -319,8 +319,8 @@
       },
       {
         "path": "backend/prisma/schema/identity.prisma",
-        "bytes": 18157,
-        "rawSha256": "A87013F20A28C3504EFAD539E1ACBFAD3E43EDA053A03EF561E712D6DA47B437",
+        "bytes": 18184,
+        "rawSha256": "3383EC0E2DFE036FDD8C62BE414AC373133FE141D941AB13921EC319A2CAB86B",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9602,7 +9602,7 @@
   },
   "committedHeadIdentity": {
     "branch": "codex/m18-final-technical-closure-20261127",
-    "head": "f9a22707f3fc8676ffa9d28bb8396da31c4a28eb",
+    "head": "45d549a52ebb59991b8e69114669ab7a98943513",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
