@@ -1051,10 +1051,16 @@ export function detectCostAnalysisIntent({ message = "", screenContext = null, c
   const canonicalFinanceStarter = /^(?:bu servisin maliyeti ne\?|bu rakam nereden geliyor\?|bu vardiyanın kilometresi neden eksik\?|bu bilgiyi nereden tamamlayabilirim\?|bu ay ne kadar giderim var\?|hangi giderler dağıtılmamış\?|bu aracın giderleri neler\?|bu servise hangi araç daha uygun\?|midibüs yerine otobüs kullansam ne değişir\?|yakıt fiyatı artarsa maliyet ne olur\?|bu hizmetten ne kadar kazanıyorum\?|gerçekleşen giderle tahmin arasındaki fark ne\?|teklif neden bu vardiyaya ait değil\?|sıradaki doğru işlem ne\?)$/iu.test(String(message || "").trim());
   const directRoomDecisionQuestion = financialScreen
     && /(?:bu\s+arac|bu\s+aracla|bu\s+sozlesme|bu\s+anlasma)[^.!?\n]{0,120}(?:bu\s+ay|ay)[^.!?\n]{0,80}(?:para\s+kazan|kar|zarar|kazanc|ettim)/iu.test(text);
+  // An explicit draft-only handoff is still a financial decision request even
+  // when the semantic planner labels the explanatory clause as RISK. Keep it
+  // on the canonical cost owner so the server-owned quote floor and the
+  // authorized ROOM form handoff are evaluated together.
+  const explicitRoomQuoteFloorFormRequest = /teklif\s+taban[^.!?\n]{0,120}form[^.!?\n]{0,40}aktar/iu.test(text);
   const isCostAnalysis = Boolean(family)
     || visibleFinanceStarter
     || (financialScreen && canonicalFinanceStarter)
     || directRoomDecisionQuestion
+    || explicitRoomQuoteFloorFormRequest
     || (financialScreen && /(?:maliyet|bütçe|butce|teklif|kâr|kar|senaryo|veri|güven|guven|referans|pahalı|pahali|risk|tasarruf|alternatif|araç|arac)/.test(text));
   if (!isCostAnalysis) {
     return { isCostAnalysis: false, family: "", intent: "", questionIntent: "", continuationType: "", confidence: 0, isFollowUp: false, matchedSignals: [] };
@@ -1069,7 +1075,7 @@ export function detectCostAnalysisIntent({ message = "", screenContext = null, c
   const questionIntent = questionIntentFromText(text, family, continuationType);
   return {
     isCostAnalysis: true,
-    family: COST_REASONING_INTENT_FAMILIES.includes(family) ? family : "BUDGET_COST",
+    family: COST_REASONING_INTENT_FAMILIES.includes(family) ? family : (explicitRoomQuoteFloorFormRequest ? "OFFER_PROFITABILITY" : "BUDGET_COST"),
     intent,
     questionIntent: COST_REASONING_QUESTION_INTENTS.includes(questionIntent) ? questionIntent : "BUDGET_OVERRUN",
     confidence: family ? (followUp ? 0.86 : 0.93) : 0.58,
@@ -1702,6 +1708,13 @@ async function loadCanonicalFinancialEvidence({ user, baseline, screenContext = 
     : {
         ...canonicalPlanningInputs,
     };
+  // Planning-input sanitization deliberately removes computed quote fields
+  // from the operational-cost model.  The quote-floor owner still needs its
+  // explicit, server-scoped draft inputs, however; dropping the manual
+  // baseline here made the Sefer Abi explanation disagree with the live
+  // Finansal Operasyonlar preview and prevented an authorized form handoff.
+  // Re-add only calculation inputs from the scoped draft/context.  Never copy
+  // a client-computed quoteFloorMinor or other computed output.
   const effectiveQuoteFloorInputs = {
     ...mergeRoomCanonicalPlanningInputs({
       baselineInput: {},
@@ -1709,6 +1722,10 @@ async function loadCanonicalFinancialEvidence({ user, baseline, screenContext = 
       reusableProfileInputs,
       canonicalRouteInputs,
     }),
+    manualBaselineOperationalCostMinor: quoteFloorInputs.manualBaselineOperationalCostMinor ?? null,
+    targetContributionBps: quoteFloorInputs.targetContributionBps ?? null,
+    riskReserveBps: quoteFloorInputs.riskReserveBps ?? null,
+    quoteScenarioAmountMinor: quoteFloorInputs.quoteScenarioAmountMinor ?? null,
   };
 
   const financePreview = scope === "ROOM"
@@ -4159,6 +4176,7 @@ export async function buildSeferAbiCostAnalysisResponse({
         driverId: screenFacts?.selectedDriverId,
         shiftId: selectedContext.focusShiftId,
         agreementId: selectedContext.focusAgreementId,
+        offerId: screenFacts?.selectedOfferId,
       },
     })
     : null;

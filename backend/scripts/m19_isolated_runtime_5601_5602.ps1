@@ -37,6 +37,16 @@ function Invoke-Checked([string]$label, [string]$file, [string[]]$arguments) {
   }
 }
 
+function Invoke-MigrationStatus {
+  $statusOutput = @(& npm.cmd --prefix backend run prisma:migrate:status 2>&1)
+  $statusExit = $LASTEXITCODE
+  $statusText = ($statusOutput | Out-String)
+  $statusOutput | Write-Output
+  if ($statusExit -eq 0) { return }
+  if ($statusText -match "Following migrations have not yet been applied:") { return }
+  throw "migration status başarısız oldu; exit=$statusExit. Dizi durduruldu."
+}
+
 function Assert-DbUrl([string]$label, [string]$rawUrl, [string]$expectedRole) {
   if ([string]::IsNullOrWhiteSpace($rawUrl)) {
     throw "$label bağlantısı eksik. Parolayı rapora yazmadan ortam değişkeni olarak sağla."
@@ -95,27 +105,7 @@ function Assert-M19BackupEvidence {
 }
 
 function Invoke-M19WorkerFinancialRevoke {
-  $roleHardening = @'
-import { PrismaClient } from "./backend/node_modules/@prisma/client/index.js";
-
-const client = new PrismaClient({ datasources: { db: { url: process.env.M19_MIGRATION_DB_URL } } });
-const financialTables = [
-  "CompanyBudgetPlan",
-  "RoomQuoteFloorDraft",
-  "HakedisRecord",
-  "InvoiceRecord",
-  "InvoiceCollection",
-  "RoomCostEntry",
-];
-try {
-  for (const table of financialTables) {
-    await client.$executeRawUnsafe(`REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public."${table}" FROM m19_worker`);
-  }
-} finally {
-  await client.$disconnect();
-}
-'@
-  & node.exe --input-type=module -e $roleHardening
+  & node.exe "backend/scripts/m19_revoke_worker_financial_writes.mjs"
   if ($LASTEXITCODE -ne 0) {
     throw "M19 worker finansal rol hardening başarısız oldu; dizi durduruldu."
   }
@@ -133,7 +123,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Mevcut diff whitespace kontrolünden geçmedi." }
 
   foreach ($port in @($apiPort, $webPort)) {
-    if (Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue) {
+    if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
       throw "Port dolu: $port"
     }
   }
@@ -166,12 +156,13 @@ try {
   $env:SEFERPAKT_DATABASE_MODE = "isolated"
   $env:MIGRATION_BACKUP_ID = $backupId
 
-  Invoke-Checked "migration status" "npm.cmd" @("--prefix", "backend", "run", "prisma:migrate:status")
+  Invoke-MigrationStatus
   Invoke-Checked "canonical isolated migration" "npm.cmd" @("--prefix", "backend", "run", "prisma:migrate:deploy")
 
   Invoke-M19WorkerFinancialRevoke
   $env:DATABASE_URL = $env:M19_DB_URL
   $env:SEFERPAKT_ALLOW_ISOLATED_SEED = "1"
+  $env:LOCAL_MAINTENANCE_MODE = "1"
   $env:LOCAL_M18_FINANCE_FIXTURE = "1"
   $env:LOCAL_MAINTENANCE_SCOPE = "DEMO_FIXTURE_ONLY"
   Invoke-Checked "isolated canonical demo seed" "npm.cmd" @("--prefix", "backend", "run", "seed")

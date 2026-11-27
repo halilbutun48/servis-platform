@@ -719,6 +719,10 @@ export default function WorkflowPanel() {
   useEffect(() => {
     function handlePlanningFlowOpen(event) {
       const requestedStep = Number(event?.detail?.step);
+      const requestedLaunchContext = event?.detail?.launchContext;
+      if (requestedLaunchContext && typeof requestedLaunchContext === "object") {
+        setGuidedLaunchContext(requestedLaunchContext);
+      }
       setGuidedResumeStep(Number.isFinite(requestedStep) ? Math.max(0, Math.min(3, requestedStep)) : 0);
       setGuidedResumeNonce(Date.now());
       setGuidedOpen(true);

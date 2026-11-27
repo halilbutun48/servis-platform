@@ -4,6 +4,7 @@ import {
   isRoomFinancialScreenSummaryIntent,
   isRoomCostScenarioSurfaceQuestion,
   isCompanyBudgetDraftEvidenceFollowUp,
+  isExplicitRoomQuoteFloorFormRequest,
 } from "./service.js";
 
 const summaryPlan = {
@@ -71,5 +72,23 @@ test("COMPANY draft budget evidence follow-up stays on the selected financial co
       structuredFacts: { selectedBudgetPlanId: 1, budgetStatus: "DRAFT" },
     },
     message: "Peki gerçekleşen harcama var mı?",
+  }), false);
+});
+
+test("ROOM açık teklif tabanı form isteği risk sınıfından bağımsız olarak kanonik forma aktarım yoluna alınır", () => {
+  assert.equal(isExplicitRoomQuoteFloorFormRequest({
+    user: { role: "ROOM", roomId: 1 },
+    screenContext: { path: "/room/financial-operations", selectedEntityType: "shift", selectedEntityId: 13 },
+    message: "Bu servis için teklif tabanım kaç TL ve hangi giderlere dayanıyor? Teklif tabanını göster; açıkça forma aktar.",
+  }), true);
+  assert.equal(isExplicitRoomQuoteFloorFormRequest({
+    user: { role: "COMPANY" },
+    screenContext: { path: "/room/financial-operations" },
+    message: "Teklif tabanını göster; açıkça forma aktar.",
+  }), false);
+  assert.equal(isExplicitRoomQuoteFloorFormRequest({
+    user: { role: "ROOM", roomId: 1 },
+    screenContext: { path: "/room/offers" },
+    message: "Teklif tabanını göster; açıkça forma aktar.",
   }), false);
 });

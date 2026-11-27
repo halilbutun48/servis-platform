@@ -920,6 +920,7 @@ export default function CopilotPanel() {
         focusDriverId: safeId(prefill.driverId),
         focusShiftId: safeId(prefill.shiftId),
         focusAgreementId: safeId(prefill.agreementId),
+        focusOfferId: safeId(prefill.offerId),
       };
       Object.entries(routeIds).forEach(([key, value]) => {
         if (value) params.set(key, String(value));
@@ -986,6 +987,7 @@ export default function CopilotPanel() {
       const payload = {
         version: 'M19-COMPANY-DEMAND-FORM-PREP-01',
         createdAt: Date.now(),
+        mode: 'COPILOT_DEMAND_DRAFT',
         draftOnly: action?.draftOnly === true,
         noWriteAction: action?.noWriteAction === true,
         prefill: {
@@ -1014,6 +1016,13 @@ export default function CopilotPanel() {
         setTimeout(() => setCopyMsg(''), 1800);
         return;
       }
+      // If Sefer Abi is already open on /company, navigating to the same path
+      // does not remount WorkflowPanel.  Notify the existing canonical form
+      // owner as well as storing the short-lived, tenant-scoped draft so the
+      // explicit handoff opens immediately without creating a second flow.
+      window.dispatchEvent(new CustomEvent('psv1:planning-flow-open', {
+        detail: { step: 0, launchContext: payload, source: 'copilot-demand-form-prep' },
+      }));
       navigate(normalizeCompanyPath(me, '/company'));
       return;
     }

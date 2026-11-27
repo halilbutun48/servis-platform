@@ -309,6 +309,12 @@ function maskLocationValue(value) {
   const text = String(value ?? '').trim();
   if (!text) return '';
   if (isLikelyEmail(text) || isLikelyPhone(text) || isSensitiveTokenLike(text)) return '[REDACTED]';
+  if (text.includes('→')) {
+    const routeParts = text.split('→').map((part) => part.trim()).filter(Boolean);
+    if (routeParts.length === 2 && routeParts.every((part) => !isLikelyEmail(part) && !isLikelyPhone(part) && !isSensitiveTokenLike(part))) {
+      return routeParts.map((part) => part.slice(0, 60)).join(' → ');
+    }
+  }
   const tokens = text.split(/\s+/).filter(Boolean);
   if (tokens.length <= 3) return tokens.join(' ');
   return `${tokens.slice(0, 3).join(' ')} …`;
@@ -481,7 +487,28 @@ function extractExplicitDate(text) {
   const iso = source.match(/\b20\d{2}[./-]\d{1,2}[./-]\d{1,2}\b/u)?.[0] || '';
   if (iso) return normalizeExplicitDateValue(iso);
   const dmy = source.match(/\b\d{1,2}[./-]\d{1,2}[./-]20\d{2}\b/u)?.[0] || '';
-  return normalizeExplicitDateValue(dmy);
+  if (dmy) return normalizeExplicitDateValue(dmy);
+  const monthNames = Object.freeze({
+    ocak: 1,
+    subat: 2,
+    mart: 3,
+    nisan: 4,
+    mayis: 5,
+    haziran: 6,
+    temmuz: 7,
+    agustos: 8,
+    eylul: 9,
+    ekim: 10,
+    kasim: 11,
+    aralik: 12,
+  });
+  const named = normalizeDemandIntakeText(source).match(/\b(\d{1,2})\s+(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)\s+(20\d{2})\b/u);
+  if (!named) return '';
+  const month = monthNames[named[2]];
+  const day = Number(named[1]);
+  const year = Number(named[3]);
+  if (!month || !Number.isInteger(day) || day < 1 || day > 31) return '';
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 function extractExistingContractRef(text) {
@@ -509,6 +536,19 @@ function extractClockValues(text) {
   return values.slice(0, 4);
 }
 
+function extractNaturalConsentSignal(text, context = {}) {
+  const explicit = context.consentSignal || context.kvkkSignal || context.privacySignal;
+  if (explicit) return explicit;
+  const source = String(text || '');
+  const normalized = normalizeDemandIntakeText(source);
+  if (!/\b(?:kvkk|gizlilik|veri(?:ler|lerin)?|privacy)\b/u.test(normalized)) return '';
+  if (/\b(?:yok|vermiyorum|istemiyorum|hayir|hayır|belirsiz|emin degilim|emin değilim)\b/u.test(normalized)) {
+    return 'kvkk-consent-unclear';
+  }
+  if (/\b(?:onay|izin|kabul|uygun|var)\w*\b/u.test(normalized)) return 'kvkk-consent-present';
+  return '';
+}
+
 function extractNaturalDemandFields(text, context = {}) {
   const source = String(text || '').trim();
   const normalized = normalizeDemandIntakeText(source);
@@ -517,6 +557,7 @@ function extractNaturalDemandFields(text, context = {}) {
   const correctionHeadcountMatch = normalized.match(/\b(\d{1,4})\s*(?:kişi|kisi|personel|çalışan|calisan|kişilik|kisilik)?\s*(?:olsun|yeter|yap(?:alım|alim)|güncelle(?:yelim|yelım)?|değiştir(?:elim|elim)?|degistirelim)\b/u);
   const headcount = correctionHeadcountMatch?.[1] || (headcountMatch ? headcountMatch[1] || headcountMatch[2] : '');
   const locationMatch = source.match(/\b(?:konum(?:umuz)?|adres(?:imiz)?|bolge(?:miz)?|bölge(?:miz)?|merkez(?:imiz)?)\s*[:\-]\s*([^.!?\n]{2,96})/iu);
+  const routeLocationMatch = source.match(/\b([^,.!?\n]{2,64}?)\s*['’]?(?:dan|den|tan|ten)\s+([^,.!?\n]{2,64}?)\s*['’]?(?:a|e|ya|ye)\b/iu);
   const organizationMatch = source.match(/\b(?:sirket|şirket|firma|kurum|fabrika)\s*[:\-]\s*([^,.!?\n]{2,96})/iu);
   const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
   const date = extractExplicitDate(source) || source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
@@ -539,13 +580,17 @@ function extractNaturalDemandFields(text, context = {}) {
         : '';
   const scheduleFrequency = frequency || (weekMask === 31 ? 'hafta ici' : weekMask === 127 ? 'her gun' : '');
   const scheduleParts = [scheduleFrequency, date, clocks.length ? `saatler: ${clocks.join(' / ')}` : ''].filter(Boolean);
+  const routeLocation = routeLocationMatch
+    ? `${routeLocationMatch[1].trim()} → ${routeLocationMatch[2].trim()}`
+    : '';
 
   return {
     organization: String(context.organization || organizationMatch?.[1] || '').trim(),
-    location: String(context.location || locationMatch?.[1] || '').trim(),
+    location: String(context.location || locationMatch?.[1] || routeLocation).trim(),
     headcount: context.headcount || headcount,
     direction: context.direction || direction,
     dateOrFrequency: context.dateOrFrequency || scheduleParts.join(', '),
+    consentSignal: extractNaturalConsentSignal(source, context),
     scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
     clocks,
     weekMask,
@@ -590,6 +635,7 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
   const currentHasHeadcount = Boolean(currentFields.headcount);
   const currentHasLocation = Boolean(currentFields.location);
   const currentHasOrganization = Boolean(currentFields.organization);
+  const currentHasConsent = Boolean(currentFields.consentSignal);
   const currentHasContract = Boolean(currentFields.existingContractRef);
   const currentHasEffectiveDate = Boolean(currentFields.effectiveDate);
   const combinedFields = extractNaturalDemandFields(source, context);
@@ -605,6 +651,7 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
     weekMask: currentHasSchedule ? currentFields.weekMask : priorFields.weekMask,
     existingContractRef: currentHasContract ? currentFields.existingContractRef : priorFields.existingContractRef || combinedFields.existingContractRef,
     effectiveDate: currentHasEffectiveDate ? currentFields.effectiveDate : priorFields.effectiveDate || combinedFields.effectiveDate,
+    consentSignal: currentHasConsent ? currentFields.consentSignal : priorFields.consentSignal || combinedFields.consentSignal,
     correctionDetected: currentHasHeadcount || currentHasDirection || currentHasSchedule || currentHasLocation || currentHasOrganization,
     topicReset: shouldResetCompanyDemandConversation(currentText),
     currentText: currentNormalized,
@@ -682,6 +729,7 @@ export function buildCompanyDemandFormPrep({
     headcount: extracted.headcount,
     direction: extracted.direction,
     dateOrFrequency: extracted.dateOrFrequency,
+    consentSignal: extracted.consentSignal,
     existingContractRef: extracted.existingContractRef,
     effectiveDate: extracted.effectiveDate,
     notes: extracted.scheduleNote,
@@ -1082,7 +1130,7 @@ export function buildRoomQuoteFloorFormHandoff({
     || riskReserveBps === null
     || quoteFloorMinor === null) return null;
 
-  const prefill = Object.freeze({
+  const prefill = {
     manualBaselineOperationalCostMinor: baselineOperationalCostMinor,
     targetContributionBps,
     riskReserveBps,
@@ -1095,7 +1143,9 @@ export function buildRoomQuoteFloorFormHandoff({
     driverId: safeRoomCostId(serviceContext?.driverId),
     shiftId: safeRoomCostId(serviceContext?.shiftId),
     agreementId: safeRoomCostId(serviceContext?.agreementId),
-  });
+  };
+  const offerId = safeRoomCostId(serviceContext?.offerId);
+  if (offerId) prefill.offerId = offerId;
 
   return Object.freeze({
     available: true,

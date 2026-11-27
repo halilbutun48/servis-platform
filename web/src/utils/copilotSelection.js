@@ -124,7 +124,8 @@ export function resolveRouteBoundFinancialSelection({ path = "", hash = "" } = {
   const normalizedPath = String(path || "").split("?", 1)[0];
   if (normalizedPath !== "/room/financial-operations") return null;
   const rawHash = String(hash || (typeof window !== "undefined" ? window.location?.hash || "" : ""));
-  const query = rawHash.includes("?") ? rawHash.slice(rawHash.indexOf("?") + 1) : "";
+  const pathQuery = String(path || "").includes("?") ? String(path || "").slice(String(path || "").indexOf("?") + 1) : "";
+  const query = pathQuery || (rawHash.includes("?") ? rawHash.slice(rawHash.indexOf("?") + 1) : "");
   const params = new URLSearchParams(query);
   const positiveId = (value) => {
     const parsed = Number(value || 0);

@@ -619,11 +619,24 @@ export default function GuidedPlanModal({
       try {
         const h = await loadGuidedCompanyHub({ token });
         if (!alive) return;
-        setHubLat(h?.hubLat == null ? "" : String(h.hubLat));
-        setHubLng(h?.hubLng == null ? "" : String(h.hubLng));
+        const nextHubLat = h?.hubLat == null ? "" : String(h.hubLat);
+        const nextHubLng = h?.hubLng == null ? "" : String(h.hubLng);
+        setHubLat(nextHubLat);
+        setHubLng(nextHubLng);
+        // A saved company hub is canonical account context, not an unsaved
+        // plan draft. Establish it as the clean baseline so an explicit
+        // Sefer Abi draft can populate the new-plan form without overwriting
+        // an existing local/server draft.
+        setResetStateBaseline((current) => normalizePersistedGuidedPlanDraftState({
+          ...current,
+          hubLat: nextHubLat,
+          hubLng: nextHubLng,
+          hubLoaded: true,
+        }));
         setHubLoaded(true);
       } catch {
         if (!alive) return;
+        setResetStateBaseline((current) => normalizePersistedGuidedPlanDraftState({ ...current, hubLoaded: true }));
         setHubLoaded(true);
       } finally {
         hydratingDraftRef.current = false;

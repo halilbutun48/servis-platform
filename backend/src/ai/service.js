@@ -2946,6 +2946,12 @@ export function isCompanyBudgetDraftEvidenceFollowUp({ user = null, screenContex
     && evidenceQuestion;
 }
 
+export function isExplicitRoomQuoteFloorFormRequest({ user = null, screenContext = null, message = "" } = {}) {
+  return String(user?.role || "").toUpperCase() === "ROOM"
+    && /^\/room\/financial-operations(?:\?|$)/iu.test(String(screenContext?.path || ""))
+    && /\bteklif\s+taban\p{L}*\b[^.!?\n]{0,120}\bform\p{L}*\b[^.!?\n]{0,40}\baktar\p{L}*\b/iu.test(String(message || ""));
+}
+
 // The live-target postprocessor may provide a recovery sentence for genuine
 // failure reports such as “Bulamadım”.  A user asking how to fill the active
 // field already has a more specific, field-aware answer from the canonical
@@ -5041,6 +5047,37 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         ? (canonicalRequestResult.request?.candidateEntityRefs || [])
         : canonicalAuthorization.deniedCandidateRefs,
     };
+    // A COMPANY user may ask to prepare a draft for the existing, authorized
+    // demand form even when the natural-language planner labels the words
+    // "personel servisi" as a PERSONEL target.  Keep canonical authorization
+    // evaluation above, but let the already role/path/tenant-scoped,
+    // draft-only builder handle this narrow handoff.  It performs no lookup
+    // outside user.companyId and returns no business-write action.
+    const companyDemandFormTransferRequested = String(user?.role || "").toUpperCase() === "COMPANY"
+      && buyerFinanceScreenPath.startsWith("/company")
+      && /\b(?:forma\s+aktar|formu\s+ac|formu\s+goster|mevcut\s+forma|tasla[ğıi]\s+forma|tasla[ğıi]\s+goster)\b/iu.test(String(message || ""));
+    if (companyDemandFormTransferRequested) {
+      const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
+        user,
+        screenContext,
+        message,
+        conversationState,
+        semanticPlan,
+      });
+      if (companyDemandFormPrepResponse) {
+        return {
+          ...companyDemandFormPrepResponse,
+          semanticPlan: {
+            ...(companyDemandFormPrepResponse.semanticPlan || {}),
+            authorizationDecision: {
+              status: "ALLOW",
+              authorizationStatus: "AUTHORIZED_COMPANY_SCOPE",
+              reason: "DRAFT_ONLY_EXISTING_COMPANY_FORM",
+            },
+          },
+        };
+      }
+    }
     if (canonicalAuthorization.status === "ALLOW" && !roleScopedTargetDenied) {
       const companyBudgetFormPrepResponse = buildCompanyBudgetFormPrepResponse({
         user,
@@ -5493,6 +5530,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         && Number(entity?.id) > 0
       ))
       && /(?:hakediş|hakedis|fatura|mutabakat|reconciliation|ödeme|odeme|inceleme)/iu.test(String(message || ""));
+    const explicitRoomQuoteFloorFormRequest = isExplicitRoomQuoteFloorFormRequest({ user, screenContext, message });
     // The ROOM cost-scenarios surface owns its visible "Riskleri sırala"
     // chip.  That explicit current-screen task is authorized by the live
     // route, but older planning still labels it OPERATIONS/SHIFTS instead of
@@ -5524,13 +5562,14 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       || roomCostScreenRiskIntent
       || roomFinancialVehicleRiskIntent
       || explicitSelectedFinancialCostQuestion
+      || explicitRoomQuoteFloorFormRequest
       || companyBudgetDraftEvidenceFollowUp;
     const explicitRoleGlobal = semanticPlan.scopeTarget === "ROLE_GLOBAL"
       || semanticPlan.typedRequest?.scopeTarget === "ROLE_GLOBAL"
       || semanticPlan.primaryTask === "ROLE_GLOBAL";
     const selectedRecordAssessmentPlan = isSelectedRecordAssessmentPlan({
       semanticPlan,
-      explicitSelectedFinancialCostQuestion,
+      explicitSelectedFinancialCostQuestion: explicitSelectedFinancialCostQuestion || explicitRoomQuoteFloorFormRequest,
       agreementReconciliationIntent,
     });
     const roomOffersRiskWithoutSelection = semanticPlan.scopeTarget === "CURRENT_SCREEN"
@@ -5555,6 +5594,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         || (explicitSelectedFinancialCostQuestion
           && financialScreen
           && ["ROOM", "COMPANY", "SCHOOL", "ORGANIZATION"].includes(String(user?.role || "").toUpperCase()))
+        || explicitRoomQuoteFloorFormRequest
         || (agreementReconciliationIntent && requestedDomains.includes("AGREEMENTS"))
         || roomFinancialVehicleRiskIntent
         || (semanticPlan.canonicalRequest?.capability === "COST_ANALYSIS" && requestedDomains.some((domain) => ["VEHICLES", "OPERATIONS", "PERSONNEL", "ORGANIZATION_PLANS"].includes(domain)))

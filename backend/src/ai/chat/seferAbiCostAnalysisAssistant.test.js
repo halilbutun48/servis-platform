@@ -6,6 +6,7 @@ import {
   buildRoomCanonicalRoutePlanningInputs,
   mergeRoomCanonicalPlanningInputs,
   buildRoomQuoteFloorInputsForSelectedContext,
+  detectCostAnalysisIntent,
   publicVehiclePlanFleetAvailabilitySummary,
   resolveAuthorizedActualCostMinor,
   costCompleteness,
@@ -15,6 +16,19 @@ import {
   isCostScenarioPreviewTruthQuestion,
   isCostScenarioPreviewMissingDataQuestion,
 } from "./seferAbiCostAnalysisAssistant.js";
+
+test("açık ROOM teklif tabanı form aktarımı risk sınıfında kaybolmaz", () => {
+  const result = detectCostAnalysisIntent({
+    message: "Bu servis için teklif tabanım kaç TL ve hangi giderlere dayanıyor? Teklif tabanını göster; açıkça forma aktar.",
+    screenContext: {
+      path: "/room/financial-operations",
+      structuredFacts: { financeView: "quote-profitability", selectedShiftId: 13 },
+    },
+  });
+
+  assert.equal(result.isCostAnalysis, true);
+  assert.equal(result.family, "OFFER_PROFITABILITY");
+});
 
 test("ROOM teklif tabanı açıklaması kanonik operasyon maliyet kalemlerini gösterir", () => {
   const breakdown = buildQuoteFloorCalculationBreakdown({

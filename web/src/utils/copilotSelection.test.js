@@ -52,6 +52,10 @@ test("room finance route focus becomes a bounded copilot selection hint", () => 
     },
   );
   assert.equal(resolveRouteBoundFinancialSelection({ path: "/company/financial-operations", hash: "#/company/financial-operations?focusShiftId=19" }), null);
+  assert.equal(
+    resolveRouteBoundFinancialSelection({ path: "/room/financial-operations?view=quote-profitability&focusShiftId=19&focusVehicleId=1" }).selectedEntityId,
+    19,
+  );
 });
 
 test("dedicated copilot route reads only a minimal authenticated record handoff", () => {

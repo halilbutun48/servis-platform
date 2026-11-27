@@ -185,6 +185,24 @@ test('COMPANY personel taslağı eksik yön ve izin bilgisini sorar, PII açmaz'
   assert.equal(Object.prototype.hasOwnProperty.call(prep || {}, 'sourceText'), false);
 });
 
+test('COMPANY doğal rota ve KVKK onayı draft-only forma aktarım öncesi korunur', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: "Ankara Sincan'dan OSTİM'e 45 kişi için hafta içi sabah-akşam personel servisi; 1 Aralık 2026'dan itibaren, KVKK onayım var. Taslağı hazırla ve açıkça forma aktar.",
+  });
+
+  assert.equal(prep?.formHandoff?.available, true);
+  assert.equal(prep?.collectedFields?.location, 'Ankara Sincan → OSTİM');
+  assert.equal(prep?.collectedFields?.consentSignal, 'kvkk-consent-present');
+  assert.equal(prep?.collectedFields?.dateOrFrequency, 'hafta ici, 2026-12-01');
+  assert.deepEqual(prep?.missingFields, []);
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+  assert.equal(prep?.formHandoff?.prefill?.location, 'Ankara Sincan → OSTİM');
+  assert.equal(prep?.formHandoff?.prefill?.note, 'hafta ici · 2026-12-01');
+});
+
 test('COMPANY ek vardiya taslağı sözleşme referansı ve yürürlük tarihini korur', () => {
   const prep = buildCompanyDemandFormPrep({
     user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },

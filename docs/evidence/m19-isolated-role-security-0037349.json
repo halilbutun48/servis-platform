@@ -1,7 +1,8 @@
 {
   "evidenceVersion": "M19-ISOLATED-ROLE-SECURITY-01",
-  "status": "PASS_WITH_SCOPE",
-  "sourceHead": "0037349a025772d403ca79f3838167dfa324eef9",
+  "status": "PASS",
+  "sourceHead": "079926bcdaaa97500eabee70aa048522d6d00d15",
+  "previousCheckpoint": "0037349a025772d403ca79f3838167dfa324eef9",
   "target": {
     "host": "127.0.0.1",
     "port": 55463,
@@ -10,10 +11,21 @@
   },
   "changeControlId": "M19_ISOLATED_BACKUP_RESTORE_01",
   "backup": {
-    "backupId": "bkp_6db1e029-8288-434c-be5e-1033a3e45264",
+    "backupId": "bkp_6375824e-4b5c-4a9e-a187-70ad69de64e0",
     "status": "VERIFIED",
     "restoreState": "RESTORE_TESTED",
-    "sha256": "7549c534aa8ac85a9890448cbd804e17d36768b9a6edf3784f857e43b03a3762"
+    "sha256": "588b11e70488b273dc2adff2344493bde130efa23866a926212a6b7bfeefd58f"
+  },
+  "restoreProof": {
+    "status": "PASS",
+    "target": "127.0.0.1:52038/m19_restore/public",
+    "targetRole": "backup_restore",
+    "temporaryContainer": "seferpakt-m19-restore-079926bc",
+    "mountPolicy": "ephemeral-tmpfs",
+    "restoreState": "RESTORE_TESTED",
+    "migrationMetadata": "ABSENT",
+    "restoredPublicRelations": 0,
+    "cleanup": "PASS"
   },
   "roles": {
     "m19_app": {
@@ -65,16 +77,20 @@
     "runtimeRoleCreationRejected": true,
     "migrationOwnerTransactionalDdlAllowed": true,
     "migrationMetadata": "ABSENT",
-    "seedRun": false,
-    "migrationRun": false
+    "seedRun": true,
+    "migrationRun": true,
+    "migrationResult": "74 migrations found; no pending migrations to apply",
+    "workerFinancialWriteRevocation": true,
+    "runtimeAcceptance": "PASS"
   },
   "remainingScope": [
-    "After the approved migration, the launcher revokes m19_worker writes on financial tables before seed/runtime acceptance.",
-    "MIGRATION_APPROVAL=APPROVED is still required by the canonical migration owner."
+    "M19 remains isolated; M18, canonical/public cutover and merge are out of scope.",
+    "Production security gates #35/#36/#38 remain unchanged and blocking."
   ],
   "evidencePaths": [
     "docs/evidence/m19-isolated-migration-change-control-review-record.md",
-    "backend/artifacts/backups/m19-copilot-0037349/backup-inventory.json",
-    "backend/artifacts/backups/m19-copilot-0037349/seferpakt-db_20261127173220_bkp_6db1e029-8288-434c-be5e-1033a3e45264.dump.manifest.json"
+    "backend/artifacts/backups/m19-copilot-079926b/backup-inventory.json",
+    "backend/artifacts/backups/m19-copilot-079926b/seferpakt-db_20261127181330_bkp_6375824e-4b5c-4a9e-a187-70ad69de64e0.dump.manifest.json",
+    "backend/artifacts/data-integrity/M19_ISOLATED_BACKUP_RESTORE_01/lifecycle/m19-restore-28608-8b6c44d0.json"
   ]
 }

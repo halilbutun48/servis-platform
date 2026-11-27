@@ -15,6 +15,7 @@ import SeferAbiAvatar from "./SeferAbiAvatar";
 import { resolveSeferAbiWidgetState, SEFER_ABI_WIDGET_STATE_LABELS } from "./SeferAbiWidgetState";
 import { resolveSeferAbiContextCue } from "./seferAbiContextCue";
 import { humanizeUserFacingText } from "../../utils/terminology";
+import { roomQuoteFloorFormPrefillToQuery } from "../../panels/shared/roomQuoteFloorFormPrep.js";
 import { loadActionableEventsBundle, subscribeActionableEventsSnapshot } from "../../utils/dashboardBulk";
 import { resolveProactiveBubble } from "./seferAbiProactiveBubble";
 import { resizeDrawerFrame } from "./drawerGeometry";
@@ -30,6 +31,7 @@ const LAUNCHER_PLACEMENT_KEY = "psv1:copilot:launcher-placement:v1";
 const LAUNCHER_PLACEMENT_VERSION = 1;
 const LAUNCHER_DRAG_THRESHOLD_PX = 7;
 const PROACTIVE_DISMISSED_KEY = "psv1:copilot:proactive-actionable-event:v1";
+const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 
 function readProactiveDismissedKey(scopeKey) {
   try {
@@ -1780,7 +1782,84 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
     }
   }
 
+  function openFormPrepAction(action) {
+    const actionKind = String(action?.actionKind || "").trim().toUpperCase();
+    if (actionKind === "OPEN_ROOM_QUOTE_FLOOR_FORM") {
+      if (String(me?.role || "").toUpperCase() !== "ROOM" || !authScopeKey || Number(me?.roomId || 0) <= 0) {
+        setErr("Bu teklif tabanı formu yalnızca yetkili ROOM oturumunda açılabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const params = roomQuoteFloorFormPrefillToQuery(prefill);
+      if (!params.get("manualBaselineOperationalCostMinor")
+        || !params.get("targetContributionBps")
+        || !params.get("riskReserveBps")) {
+        setErr("Teklif tabanı taslağında aktarılabilir kanonik değer bulunamadı.");
+        return true;
+      }
+      const safeId = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+      const routeIds = {
+        focusVehicleId: safeId(prefill.vehicleId),
+        focusDriverId: safeId(prefill.driverId),
+        focusShiftId: safeId(prefill.shiftId),
+        focusAgreementId: safeId(prefill.agreementId),
+        focusOfferId: safeId(prefill.offerId),
+      };
+      Object.entries(routeIds).forEach(([key, value]) => {
+        if (value) params.set(key, String(value));
+      });
+      params.set("view", "quote-profitability");
+      params.set("contextSource", "sefer-abi-quote-floor-draft");
+      navigate(`/room/financial-operations?${params.toString()}`);
+      return true;
+    }
+    if (actionKind === "OPEN_COMPANY_DEMAND_FORM") {
+      if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) {
+        setErr("Bu form yalnızca yetkili COMPANY oturumunda açılabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const payload = {
+        version: "M19-COMPANY-DEMAND-FORM-PREP-01",
+        createdAt: Date.now(),
+        mode: "COPILOT_DEMAND_DRAFT",
+        draftOnly: action?.draftOnly === true,
+        noWriteAction: action?.noWriteAction === true,
+        prefill: {
+          location: String(prefill.location || "").slice(0, 120),
+          headcount: String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4),
+          direction: String(prefill.direction || "").slice(0, 24),
+          dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
+          note: String(prefill.note || "").slice(0, 180),
+          clocks: Array.isArray(prefill.clocks)
+            ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
+            : [],
+          weekMask: Number.isInteger(Number(prefill.weekMask)) && Number(prefill.weekMask) >= 1 && Number(prefill.weekMask) <= 127
+            ? Number(prefill.weekMask)
+            : null,
+        },
+      };
+      if (!payload.draftOnly || !payload.noWriteAction) {
+        setErr("Bu taslak güvenli form aktarımı için doğrulanamadı.");
+        return true;
+      }
+      try {
+        window.sessionStorage.setItem(`${COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX}:${authScopeKey}`, JSON.stringify(payload));
+      } catch {
+        setErr("Taslak aktarımı bu oturumda hazırlanamadı.");
+        return true;
+      }
+      window.dispatchEvent(new CustomEvent("psv1:planning-flow-open", {
+        detail: { step: 0, launchContext: payload, source: "copilot-demand-form-prep" },
+      }));
+      navigate(normalizeCompanyPath(me, "/company"));
+      return true;
+    }
+    return false;
+  }
+
   async function triggerQuickAction(action) {
+    if (openFormPrepAction(action)) return;
     const kind = guideActionKind(action);
     if (kind === "ASK") {
       return ask(action?.askText || action?.label || "");

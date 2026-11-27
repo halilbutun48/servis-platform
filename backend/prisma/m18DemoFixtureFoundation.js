@@ -182,12 +182,23 @@ async function ensureScenario(prisma, { companyId, roomId, vehicleId, driverId, 
   return { agreement, shift };
 }
 
-async function ensureRoomQuoteFloorDraft(prisma, roomId) {
+async function ensureRoomQuoteFloorDraft(prisma, roomId, serviceContext = {}) {
   const baselineSource = `${FOUNDATION_MARKER}:QUOTE_FLOOR`;
   const inputSnapshot = {
     kind: "RoomQuoteFloorDraft",
     source: FOUNDATION_MARKER,
     dataClass: "DEMO_NON_PRODUCTION",
+    // Keep the seeded planning draft attached to the same open/countered
+    // service that the ROOM quote surface presents.  Without this canonical
+    // service anchor the scope resolver must fail closed and cannot hand the
+    // preview to the existing form.
+    serviceContext: {
+      roomId,
+      shiftId: Number(serviceContext.shiftId || 0) || null,
+      agreementId: Number(serviceContext.agreementId || 0) || null,
+      vehicleId: Number(serviceContext.vehicleId || 0) || null,
+      driverId: Number(serviceContext.driverId || 0) || null,
+    },
     costInputs: {
       serviceDistanceKm: 42,
       routeDurationMinutes: 75,
@@ -270,7 +281,12 @@ export async function ensureM18RoomFinanceFoundation(prisma) {
     const matched = await ensureScenario(tx, { ...common, marker: MARKERS.matchedFinance, startAt: DEMO_DATE.matchedShiftStart, endAt: DEMO_DATE.matchedShiftEnd, periodStart: DEMO_DATE.agreementStart, periodEnd: DEMO_DATE.agreementEnd, amounts: { hakedis: DEMO_MONEY_MINOR.matchedHakedis, invoice: DEMO_MONEY_MINOR.matchedInvoice } });
     const loss = await ensureScenario(tx, { ...common, marker: MARKERS.lossFinance, startAt: DEMO_DATE.lossShiftStart, endAt: DEMO_DATE.lossShiftEnd, periodStart: DEMO_DATE.lossAgreementStart, periodEnd: DEMO_DATE.lossAgreementEnd, amounts: { hakedis: DEMO_MONEY_MINOR.lossHakedis, invoice: DEMO_MONEY_MINOR.lossInvoice } });
     const missing = await ensureScenario(tx, { ...common, marker: MARKERS.missingFinance, startAt: DEMO_DATE.missingShiftStart, endAt: DEMO_DATE.missingShiftEnd, periodStart: DEMO_DATE.missingAgreementStart, periodEnd: DEMO_DATE.missingAgreementEnd, amounts: { hakedis: null, invoice: null } });
-    const quoteFloor = await ensureRoomQuoteFloorDraft(tx, room.id);
+    const quoteFloor = await ensureRoomQuoteFloorDraft(tx, room.id, {
+      shiftId: countered.shift.id,
+      agreementId: countered.shift.agreementId,
+      vehicleId: countered.shift.vehicleId,
+      driverId: countered.shift.driverId,
+    });
 
     return {
       foundationMarker: FOUNDATION_MARKER,

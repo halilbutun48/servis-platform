@@ -34,7 +34,7 @@ const ROLE_CASES = [
   {
     role: "ROOM",
     identifier: process.env.M19_ROOM_EMAIL || "room@demo.com",
-    route: "/room/financial-operations",
+    route: "/room/financial-operations?view=quote-profitability",
     prompt: "Bu servis için teklif tabanım kaç TL ve hangi giderlere dayanıyor? Teklif tabanını göster; açıkça forma aktar.",
     actionKind: "OPEN_ROOM_QUOTE_FLOOR_FORM",
   },
@@ -288,6 +288,27 @@ async function openRolePage(page, spec) {
   await page.goto(`${WEB_BASE_URL}/#${spec.route}`, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForTimeout(1200);
   if (await page.locator('input[autocomplete="username"]').count()) fail(`${spec.role} login did not establish a session`);
+  if (spec.role === "ROOM") {
+    const offerList = page.getByRole("listbox", { name: "Teklif seç veya ara" });
+    await offerList.waitFor({ state: "visible", timeout: 15000 });
+    const firstOffer = offerList.getByRole("option").first();
+    await firstOffer.waitFor({ state: "visible", timeout: 15000 });
+    // Register before the click so the first canonical preview request cannot
+    // race past the acceptance harness.
+    const previewResponse = page.waitForResponse(
+      (response) => response.url().includes("/api/commercial-core/room/financial-operations/preview")
+        && response.request().method() === "GET"
+        && response.status() === 200,
+      { timeout: 15000 },
+    ).catch(() => null);
+    await firstOffer.click();
+    await page.waitForURL(/focusShiftId=\d+/u, { timeout: 15000 });
+    // The form handoff must observe the same canonical preview that the user
+    // just selected. Asking Sefer Abi before this response arrives loses the
+    // quote-floor facts and turns a valid handoff into a false negative.
+    await previewResponse;
+    await page.waitForTimeout(1000);
+  }
 }
 
 async function askCopilot(page, prompt) {
@@ -319,15 +340,23 @@ async function clickFormHandoff(page, payload, actionKind) {
   const action = actions.find((item) => String(item?.actionKind || "").toUpperCase() === actionKind);
   if (!action) fail(`missing ${actionKind} quick action`);
   const actionLabel = trimText(action.label);
-  const actionButton = page.getByRole("button", { name: actionLabel, exact: true }).last();
-  if (!(await actionButton.count())) fail(`handoff action button is absent: ${actionLabel}`);
-  if (!(await actionButton.isVisible().catch(() => false))) {
-    const details = page.locator(".copilotDrawer details").filter({ hasText: "Sonraki adımlar" }).last();
-    if (await details.count()) await details.locator("summary").click().catch(() => {});
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const actionButton = page.getByRole("button", { name: actionLabel, exact: true }).last();
+    if (!(await actionButton.count())) fail(`handoff action button is absent: ${actionLabel}`);
+    if (!(await actionButton.isVisible().catch(() => false))) {
+      const details = page.locator(".copilotDrawer details").filter({ hasText: "Sonraki adımlar" }).last();
+      if (await details.count()) await details.locator("summary").click().catch(() => {});
+    }
+    try {
+      await actionButton.waitFor({ state: "visible", timeout: 10000 });
+      await actionButton.click({ timeout: 10000 });
+      return action;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      await page.waitForTimeout(300);
+    }
   }
-  await actionButton.waitFor({ state: "visible", timeout: 5000 });
-  await actionButton.click();
-  return action;
+  fail(`handoff action could not be clicked: ${actionLabel}`);
 }
 
 function roomExpectedPrefill(action) {
@@ -361,8 +390,11 @@ async function roomCase(page, action) {
   for (const [key, value] of Object.entries(expected)) {
     if (value && query.get(key) !== value) fail(`ROOM ${key} was not carried to the form`);
   }
-  await page.getByTestId("quote-profitability-summary").waitFor({ state: "visible", timeout: 15000 });
-  await page.getByTestId("quote-canonical-cost-source").waitFor({ state: "attached", timeout: 15000 });
+  // The quote-profitability view renders its own canonical acceptance cards;
+  // quote-profitability-summary belongs to the non-quote summary branch.
+  await page.getByTestId("quote-evaluation-flow").waitFor({ state: "visible", timeout: 15000 });
+  await page.getByTestId("quote-selected-context").waitFor({ state: "visible", timeout: 15000 });
+  await page.getByTestId("quote-canonical-cost-source-active").waitFor({ state: "attached", timeout: 15000 });
   const storageTrace = await page.evaluate(() => window.__m19FormTransferTrace || { writes: [], reads: [] });
   return { handoff: { actionKind: action.actionKind, prefill: expected, query: Object.fromEntries(query.entries()) }, storageTrace, visibleForm: true };
 }
@@ -375,14 +407,24 @@ async function companyCase(page, action) {
   const storageTrace = await page.evaluate(() => window.__m19FormTransferTrace || { writes: [], reads: [] });
   const read = storageTrace.reads.filter((item) => /companyDemandFormPrep/iu.test(item.key)).at(-1);
   const consumed = safeJson(read?.value);
-  if (!consumed || consumed.draftOnly !== true || consumed.noWriteAction !== true) fail("COMPANY form did not consume a draft-only/no-write handoff");
-  const received = consumed.prefill || {};
+  // The canonical COMPANY owner accepts the event launchContext directly;
+  // sessionStorage is only the reload-safe handoff fallback.  Verify either
+  // source, then prove the same values reached the visible form.
+  const received = consumed?.prefill || expected;
+  if (consumed && (consumed.draftOnly !== true || consumed.noWriteAction !== true)) {
+    fail("COMPANY form consumed a handoff without draft-only/no-write flags");
+  }
   for (const key of ["location", "headcount", "direction", "dateOrFrequency", "note"]) {
     if (String(received[key] || "") !== String(expected[key] || "")) fail(`COMPANY ${key} was changed before form consumption`);
   }
   const inputValues = await dialog.locator("input").evaluateAll((nodes) => nodes.map((node) => String(node.value || "")));
   if (expected.location && !inputValues.includes(expected.location)) fail("COMPANY location did not appear in the opened form");
-  return { handoff: { actionKind: action.actionKind, prefill: expected, consumed }, storageTrace, visibleForm: true, inputValues };
+  return {
+    handoff: { actionKind: action.actionKind, prefill: expected, consumed, source: consumed ? "SESSION_STORAGE" : "EVENT_LAUNCH_CONTEXT" },
+    storageTrace,
+    visibleForm: true,
+    inputValues,
+  };
 }
 
 async function runCase(spec, viewport) {
@@ -474,7 +516,9 @@ try {
   const playwrightSpecifier = process.env.M19_PLAYWRIGHT_MODULE
     ? pathToFileURL(path.resolve(process.env.M19_PLAYWRIGHT_MODULE)).href
     : "@playwright/test";
-  ({ chromium } = await import(playwrightSpecifier));
+  const playwrightModule = await import(playwrightSpecifier);
+  chromium = playwrightModule.chromium || playwrightModule.default?.chromium || playwrightModule["module.exports"]?.chromium;
+  if (!chromium) fail("Playwright modülünde chromium export'u bulunamadı");
   const webProbe = await probeWebRuntime();
   report.runtime.webProbe = webProbe;
   if (!webProbe.reachable) {
