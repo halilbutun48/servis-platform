@@ -286,6 +286,24 @@
     "images": { "total": 192, "active": 47, "reclaimableGB": 19.92, "dangling": 0, "categorySizeGBBefore": 28.34, "categorySizeGBAfter": 28.27 },
     "localVolumes": { "total": 1205, "active": 11, "dangling": 1194, "reclaimableGB": 80.19 },
     "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154, "classification": "306 reclaimable entries have no canonical owner/retention evidence; preserve because general builder prune is out of scope" },
+    "diskUsageGB": {
+      "containers": { "before": 0.008868, "after": 0.008782, "reclaimed": 0.000086 },
+      "images": { "before": 28.34, "after": 28.27, "reclaimed": 0.07, "removedImageLogicalSize": 0.675 },
+      "volumes": { "before": 80.78, "after": 80.78, "reclaimed": 0 },
+      "buildCache": { "before": 9.06, "after": 9.06, "reclaimed": 0 },
+      "source": "docker system df before/after exact cont34 retirement"
+    },
+    "dockerDesktopVhdx": {
+      "path": "C:/Users/halil/AppData/Local/Docker/wsl/disk/docker_data.vhdx",
+      "logicalAndHostFileGBBefore": 212.91,
+      "logicalAndHostFileGBAfter": 212.91,
+      "sparse": false,
+      "hostCFreeGBAfter": 20.32,
+      "hostSpaceReclaimed": 0,
+      "safeReclaimMethod": "After verified backup/restore and a maintenance window with Docker Desktop and WSL stopped, use Docker Desktop disk-image compact or diskpart compact vdisk; never compact while active runtimes are mounted.",
+      "performed": false,
+      "reason": "Active M18/M19 and protected rollback/backup runtimes remain online; logical cleanup did not return space from the non-sparse VHDX."
+    },
     "safeRemovalCandidates": 2,
     "schedulerFixture": {
       "producerRegression": "10/10 PASS",
