@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { classifyDemoTestResource, DEMO_TEST_RETENTION_POLICY } from "./lib/dockerLifecycleContract.mjs";
 
 const root = process.cwd();
 const composePath = path.join(root, "infra/docker-compose.clean-demo.yml");
@@ -71,6 +72,34 @@ test("canonical six services and data resources are protected by explicit lifecy
   }
   assert.match(compose, /clean_demo_pgdata:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
   assert.match(compose, /clean_demo_net:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
+});
+
+test("limited DEMO/TEST retention protects data and retires only exact expired disposable containers", () => {
+  assert.equal(DEMO_TEST_RETENTION_POLICY.id, "demo-test-limited-v1");
+  assert.equal(classifyDemoTestResource({ kind: "container", name: "seferpakt-db-1", state: "running" }).status, "PROTECTED");
+  assert.equal(classifyDemoTestResource({ kind: "volume", name: "anonymous-volume" }).status, "UNKNOWN");
+  assert.equal(classifyDemoTestResource({ kind: "image", name: "old-demo-image" }).status, "UNKNOWN");
+  const expired = {
+    retentionUntil: new Date(Date.now() - 2_000).toISOString(),
+    rollbackUntil: new Date(Date.now() - 1_000).toISOString(),
+    state: "completed",
+    cleanupApproved: true,
+  };
+  assert.equal(classifyDemoTestResource({
+    kind: "container",
+    name: "old-demo-api",
+    labels: { "com.seferpakt.lifecycle": "codex-disposable-v1", "com.seferpakt.scope": "disposable" },
+    state: "exited",
+    lifecycleRecord: expired,
+  }).status, "ELIGIBLE_FOR_RETIREMENT");
+  assert.equal(classifyDemoTestResource({
+    kind: "container",
+    name: "old-demo-api",
+    labels: { "com.seferpakt.lifecycle": "codex-disposable-v1", "com.seferpakt.scope": "disposable" },
+    state: "exited",
+    mounted: true,
+    lifecycleRecord: expired,
+  }).status, "UNKNOWN");
 });
 
 test("temporary cleanup is exact-owner, exact-job and fail-closed", () => {

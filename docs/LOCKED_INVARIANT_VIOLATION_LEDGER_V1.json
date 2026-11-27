@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-27T12:06:34.134Z",
-  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=f5639f9c2b30003f7df3d1e67f4c47b9f57ff958;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-27T12:39:33.069Z",
+  "runtimeBuildIdentity": "branch=codex/m18-final-technical-closure-20261127;head=f9a22707f3fc8676ffa9d28bb8396da31c4a28eb;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -455,8 +455,8 @@
       },
       {
         "path": "backend/scripts/canonical_docker_lifecycle.continuation234.test.js",
-        "bytes": 8967,
-        "rawSha256": "01CBED19CD0D97BEAEBDD2ADD4125D92D8748E30D65B8C683C26BD5D5124EB26",
+        "bytes": 10374,
+        "rawSha256": "09F9E231284C9E9DCEA4845C8703C3F06613D5CFADD5F374711A63D09F249283",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -895,8 +895,8 @@
       },
       {
         "path": "backend/scripts/lib/dockerLifecycleContract.mjs",
-        "bytes": 22294,
-        "rawSha256": "B296448663431BF0B32397D4E040468B7E1318A60EDE1D8D7EA29BE1138B7984",
+        "bytes": 24938,
+        "rawSha256": "397F04534D35FE6C9DF527EA8466EE27890F29FCF40642E41EF15D188DF4EDE7",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9602,7 +9602,7 @@
   },
   "committedHeadIdentity": {
     "branch": "codex/m18-final-technical-closure-20261127",
-    "head": "f5639f9c2b30003f7df3d1e67f4c47b9f57ff958",
+    "head": "f9a22707f3fc8676ffa9d28bb8396da31c4a28eb",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
