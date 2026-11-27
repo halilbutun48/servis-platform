@@ -5,10 +5,10 @@ Repo: `servis-platform`
 
 ## 1) Kısa Özet
 
-- Toplam package script entry: `516`
+- Toplam package script entry: `518`
 - Toplam executable tracked file: `2261`
-- Combined registry row: `2777`
-- Root/backend/web/mobile package dağılımı: root `316`, backend `1644`, web `310`, mobile `201`
+- Combined registry row: `2779`
+- Root/backend/web/mobile package dağılımı: root `318`, backend `1644`, web `310`, mobile `201`
 - Tools executable dağılımı: tools `306`
 - Docs indexed: `69`
 - Public lead milestones: `PUBLIC-LANDING-01 -> PUBLIC-LANDING-PLATFORM-FIRST-01 -> PUBLIC-LANDING-01 FINAL PROMISE CHECK -> LEAD-CAPTURE-01 -> ONBOARDING-REVIEW-01 -> ONBOARDING-REVIEW-01 FINAL AUDIT -> INVITE-BASED-MEMBERSHIP-01 -> VERIFIED-SUPPLIER-01 -> UX-MARKETPLACE-PANELS-01 -> PRODUCT-FLOW-BUTTON-AUDIT-01 -> ...`
@@ -395,7 +395,7 @@ Repo: `servis-platform`
 - REMOVE_CANDIDATE: `0`
 - REMOVED: `3`
 - ARCHIVED: `31`
-- NEEDS_REVIEW: `1767`
+- NEEDS_REVIEW: `1769`
 - Duplicate/overlap groups: `8`
 - Product coverage rows: `23`
 - SKIP gerekçesi olan entry: `61`
@@ -416,7 +416,7 @@ Repo: `servis-platform`
 | LEGACY_COMPAT | 21 |
 | MANUAL_RELEASE_TOOL | 14 |
 | MANUAL_SMOKE | 10 |
-| NEEDS_REVIEW | 1767 |
+| NEEDS_REVIEW | 1769 |
 | REQUIRES_AUTH_SESSION | 11 |
 | REQUIRES_DEVICE | 30 |
 | REQUIRES_ENV | 7 |
@@ -729,6 +729,8 @@ Repo: `servis-platform`
 | root:check:product-extensions | package.json | root | node backend/scripts/run_product_extensions_check_chain.js | verify-core | ACTIVE_CORE |  | ROOT-CHECK-PRODUCT-EXTENSIONS |  | Breaks canonical verification chain |  |
 | root:check:docker-lifecycle | package.json | root | node --test backend/scripts/canonical_docker_lifecycle.continuation234.test.js | review | NEEDS_REVIEW |  | ROOT-CHECK-DOCKER-LIFECYCLE |  | Owner or chain unclear |  |
 | root:check:docker-lifecycle-producer | package.json | root | node --test backend/scripts/docker_lifecycle_producer_contract.test.mjs | review | NEEDS_REVIEW |  | ROOT-CHECK-DOCKER-LIFECYCLE-PRODUCER |  | Owner or chain unclear |  |
+| root:audit:docker-lifecycle-periodic | package.json | root | node backend/scripts/lib/dockerLifecycleContract.mjs | review | NEEDS_REVIEW |  | ROOT-AUDIT-DOCKER-LIFECYCLE-PERIODIC |  | Owner or chain unclear |  |
+| root:install:docker-lifecycle-periodic | package.json | root | powershell -NoProfile -ExecutionPolicy Bypass -File tools/register_docker_lifecycle_periodic_task.ps1 | review | NEEDS_REVIEW |  | ROOT-INSTALL-DOCKER-LIFECYCLE-PERIODIC |  | Owner or chain unclear |  |
 | root:check:package-ownership-delta | package.json | root | node backend/scripts/package_ownership_delta_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-PACKAGE-OWNERSHIP-DELTA |  | Owner or chain unclear |  |
 | root:check:core-regression | package.json | root | node backend/scripts/run_guard_regression_chain.js --tier core | review | NEEDS_REVIEW |  | ROOT-CHECK-CORE-REGRESSION |  | Owner or chain unclear |  |
 | root:check:extended-regression | package.json | root | node backend/scripts/run_guard_regression_chain.js --tier extended | review | NEEDS_REVIEW |  | ROOT-CHECK-EXTENDED-REGRESSION |  | Owner or chain unclear |  |
@@ -1029,7 +1031,7 @@ Repo: `servis-platform`
 | changeImpactRegistryV1.js | backend/scripts/lib/changeImpactRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | CHANGE-IMPACT-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | checkOwnershipRegistryV1.js | backend/scripts/lib/checkOwnershipRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | CHECK-OWNERSHIP-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | currentHeadScopePolicy.js | backend/scripts/lib/currentHeadScopePolicy.js | backend |  | review | NEEDS_REVIEW |  | CURRENT-HEAD-SCOPE-POLICY |  | Owner or chain unclear |  |
-| dockerLifecycleContract.mjs | backend/scripts/lib/dockerLifecycleContract.mjs | backend |  | review | NEEDS_REVIEW |  | DOCKER-LIFECYCLE-CONTRACT |  | Owner or chain unclear |  |
+| dockerLifecycleContract.mjs | backend/scripts/lib/dockerLifecycleContract.mjs | backend | root:audit:docker-lifecycle-periodic | review | NEEDS_REVIEW |  | DOCKER-LIFECYCLE-CONTRACT |  | Owner or chain unclear |  |
 | documentationRegistryV1.js | backend/scripts/lib/documentationRegistryV1.js | backend |  | review | NEEDS_REVIEW |  | DOCUMENTATION-REGISTRY-V-1 |  | Owner or chain unclear |  |
 | guardGitScope.js | backend/scripts/lib/guardGitScope.js | backend |  | review | NEEDS_REVIEW |  | GUARD-GIT-SCOPE |  | Owner or chain unclear |  |
 | guardRegressionTiers.js | backend/scripts/lib/guardRegressionTiers.js | backend |  | review | NEEDS_REVIEW |  | GUARD-REGRESSION-TIERS |  | Owner or chain unclear |  |
@@ -2009,7 +2011,7 @@ Repo: `servis-platform`
 | service.roomFinanceSelection.test.js | backend/src/ai/service.roomFinanceSelection.test.js | backend |  | review | NEEDS_REVIEW |  | SERVICE-ROOM-FINANCE-SELECTION-TEST |  | Owner or chain unclear |  |
 | service.screenContextFollowUp.continuation365.test.js | backend/src/ai/service.screenContextFollowUp.continuation365.test.js | backend |  | review | NEEDS_REVIEW |  | SERVICE-SCREEN-CONTEXT-FOLLOW-UP-CONTINUATION-365-TEST |  | Owner or chain unclear |  |
 | superAdminOnboardingSemantic.test.js | backend/src/ai/superAdminOnboardingSemantic.test.js | backend |  | review | NEEDS_REVIEW |  | SUPER-ADMIN-ONBOARDING-SEMANTIC-TEST |  | Owner or chain unclear |  |
-| tools.js | backend/src/ai/tools.js | backend | root:check:brand, root:dev:reset | review | NEEDS_REVIEW |  | TOOLS |  | Owner or chain unclear |  |
+| tools.js | backend/src/ai/tools.js | backend | root:check:brand, root:dev:reset, root:install:docker-lifecycle-periodic | review | NEEDS_REVIEW |  | TOOLS |  | Owner or chain unclear |  |
 | audit.js | backend/src/audit.js | backend | root:accept:projectgapreadiness01, root:audit:repo, root:check:ai03bparaphraseintentaudit01, root:check:ai03bsemanticvisibleaudit01, root:check:auditlogandapprovaltrace01, root:check:cop04b, root:check:onboardingreviewfinal01, root:check:onboardingreviewfinalaudit01, root:check:productflowbuttonaudit01, root:check:projectgapreadiness01, root:check:projectwideturkishterminology01, root:check:testqualityandflakeaudit01, root:check:uiactionwiringaudit01, root:check:uxallpanelsrealityaudit01, root:check:uxlivepanelsmokeaudit01, root:check:uxmobileallrolespanelaudit01, root:check:uxpanelreality02c, root:check:uxsuperadminauditpanel01, root:smoke:productflowbuttonaudit01, root:smoke:projectgapreadiness01, root:smoke:projectwideturkishterminology01, root:smoke:uxallpanelsrealityaudit01, root:smoke:uxmobileallrolespanelaudit01 | product-extensions | NEEDS_REVIEW |  | AUDIT |  | Owner or chain unclear |  |
 | accessToken.js | backend/src/auth/accessToken.js | backend |  | review | NEEDS_REVIEW |  | ACCESS-TOKEN |  | Owner or chain unclear |  |
 | driverAccessGuard.js | backend/src/auth/driverAccessGuard.js | backend |  | review | NEEDS_REVIEW |  | DRIVER-ACCESS-GUARD |  | Owner or chain unclear |  |
@@ -2390,7 +2392,7 @@ Repo: `servis-platform`
 | hash.js | backend/src/telematics/hash.js | backend |  | review | NEEDS_REVIEW |  | HASH |  | Owner or chain unclear |  |
 | providers.js | backend/src/telematics/providers.js | backend |  | review | NEEDS_REVIEW |  | PROVIDERS |  | Owner or chain unclear |  |
 | service.js | backend/src/telematics/service.js | backend | backend:m63check, root:check:companybudgetandservicecost01, root:check:etaosrm01, root:check:op01 | review | NEEDS_REVIEW |  | SERVICE |  | Owner or chain unclear |  |
-| tr.js | backend/src/time/tr.js | backend | backend:check:changeimpactregistryv1, backend:check:checkownershipregistryv1, backend:check:cont29-passkey-p1-contract, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m63check, backend:m82_1accept, backend:m82_2check, backend:spec16check, root:accept:accountingexportcontract01, root:check:accountingexportcontract01, root:check:ai03bsemanticvisiblelivematrix01, root:check:auditlogandapprovaltrace01, root:check:boardingchangerequestentry01, root:check:cop04afix02, root:check:cop04afix04, root:check:copilotroletaskmatrix01, root:check:docker-lifecycle-producer, root:check:etasanity01, root:check:livetrackingfinal01, root:check:lockedinvariantregistry01, root:check:uxcontractconversionopsbridgeclarity01, root:check:uxpanelstructure02, root:check:uxpanelstructure02b, root:smoke:accountingexportcontract01, root:smoke:uxroomagreementstwo-controls, root:verify:web-contract | review | NEEDS_REVIEW |  | TR |  | Owner or chain unclear |  |
+| tr.js | backend/src/time/tr.js | backend | backend:check:changeimpactregistryv1, backend:check:checkownershipregistryv1, backend:check:cont29-passkey-p1-contract, backend:check:documentationregistryv1, backend:generate:documentationregistryv1, backend:m63check, backend:m82_1accept, backend:m82_2check, backend:spec16check, root:accept:accountingexportcontract01, root:audit:docker-lifecycle-periodic, root:check:accountingexportcontract01, root:check:ai03bsemanticvisiblelivematrix01, root:check:auditlogandapprovaltrace01, root:check:boardingchangerequestentry01, root:check:cop04afix02, root:check:cop04afix04, root:check:copilotroletaskmatrix01, root:check:docker-lifecycle-producer, root:check:etasanity01, root:check:livetrackingfinal01, root:check:lockedinvariantregistry01, root:check:uxcontractconversionopsbridgeclarity01, root:check:uxpanelstructure02, root:check:uxpanelstructure02b, root:smoke:accountingexportcontract01, root:smoke:uxroomagreementstwo-controls, root:verify:web-contract | review | NEEDS_REVIEW |  | TR |  | Owner or chain unclear |  |
 | responseCache.js | backend/src/utils/responseCache.js | backend |  | review | NEEDS_REVIEW |  | RESPONSE-CACHE |  | Owner or chain unclear |  |
 | validators.js | backend/src/validators.js | backend |  | review | NEEDS_REVIEW |  | VALIDATORS |  | Owner or chain unclear |  |
 | validators.test.js | backend/src/validators.test.js | backend |  | review | NEEDS_REVIEW |  | VALIDATORS-TEST |  | Owner or chain unclear |  |

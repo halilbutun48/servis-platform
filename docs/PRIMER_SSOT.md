@@ -72,6 +72,18 @@ commits no longer create a needless backup cycle. A matching current
 backup/restore acceptance was not reopened and no DB or migration operation
 was performed for this hygiene exit.
 
+The host-scheduler gap is now closed without broad cleanup authority: the
+idempotent `\SeferPakt\M18-DockerLifecyclePeriodic` task is registered and
+verified from `tools/register_docker_lifecycle_periodic_task.ps1`, invokes the
+canonical lifecycle entrypoint with `--apply` every six hours at limited
+interactive-user privilege, and completed a controlled run with
+`LastTaskResult=0x00000000`. Docker counts remained 70 containers, 194 images,
+1,205 volumes and 307 build-cache entries before and after; no image, volume,
+network or database was touched. #12 remains `GOVERNANCE_BLOCK / NOT_PROVEN`
+because the real canonical `acceptance.json` with mandatory counters is still
+absent; source-provenance reconciliation prevents documentation commits from
+creating a new backup cycle.
+
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 
 SeferPakt saha kullanımına açılmadan önceki aşamadadır; mevcut çalışma kayıtları canonical bir karar ile üretim/müşteri ortamı ilan edilmedikçe DEMO/ÇALIŞMA verisidir. Bu politika `ROOM`, `COMPANY`, `SCHOOL`, `ORGANIZATION`, `DRIVER`, `PERSONEL`, `PARENT` ve `SUPER_ADMIN` rollerinin tamamına ve mevcut/gelecek milestone'lara uygulanır. Demo/test verisi hazırlamak, ürünün çalışma zamanındaki iş yazma yetkisi değildir.

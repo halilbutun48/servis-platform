@@ -15,6 +15,13 @@ Do not create a competing governance registry, state owner or platform-specific 
 
 The default standing conditional local `personel_api` restart policy, and the narrower current-task project-owner authorization for verified local DEMO/TEST changes, are defined in `docs/AGENTS.md`. Neither permits production/customer changes, repository reset/clean/stash, database reset/restore/reseed, unrelated service restarts, or starting a second canonical backend.
 
+The canonical local Docker lifecycle scheduler is the idempotent task
+`\SeferPakt\M18-DockerLifecyclePeriodic`, installed and verified by
+`tools\register_docker_lifecycle_periodic_task.ps1`. Its action is limited to
+the exact-owner container reconciliation entrypoint; it never prunes images,
+volumes, networks or databases. A missing or mismatched task is `NOT_PROVEN`,
+not permission for broad cleanup.
+
 ## Permanent acceptance boundaries
 
 - A checker or code GREEN result alone is not product acceptance; claims require current backend/frontend, real Chromium/mobile, role/tenant and semantic user-visible evidence.

@@ -107,12 +107,15 @@ Production restore, canonical DB overwrite, migration reset, reseed and blind mi
 - npm --prefix backend run backup:acceptance
 - npm run check:databasebackupretentionandintegrity01
 
-Scheduled backup generation remains deployment-owned. Lifecycle reconciliation is
-separate and uses the repository-owned bounded sweep:
+Scheduled backup generation remains deployment-owned and is not triggered by the
+lifecycle task. Lifecycle reconciliation is separate and uses the repository-owned
+bounded sweep; on the supported Windows host its canonical schedule is the
+idempotent `\SeferPakt\M18-DockerLifecyclePeriodic` task:
 
 ```powershell
 npm run audit:docker-lifecycle-periodic -- --once
-# deployment scheduler may use --watch --interval-ms 21600000
+# install or verify the six-hour host task
+npm run install:docker-lifecycle-periodic
 # --apply is explicit and still removes only exact, expired, mountless,
 # approved disposable containers; it never prunes images/volumes/networks/DBs
 ```

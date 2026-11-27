@@ -50,12 +50,14 @@
         "namedVolumes": "1205 total / 11 active; 1194 dangling names preserved pending identity proof",
         "buildCache": "307 records / 1 active",
         "periodicSweep": "PASS dry-run after cleanup; 70/194/1205 before=after; eligible exact recovery=0; volumes/images/databases touched=false",
+        "scheduledSweep": "PASS; \\SeferPakt\\M18-DockerLifecyclePeriodic verified; six-hour repetition; LastTaskResult=0x00000000; controlled run preserved 70/194/1205/307 counts",
+        "scheduledTaskInstallerSha256": "9953539F971484EB901EC097630863DBEEA523C3464E72C37B36CF4CC1D8888C",
         "exactCleanup": "PASS; prisma-acceptance-18996-2d0da6d1 container removed by owner/job/record match; image/network/volume/DB untouched",
         "accumulationRootCause": "Historical one-shot owner-bootstrap, migration, backup and proxy jobs used unique Compose project/job names; interrupted or incomplete lifecycle records and retained rollback/acceptance resources remained addressable, while unlabeled or PostgreSQL-like resources could not be proven disposable.",
         "producerCorrection": "Canonical lifecycle producer now records owner/run/compose/lifecycle identity, performs exact-container teardown on success/failure/interruption, and exposes a read-only periodic sweep with bounded --apply recovery; images, volumes, networks and databases are never swept.",
         "protected": ["active 53221 API/frontend", "restored backup volumes", "M19 proof DB", "canonical Compose resources", "rollback containers/images"]
       },
-      "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no volume/image/container deletion was safe."
+      "scopeNote": "Retention/rollback and incomplete lifecycle labels keep stopped resources preserved; no additional exact disposable resource was safe to remove."
     },
     "coreContainerTarget": {
       "status": "PASS_WITH_SCOPE",
@@ -74,7 +76,7 @@
         "physicalSnapshot": "fail=0; warning=0",
         "cleanupPolicy": "exact owner/job, expired retention and rollback, cleanup approval, no mounts, non-canonical project; periodic sweep defaults read-only and delegates --apply to the same recovery owner"
       },
-      "scopeNote": "Fail-closed lifecycle/producer regressions pass; the repository-owned periodic dry-run/apply entrypoint and teardown regression are present, while host scheduler installation remains deployment-owned."
+      "scopeNote": "Fail-closed lifecycle/producer regressions pass; the repository-owned periodic entrypoint, exact teardown regression and verified six-hour Windows task are active. No image/volume/network/database cleanup authority was added."
     }
   },
   "cleanup": {
@@ -111,9 +113,9 @@
     "scriptHarnessConsolidation": {
       "status": "PASS",
       "command": "npm run check:scriptharnessconsolidation01 -- --write-doc",
-      "packageScripts": 516,
+      "packageScripts": 518,
       "executableFiles": 2261,
-      "registryRows": 2777,
+      "registryRows": 2779,
       "activeCore": 204,
       "activeWebLint": 17,
       "activeBackendLint": 2,
@@ -183,6 +185,14 @@
       "blockingCheck": "database-backup-retention-and-integrity",
       "classification": "GOVERNANCE_BLOCK",
     "details": "#12 now keys freshness to canonical backup source identity rather than documentation HEAD; a matching current acceptance.json with mandatory counters is still absent in this worktree, so the gate remains NOT_PROVEN without rerunning backup/restore.",
+      "existingEvidenceReview": {
+        "historicalAcceptance": "D:/servis-platform-isolated/seferpakt-m18-cont36-corrective/backend/artifacts/data-integrity/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01/acceptance.json",
+        "historicalAcceptanceStatus": "PASS with 78 counters and real isolated restore, but sourceProvenanceIdentity is absent",
+        "historicalInventory": "D:/servis-platform-isolated/seferpakt-m18-cont36-corrective/artifacts/backups/backup-inventory.json",
+        "candidateBackups": ["bkp_ba1810d7-9793-40bf-99b3-d073c8a07735", "bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652", "bkp_53e3526b-2ea0-4a5d-b5a1-7835ddb31bb1"],
+        "currentSourceProvenanceDigest": "462ba46441b5091eb00fe84bdd3546b3684ba296af6157475d3561f6fb3e56a4",
+        "decision": "retain historical real proof; do not import it as current acceptance because the mandatory provenance identity is missing and the source/schema set differs"
+      },
       "decision": "Do not reopen prior backup/restore acceptance or run DB/restore/migration solely to satisfy this gate."
     }
   },
@@ -190,10 +200,34 @@
     "containers": { "baselineTotal": 71, "baselineRunning": 32, "baselineExited": 39, "total": 70, "running": 32, "exited": 38 },
     "images": { "total": 194, "active": 49, "reclaimableGB": 19.6, "dangling": 0 },
     "localVolumes": { "total": 1205, "active": 11, "dangling": 1194, "reclaimableGB": 80.19 },
-    "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154 },
+    "buildCache": { "total": 307, "active": 1, "reclaimableGB": 2.154, "classification": "306 reclaimable entries have no canonical owner/retention evidence; preserve because general builder prune is out of scope" },
     "safeRemovalCandidates": 0,
     "rootCause": "71-container accumulation was produced by historical per-run one-shot Compose jobs and interrupted/incomplete lifecycle records; 194 images and 1205 volumes are retained because active, rollback, acceptance, backup or identity proof is not equivalent to disposability. Build cache 307/1 is producer/build churn, not a safe deletion authorization.",
     "architectureControl": "Normal operation is bound to six canonical Compose core services (api/frontend/db/redis/osrm/solver), with a 7th slot reserved only for the declared worker variant when required; isolated M18/M19/restore targets are run-scoped and teardown-controlled.",
+    "classification": {
+      "volumes": {
+        "anonymousUnlabelled": 1176,
+        "namedUnlabelledUnknownDataRisk": 2,
+        "namedUnlabelledIdentities": ["seferpakt_p9_hgs_pgdata_20261110", "seferpakt_p9_restore_pgdata_20261110"],
+        "labelledRetained": 27,
+        "protectedNamedExamples": ["seferpakt_clean_demo_pgdata", "seferpakt-m18-backup-53e3526b-20261127-pgdata", "seferpakt-m18-backup-ba1810d7-20261127-pgdata", "seferpakt-m18-backup-ce9b09ea-20261127-pgdata", "seferpakt_cont75_recovery_bkp21aca_20261127_pgdata", "seferpakt_cont04_isolated_pgdata", "seferpakt_cont211_isolated_pgdata"],
+        "decision": "all 1194 dangling names preserved; no volume has sufficient canonical disposable proof"
+      },
+      "containers": {
+        "total": 70,
+        "running": 32,
+        "exited": 38,
+        "stoppedReviewIdentities": ["seferpakt-cont34-api-20221122", "seferpakt-cont34-frontend-20261122", "seferpakt-cont34-redis-20261122", "seferpakt-cont75-owner-0627-20261125160014-api", "seferpakt-cont75-owner-0627-20261125160014-frontend", "seferpakt-cont75-owner-0627-20261125161145-api", "seferpakt-cont75-owner-0627-20261125161145-frontend", "seferpakt-cont75-owner-10ee7429-20261126174651-api", "seferpakt-cont75-owner-46dee24c-20261125174809-api", "seferpakt-cont75-owner-46dee24c-20261125174809-frontend", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-545d8508-health-proxy", "seferpakt-cont75-owner-aec8bc74-20261127-api-rollback-aec8bc74", "seferpakt-cont75-owner-aec8bc74-20261127-frontend-rollback-aec8bc74", "seferpakt-cont75-owner-c7aba4ef-20261126202319-api", "seferpakt-cont75-owner-c7aba4ef-20261126202319-frontend", "seferpakt-cont75-owner-de7724d4-20261126161634-api", "seferpakt-cont75-owner-df55daf4-20261126210733-api", "seferpakt-cont75-owner-df55daf4-20261126210733-frontend", "seferpakt-frontend-prepatch-20261119", "seferpakt-frontend-r1-20261119", "seferpakt-frontend-r2-20261119", "seferpakt-frontend-r3-20261119", "seferpakt-frontend-r4-20261119", "seferpakt-m18-a10-api", "seferpakt-m18-a10-api-old-9d3aec11", "seferpakt-m18-a10-api-personel-fix-9d3aec11", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-545d8508", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-775", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-abc2502", "seferpakt-m18-security-acceptance-20261127-api-demo-stepup-off-rejected", "seferpakt-m18-security-acceptance-20261127-api-rollback-29e1ec6f", "seferpakt-m18-security-acceptance-20261127-api-secured-775", "seferpakt-m18-security-acceptance-20261127-frontend-775", "seferpakt-m18-security-acceptance-20261127-frontend-abc2502", "seferpakt-m18-security-acceptance-20261127-frontend-placeholder-labels-545d8508", "seferpakt-m18-security-acceptance-20261127-frontend-rollback-7a00d072"],
+        "decision": "preserve stopped review identities; retention, rollback, incomplete labels or historical evidence prevent exact safe removal"
+      },
+      "images": {
+        "total": 194,
+        "knownSeferPaktOrInfrastructure": 192,
+        "unreferencedButApprovalRequired": ["nginx:alpine (fb4658584bd9)", "alpine:latest (f59abe656b69)", "cloudflare/cloudflared:2026.5.2 (12ff5c6992a9"],
+        "dangling": 0,
+        "decision": "no image has an exact cleanup record; preserve all"
+      }
+    },
     "exactDisposableCleanup": "prisma-acceptance-18996-2d0da6d1 removed; no remaining eligible exact container",
     "cleanupDecision": "PRESERVE; no general prune, volume deletion or database deletion authorized"
   },
@@ -202,7 +236,7 @@
     "REPOSITORY_HYGIENE": { "status": "PASS_WITH_SCOPE", "scope": "snapshot/repo audit clean; protected historical evidence and generated audit outputs retained; no safe physical deletion candidate" },
     "CODE_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "symbol-level repository audit completed: orphanCandidates=0, duplicate checker/backend groups=0, archive shadow pairs=0; exact brand pair and dynamic/forward-owned code retained; no safe removal proven" },
     "DOCKER_PHYSICAL_CLEANUP": { "status": "PASS_WITH_SCOPE", "scope": "exact disposable deletion set is empty; protected/unknown mounted resources retained" },
-    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; repository-owned periodic dry-run/apply entrypoint and teardown regression added, while host scheduler installation remains deployment-owned" },
+    "DOCKER_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "fail-closed lifecycle/producer regressions pass; repository-owned periodic entrypoint, exact teardown regression and verified six-hour Windows task are active; image/volume/network/database cleanup remains out of scope" },
     "REPOSITORY_ACCUMULATION_PREVENTION": { "status": "PASS_WITH_SCOPE", "scope": "ownership, snapshot and harness gates pass; generated artifact and worktree ownership remains governed by existing contracts" },
     "DOCUMENTATION_SYNC": { "status": "PASS_WITH_SCOPE", "scope": "current handoff/primer/evidence synchronized; historical overlays remain immutable" },
     "SUSTAINABILITY_EXIT": { "status": "PASS_WITH_SCOPE", "scope": "technical hygiene exit is evidenced; #35/#36/#38 remain production-blocking and SAFE_TO_PROMOTE=false" }

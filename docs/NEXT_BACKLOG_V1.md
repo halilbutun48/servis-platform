@@ -34,7 +34,12 @@ security PASS evidence. The technical M18 closure remains `PASS_WITH_SCOPE`;
   candidates and touches no volume, image or database. No broad prune, volume
   delete, database mutation or runtime cutover was performed. Stable
   six-service Compose ownership remains the normal core; isolated/rollback
-  resources remain separate and protected.
+resources remain separate and protected.
+- The host lifecycle gap is closed by the verified
+  `\SeferPakt\M18-DockerLifecyclePeriodic` task, installed through
+  `tools/register_docker_lifecycle_periodic_task.ps1`. Its controlled run
+  returned `LastTaskResult=0x00000000` with unchanged 70/194/1,205 Docker
+  counts; it has no authority over images, volumes, networks or databases.
 - The full `verify:repo` chain remains `35 PASS / 1 FAIL`: #12 now uses the
   exact canonical backup-source/schema identity instead of invalidating proof
   on a documentation/checkpoint HEAD, but this worktree still has no matching

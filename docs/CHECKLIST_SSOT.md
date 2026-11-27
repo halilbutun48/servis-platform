@@ -26,8 +26,14 @@
   release proof.
 - `PRISMA_PROVENANCE`: active source ownership and Prisma identity are reconciled
   from real file hashes; `security_kvkk_final_01_check.js` is `261/261 PASS`.
-  Package ownership remains `NOT_PROVEN` only for seven inherited dirty WIP
-  identity paths, and same-build 53221 Chromium evidence is still open.
+  Package ownership is `1616/1616 PASS` with `unowned=0` and `unexplained=0`;
+  the current remaining governance gate is #12 backup-retention evidence, not
+  inherited WIP ownership. Same-build/public and #35/#36/#38 production gates
+  remain separately blocking and are not reopened here.
+- Docker lifecycle scheduler: `\SeferPakt\M18-DockerLifecyclePeriodic` is
+  verified by `tools\register_docker_lifecycle_periodic_task.ps1`; it runs the
+  exact-owner container-only sweep every six hours and preserves images,
+  volumes, networks, DBs, M19 and rollback resources.
 - `M18_FULL_D_LEVEL_CLOSED=false` and `SAFE_TO_PROMOTE=false`; no migration,
   seed, restore, TOTP removal, USB action, public cutover or merge is implied.
 
