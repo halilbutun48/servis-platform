@@ -49,8 +49,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
-      "rawSha256": "D7A22B2B928DF1A9AE55FB0AD92A83B16321D3A3439D7642A78A3CF230B2421B",
-      "normalizedSha256": "D7A22B2B928DF1A9AE55FB0AD92A83B16321D3A3439D7642A78A3CF230B2421B"
+      "rawSha256": "9643C6653B883D52457EBD6664F3EB97C7EFF1E3FD43D3DD80C1261E69A19FA8",
+      "normalizedSha256": "9643C6653B883D52457EBD6664F3EB97C7EFF1E3FD43D3DD80C1261E69A19FA8"
     },
     {
       "path": "backend/src/ai/service.js",
@@ -65,8 +65,8 @@
       "historicalOwner": "PRE_18_SEMANTIC_DATA_TRUTHFULNESS_AND_LIFECYCLE_CONSISTENCY_CLOSURE_01",
       "historicalRawSha256": "E9AA14AC17433AAA0C30FB8CE9C3E965E26C1C864A9AB84AD7711485B26DE11D",
       "historicalNormalizedSha256": "E9AA14AC17433AAA0C30FB8CE9C3E965E26C1C864A9AB84AD7711485B26DE11D",
-      "rawSha256": "DF11F7138EDAF8D81F819EBD4EC718B5E64B990B9AD37E3554CC5E8E473CCB68",
-      "normalizedSha256": "DF11F7138EDAF8D81F819EBD4EC718B5E64B990B9AD37E3554CC5E8E473CCB68"
+      "rawSha256": "406C53919A7D8B2A7E3FA639E8DEAA3AF55CB52E07D818F61CEDFDE570DDBDBD",
+      "normalizedSha256": "406C53919A7D8B2A7E3FA639E8DEAA3AF55CB52E07D818F61CEDFDE570DDBDBD"
     },
     {
       "path": "web/src/panels/company/GuidedPlanModal.jsx",
@@ -77,8 +77,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
-      "rawSha256": "630C83C199AF4CC95A5AB149582CCB51666C08778B6D8A1A184D9C980B8C7FC9",
-      "normalizedSha256": "630C83C199AF4CC95A5AB149582CCB51666C08778B6D8A1A184D9C980B8C7FC9"
+      "rawSha256": "61775507733D690162CAE8F5B9072D0558F3B426E821A0561942B116E8CC2A2C",
+      "normalizedSha256": "61775507733D690162CAE8F5B9072D0558F3B426E821A0561942B116E8CC2A2C"
     },
     {
       "path": "web/src/panels/company/WorkflowPanel.jsx",
@@ -89,8 +89,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
       "currentHeadScope": true,
-      "rawSha256": "C5C27F55F760D892A06300021FA8EA800BB2D7FF10198DAA9A3780B2A46C1B45",
-      "normalizedSha256": "C5C27F55F760D892A06300021FA8EA800BB2D7FF10198DAA9A3780B2A46C1B45"
+      "rawSha256": "D7E127074E700278A80A841DDAD9B4763800ABE828D15E330080E47C86021B4D",
+      "normalizedSha256": "D7E127074E700278A80A841DDAD9B4763800ABE828D15E330080E47C86021B4D"
     },
     {
       "path": "web/src/panels/company/guidedPlanModalUtils.js",
@@ -130,8 +130,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
       "historicalNormalizedSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
-      "rawSha256": "4F4F2869F71FD049AB92AD33C872EBBE104A40C931627EA4D9EE9C6D599AC5B1",
-      "normalizedSha256": "4F4F2869F71FD049AB92AD33C872EBBE104A40C931627EA4D9EE9C6D599AC5B1"
+      "rawSha256": "FA0357C22E4275AD40DEE0FBA1324E4055967AA19A6B6FB8D9C5CBC16CDCDD02",
+      "normalizedSha256": "FA0357C22E4275AD40DEE0FBA1324E4055967AA19A6B6FB8D9C5CBC16CDCDD02"
     },
     {
       "path": "web/src/panels/shared/RoomCostLedgerPanel.jsx",
@@ -154,8 +154,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_TEST",
       "currentHeadScope": true,
-      "rawSha256": "4E7AB3E5C847F363D97F16E4AE739F9F8C4CDF971AE8ED0290ABC76A4ED04934",
-      "normalizedSha256": "4E7AB3E5C847F363D97F16E4AE739F9F8C4CDF971AE8ED0290ABC76A4ED04934"
+      "rawSha256": "F0252EE5B8D635FAA0E8BFD1A607DB48F70E3421CB4EF90878D21A0A59509142",
+      "normalizedSha256": "F0252EE5B8D635FAA0E8BFD1A607DB48F70E3421CB4EF90878D21A0A59509142"
     },
     {
       "path": "web/src/panels/shared/FinancialOperationsPanel.jsx",
@@ -199,8 +199,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "A7497D22229B9CCB399235F0D10A83E6DC4665F67C8A43FC6DF733F697DFF4CC",
       "historicalNormalizedSha256": "A7497D22229B9CCB399235F0D10A83E6DC4665F67C8A43FC6DF733F697DFF4CC",
-      "rawSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE",
-      "normalizedSha256": "C66FD58AD8E21F0D385EF92C68CDCEABE425DEFD95D95E03EC2F203D7B711ECE"
+      "rawSha256": "81431730479A0E82FE17E5E4D0CA4CCFA5836E6A0A5AD77E432B39C1D66DCBD4",
+      "normalizedSha256": "81431730479A0E82FE17E5E4D0CA4CCFA5836E6A0A5AD77E432B39C1D66DCBD4"
     },
     {
       "path": "backend/src/ai/chat/financialDecisionExplanation.test.js",
@@ -223,8 +223,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_TEST",
       "currentHeadScope": true,
-      "rawSha256": "522AA3C118B28AE27C6FC789CAD9BF41BC547F7696BCF0D7261A309E5F33FE46",
-      "normalizedSha256": "522AA3C118B28AE27C6FC789CAD9BF41BC547F7696BCF0D7261A309E5F33FE46"
+      "rawSha256": "7C186267D6BD7F214E82B0FDBDC9308349E86F7DE1796310BB1889A5922F9931",
+      "normalizedSha256": "7C186267D6BD7F214E82B0FDBDC9308349E86F7DE1796310BB1889A5922F9931"
     },
     {
       "path": "web/src/panels/shared/roomQuoteFloorFormPrep.js",
@@ -263,8 +263,8 @@
       "historicalOwner": "PRE_18_UX_NAVDOCK_AND_PREMIUM_UI_FINAL_CLOSURE_01",
       "historicalRawSha256": "61F862299029C9F4AF6F7AFF7F27E31620201690FBC74CC63592CBAF03F8CE23",
       "historicalNormalizedSha256": "61F862299029C9F4AF6F7AFF7F27E31620201690FBC74CC63592CBAF03F8CE23",
-      "rawSha256": "105BFEA4229DD072DDFDD79D4A47C15BE857F733EB3D2F39C9EF9186A46CFED9",
-      "normalizedSha256": "105BFEA4229DD072DDFDD79D4A47C15BE857F733EB3D2F39C9EF9186A46CFED9"
+      "rawSha256": "B8D1D3BCAEE62EDB291729B0A849A332A0DE69684A84D1268602F3E1B215588B",
+      "normalizedSha256": "B8D1D3BCAEE62EDB291729B0A849A332A0DE69684A84D1268602F3E1B215588B"
     },
     {
       "path": "backend/scripts/database_migration_baseline_and_live_adoption_01.mjs",
@@ -326,8 +326,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "D7CD0FCF28A803D4D1B534DA7DA2E4055056143F89AE23A1BD63160BF425E97B",
-      "normalizedSha256": "D7CD0FCF28A803D4D1B534DA7DA2E4055056143F89AE23A1BD63160BF425E97B"
+      "rawSha256": "E456E1B89FBCBAACE616F3FE4A632E59EDAB693D026DD8F23F05C9654635CF21",
+      "normalizedSha256": "E456E1B89FBCBAACE616F3FE4A632E59EDAB693D026DD8F23F05C9654635CF21"
     },
     {
       "path": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
@@ -338,8 +338,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "D0168824FB46843215ABB87FF4A8CE43DF96BA5B7D078C7E6B0ACC1AC9D1CB99",
-      "normalizedSha256": "D0168824FB46843215ABB87FF4A8CE43DF96BA5B7D078C7E6B0ACC1AC9D1CB99"
+      "rawSha256": "CF3D72FF68AEF0C07C52B33F4353F4794796C3BD7B426C79144EDBF8E4A1F583",
+      "normalizedSha256": "CF3D72FF68AEF0C07C52B33F4353F4794796C3BD7B426C79144EDBF8E4A1F583"
     },
     {
       "path": "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md",
@@ -350,8 +350,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
       "currentHeadScope": true,
-      "rawSha256": "CA2E4A22C9630A3D05F7E20EF6A75A3525105A11C0D386EAFEDF0C0B9FE9F370",
-      "normalizedSha256": "CA2E4A22C9630A3D05F7E20EF6A75A3525105A11C0D386EAFEDF0C0B9FE9F370"
+      "rawSha256": "80D3C3A063AFAA55BC7C3EEA7483B56E1AC9BD42F0E1E233578BBF00970F9F63",
+      "normalizedSha256": "80D3C3A063AFAA55BC7C3EEA7483B56E1AC9BD42F0E1E233578BBF00970F9F63"
     },
     {
       "path": "backend/scripts/lib/currentHeadScopePolicy.js",
@@ -369,6 +369,600 @@
       "historicalNormalizedSha256": "841CC034FFA08A7D041CA816A20546F8A41902717411A59C7CA8532C520D8D9C",
       "rawSha256": "DD6B428DD6DD4E8DA83DCF305857929C09845BF308173F7A309EF5EADB96D94E",
       "normalizedSha256": "DD6B428DD6DD4E8DA83DCF305857929C09845BF308173F7A309EF5EADB96D94E"
+    },
+    {
+      "path": "backend/prisma/m18DemoFixtureFoundation.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/prisma/m18DemoFixtureFoundation.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "A566D7F1EF8E7145857E1B28EC596468D803A7BBC8F98FE8C8C1F1A7C02379B4",
+      "normalizedSha256": "A566D7F1EF8E7145857E1B28EC596468D803A7BBC8F98FE8C8C1F1A7C02379B4"
+    },
+    {
+      "path": "backend/scripts/m19_revoke_worker_financial_writes.mjs",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/m19_revoke_worker_financial_writes.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "8F2675C776F29034BB830A2976B51166C144859D674FAB5C07EC31668BA368A4",
+      "normalizedSha256": "8F2675C776F29034BB830A2976B51166C144859D674FAB5C07EC31668BA368A4"
+    },
+    {
+      "path": "backend/src/ai/service.roomFinanceSelection.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/src/ai/service.roomFinanceSelection.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "2990697266F44F413DB11FD29BA9B708997EDCEE704F0F509405129A6330EBA4",
+      "normalizedSha256": "2990697266F44F413DB11FD29BA9B708997EDCEE704F0F509405129A6330EBA4"
+    },
+    {
+      "path": "docs/evidence/m19-isolated-migration-change-control-review-record.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "docs/evidence/m19-isolated-migration-change-control-review-record.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "587B7CB21B2667CEFA4AA87E461AEF9C4085CA36A9D7234C3029E48E29D8021F",
+      "normalizedSha256": "587B7CB21B2667CEFA4AA87E461AEF9C4085CA36A9D7234C3029E48E29D8021F"
+    },
+    {
+      "path": "docs/evidence/m19-isolated-role-security-0037349.json",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "docs/evidence/m19-isolated-role-security-0037349.json",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "1B8DD2D9E4B715E9177F5D55C06546227FD4BB6DB0E2BE7341EE1E40DC1A7B39",
+      "normalizedSha256": "1B8DD2D9E4B715E9177F5D55C06546227FD4BB6DB0E2BE7341EE1E40DC1A7B39"
+    },
+    {
+      "path": "web/src/components/copilot/FloatingCopilotDrawer.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/FloatingCopilotDrawer.jsx",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
+      "historicalNormalizedSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
+      "rawSha256": "99D5D98175ACD535710C772BB920D7D3F498CDEB6EE13989CC7E2A4CD03B9F47",
+      "normalizedSha256": "99D5D98175ACD535710C772BB920D7D3F498CDEB6EE13989CC7E2A4CD03B9F47"
+    },
+    {
+      "path": "web/src/components/copilot/copilotLayerParity.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/copilotLayerParity.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "A1487F33D93EF24540785E5A74084E9372A87611B3F57C3FFF716DFD17542D86",
+      "normalizedSha256": "A1487F33D93EF24540785E5A74084E9372A87611B3F57C3FFF716DFD17542D86"
+    },
+    {
+      "path": "web/src/utils/copilotSelection.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/utils/copilotSelection.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "A5ED40B32207F5701808F75A09DFE4C48279F98AB0855AA59E5A408FF8E09B2D",
+      "normalizedSha256": "A5ED40B32207F5701808F75A09DFE4C48279F98AB0855AA59E5A408FF8E09B2D"
+    },
+    {
+      "path": "AGENTS.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_GOVERNANCE",
+      "currentHeadScope": true,
+      "rawSha256": "3139903C2169FE3E3426691C0A05BF119310CDEA48A974CAC7D227F672692E64",
+      "normalizedSha256": "3139903C2169FE3E3426691C0A05BF119310CDEA48A974CAC7D227F672692E64"
+    },
+    {
+      "path": "README.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "F67C21ADA8D3BAA3DFA93FF601970E9D81F70A0B2589E0ADDC2D054963B2D28A",
+      "normalizedSha256": "F67C21ADA8D3BAA3DFA93FF601970E9D81F70A0B2589E0ADDC2D054963B2D28A"
+    },
+    {
+      "path": "backend/scripts/docs_ssot_pack_check.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "backend/scripts/docs_ssot_pack_check.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "2F582752E6C97A1AC33CD28ABE5CB755CE402306D45EA5E75BBC85B5830A9EFC",
+      "normalizedSha256": "2F582752E6C97A1AC33CD28ABE5CB755CE402306D45EA5E75BBC85B5830A9EFC"
+    },
+    {
+      "path": "docs/AGENTS.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_GOVERNANCE",
+      "currentHeadScope": true,
+      "rawSha256": "2836299E6B6AB17A570859270B1974A1E10C9628F1B6699FB016307CB306C01E",
+      "normalizedSha256": "2836299E6B6AB17A570859270B1974A1E10C9628F1B6699FB016307CB306C01E"
+    },
+    {
+      "path": "docs/CHECKLIST_SSOT.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_POST_TERMINOLOGY_PREMIUM_SMOKE_EVIDENCE_REFRESH_AND_STATUS_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "7178CB2642A5DE0E141609D6A6B6D6BDB5D4B5DDF76AD7ECADD13750F21095F8",
+      "historicalNormalizedSha256": "7178CB2642A5DE0E141609D6A6B6D6BDB5D4B5DDF76AD7ECADD13750F21095F8",
+      "rawSha256": "60B7A501AAFF7DB3E57E51803DFD452D1462DA162A58CD8BB07C55089B26DF12",
+      "normalizedSha256": "60B7A501AAFF7DB3E57E51803DFD452D1462DA162A58CD8BB07C55089B26DF12"
+    },
+    {
+      "path": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "F97268AA24CFAD8B0DD260023CB0E7ACB926209EA52D4E7D9673DF268A97A001",
+      "normalizedSha256": "F97268AA24CFAD8B0DD260023CB0E7ACB926209EA52D4E7D9673DF268A97A001"
+    },
+    {
+      "path": "docs/E2E_SMOKE_01_DEMO_ACCEPTANCE.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/E2E_SMOKE_01_DEMO_ACCEPTANCE.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "B035B0A59F0406D2A8988390000368CA290CFDB421D3D86D7C8F60CE3C0789C6",
+      "normalizedSha256": "B035B0A59F0406D2A8988390000368CA290CFDB421D3D86D7C8F60CE3C0789C6"
+    },
+    {
+      "path": "docs/MILESTONE_REGISTRY_V1.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_POST_TERMINOLOGY_PREMIUM_SMOKE_EVIDENCE_REFRESH_AND_STATUS_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "FE71FF691FA5667F17A65285DBC752D905986428D37577A397235AC66BDBB870",
+      "historicalNormalizedSha256": "FE71FF691FA5667F17A65285DBC752D905986428D37577A397235AC66BDBB870",
+      "rawSha256": "FB9BA498D65D88DDA7F9A2EBF83D89B2C29AF4D1455636DB189EBFF2B95CB0B8",
+      "normalizedSha256": "FB9BA498D65D88DDA7F9A2EBF83D89B2C29AF4D1455636DB189EBFF2B95CB0B8"
+    },
+    {
+      "path": "docs/NEXT_BACKLOG_V1.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_POST_TERMINOLOGY_PREMIUM_SMOKE_EVIDENCE_REFRESH_AND_STATUS_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "005EBCA3B7EF33B675436CE0F881D1C0034216142FBD9AD9BED5A93B731F7E99",
+      "historicalNormalizedSha256": "005EBCA3B7EF33B675436CE0F881D1C0034216142FBD9AD9BED5A93B731F7E99",
+      "rawSha256": "9E13480BA6976470FBFF38B2661A55FD6CDBFE3F71C39BBA06F6639CCFA60A3B",
+      "normalizedSha256": "9E13480BA6976470FBFF38B2661A55FD6CDBFE3F71C39BBA06F6639CCFA60A3B"
+    },
+    {
+      "path": "docs/PRIMER_SSOT.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_POST_TERMINOLOGY_PREMIUM_SMOKE_EVIDENCE_REFRESH_AND_STATUS_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "17FDD61B17B4F969E4B2BBBC36AC3A325DC24AA290DC175D33DF032922508ABF",
+      "historicalNormalizedSha256": "17FDD61B17B4F969E4B2BBBC36AC3A325DC24AA290DC175D33DF032922508ABF",
+      "rawSha256": "5A23A1EE073C6555773C488EDDC349E01565645A4B909706C82E44481098DB9C",
+      "normalizedSha256": "5A23A1EE073C6555773C488EDDC349E01565645A4B909706C82E44481098DB9C"
+    },
+    {
+      "path": "docs/RUNBOOK_DOCS_SSOT_PACK.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/RUNBOOK_DOCS_SSOT_PACK.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "E2F9EB786C44802EECCB6C7947F2F146743566AA1B952161569501A74721D12B",
+      "normalizedSha256": "E2F9EB786C44802EECCB6C7947F2F146743566AA1B952161569501A74721D12B"
+    },
+    {
+      "path": "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_POST_TERMINOLOGY_PREMIUM_SMOKE_EVIDENCE_REFRESH_AND_STATUS_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "31C71532942C3C8A10A9A0E3B904CE007D367787A28204B85402C11A147FFAFF",
+      "historicalNormalizedSha256": "31C71532942C3C8A10A9A0E3B904CE007D367787A28204B85402C11A147FFAFF",
+      "rawSha256": "AE34D804B489A7FB342F936EA78E38B013345A8CCA9D6DAF2EC1A75C5D6FDB0D",
+      "normalizedSha256": "AE34D804B489A7FB342F936EA78E38B013345A8CCA9D6DAF2EC1A75C5D6FDB0D"
+    },
+    {
+      "path": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_GOVERNANCE",
+      "currentHeadScope": true,
+      "rawSha256": "E403C04C07598C0B87194F1999A58FEE88F4934B2916BAA1DF9455462425406F",
+      "normalizedSha256": "E403C04C07598C0B87194F1999A58FEE88F4934B2916BAA1DF9455462425406F"
+    },
+    {
+      "path": "web/src/utils/copilotSelection.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/utils/copilotSelection.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "890490BA76D2C7C734A908661201A50574D13EA31A1BB2EF2B6573187F2084A6",
+      "normalizedSha256": "890490BA76D2C7C734A908661201A50574D13EA31A1BB2EF2B6573187F2084A6"
+    },
+    {
+      "path": "({placeholder",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_OUTPUT_RETENTION_CLASSIFICATION",
+      "currentSourceEvidence": "output/m19-isolated-runtime-5601-5602/runtime-launch.json",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "normalizedSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/api.stderr.log",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "CCBF54EB02E4181345FDCD585706350E5EE8C11B4936D2A036CDD75F1C6CB0A4",
+      "normalizedSha256": "CCBF54EB02E4181345FDCD585706350E5EE8C11B4936D2A036CDD75F1C6CB0A4"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/api.stdout.log",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "3E390BAC07AC86203A7A31A8A87E6AC2488C10BBF7CB2081363956EDD6A053A0",
+      "normalizedSha256": "3E390BAC07AC86203A7A31A8A87E6AC2488C10BBF7CB2081363956EDD6A053A0"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/company-1024.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "B4987145FFE0F30DD2B0B4AE752E52D94DC7FA955BFA484DE8FFDCAEAA98D8E0",
+      "normalizedSha256": "AEC188D67EB739D010EFE3D83F627B6DC08DFEE1434D82D7F3E8A97D2C6434E6"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/company-1440.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "91D101A1AD102A087E4D3F5F8A080086C61F43118F619AA82E956222FB688B56",
+      "normalizedSha256": "1B6A8283955302F9919F0F468FF12661B144D1846DFE1A2369E4C7B77C886EE9"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/company-320.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "F97074976E2CC126DD2B0B4AE752E52D94DC7FA955BFA484DE8FFDCAEAA98D8E0",
+      "normalizedSha256": "C6CAD2865F70F293E7880F9A2D310589ED640EBBDB410A706FE0E0473056BA18"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/company-390.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "142E6961F557BA680742D8A5CC2AEB5FC90D40FE47408C0627DA99C1D2A9E2DE",
+      "normalizedSha256": "0D2C653811797A3A97177F2B3E926621E05B8C85978326B6FDB55EEDEBC6B4F2"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/m19-form-transfer.json",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "6F40D8F8EF5164FD0EA09AEAB7F1A1F679D7FED21F8ABE422BA416ADCC4A8DAC",
+      "normalizedSha256": "6F40D8F8EF5164FD0EA09AEAB7F1A1F679D7FED21F8ABE422BA416ADCC4A8DAC"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/company-1024.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "1E071C1CC59801E59A74B2B61F6B283ED1E25388130A2B906C8B320B15117A23",
+      "normalizedSha256": "E1A6BF2CD63C2611B2A87DE1A76697974828B8DA94A8068BE99861710F139E1F"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/company-1440.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "E59E97C069F8F378ABB9F5CB190A486E8D0D5AAB2E775965B9E94F4FA5A74D3F",
+      "normalizedSha256": "D82E938E20EE5FC782D9A454300D5477F1D2387D2067EDDEAD7222CE1B6BB992"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/company-320.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "A967F6083317521F8D0A7A5BA8C253C7A4538341A93C8DC951E0821080E84C33",
+      "normalizedSha256": "64E8EC4C0D546B4552369C59658478876B41D0B5B015EB1F08C260E5F0F2DC64"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/company-390.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "CAB69F372BAA3C32D3F2979FB1F7E2994EC32D6740323352BEC4798C9A57EDB1",
+      "normalizedSha256": "16E201CFE1D10DBF2E56E5C115DBC4C1A4EB4EB05CC6752126766BB5A4AB313C"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/m19-form-transfer.json",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "F4D7251BD626CD3FAD3A7908F5FBC4AAC7524528D7B392184D7AD69338408236",
+      "normalizedSha256": "F4D7251BD626CD3FAD3A7908F5FBC4AAC7524528D7B392184D7AD69338408236"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/room-1024.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "5A2A2562BB27DD132CAC482C932959715DD158A8288EEC17441F5FC006C478EA",
+      "normalizedSha256": "AA88CFF2056A911FA93F8783FE46298E72130326F0BD35A4F16EB3C2F3FA3E1C"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/room-1440.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "3E561DE9BAB86DA8C0FAEC52E5B3AD6A995035324692FC8AAECD7454F46D1FE7",
+      "normalizedSha256": "2BE5A8ED9A252153BB9C2D0E47E77B1AADE2EC053B750FDFFE6E4B636F11B5C5"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/room-320.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "36B4EF93738B3FD3183AE17249759F33E5E694EF6C73B977B6960F264FFA9255",
+      "normalizedSha256": "2CEEE04ECCBD3C059E05787394F938EEE97DE48A5981FA9288CE44A7FAE66B14"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/post-seed-browser/room-390.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "B74E0D1F67D87C197570D1332F2F4AE0863C7ABFC0B99636F9807012556AE80D",
+      "normalizedSha256": "4D879347473F9F3E4A1F4DDECBEE1865F1642D7A4540C680FA6EF396654CCC8F"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/response-1364.txt",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "9E36290D66B8FE24A472F892A222E11F711C67F6A138A03D30EB216347D3F762",
+      "normalizedSha256": "9ACF6576FE5660A3A558C8E26B99CE827FFB87093BF7BB04AC34718AE15B3B06"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/room-1024.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "4FF770777E0E03BF24ABE7CF3EB3B32FCD52C7F618B020978D3322A3E52D8D7B",
+      "normalizedSha256": "47E739B06151B13D213F6FCDC9BEA60E3F5C0C413DD6D5C1CD66B6060F6F3869"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/room-1440.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "B6E172E3EFB7AF163164BAA587D1B9DD228B9B155BC9ED93E518CF4D08A24DFE",
+      "normalizedSha256": "26294A0432B0A50FDF28FF4191B77F15B1BC9AFA9FF64A473531EC5C698EFBB3"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/room-320.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "E8B9CB5CD3D4D46E64BD03A456DBA6996E7B761D9B5704291AE90D50D0FFFDD8",
+      "normalizedSha256": "2BD1AD9CC9B1FF16FF50D14684D95F36070E1A3259941622DF0689F4DB48633F"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/room-390.png",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "22FBB44D3EC78E3C1F13440208F9BEB592D6A8F36E7FC3C3F30F2D528D5A152D",
+      "normalizedSha256": "1C30D5312EADAFEF1630612149B8B2861E0A52FF0A9690A654B5894EBF5D7567"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/runtime-launch.json",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "21B112145AAA871D50DEA13341CD5CC1057B9F2A1493862990CF8315F513375E",
+      "normalizedSha256": "322DB86843B2354759EEE7B230154943A5F48BC9F5A90897EA894E03BF1736EC"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/web.stderr.log",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "normalizedSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "output/m19-isolated-runtime-5601-5602/web.stdout.log",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_BROWSER_ACCEPTANCE_PREP",
+      "currentSourceEvidence": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
+      "currentHeadScope": false,
+      "rawSha256": "4DB3B57CEED3AA7268D82D595D428E515511E4E8B77ECAF249D9871580C90073",
+      "normalizedSha256": "4DB3B57CEED3AA7268D82D595D428E515511E4E8B77ECAF249D9871580C90073"
     }
   ]
 }
