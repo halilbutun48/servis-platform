@@ -24,8 +24,10 @@
   SUPER_ADMIN recovery; same-PC/USB DEMO preparation is not production proof.
 - `#38 BLOCKING_NOT_PROVEN`: production hardening and public HTTPS/current-build
   release proof.
-- `PRISMA_PROVENANCE NOT_PROVEN`: the security checker remains `260/261` on the
-  approved Prisma identity/provenance contract; dirty WIP is preserved.
+- `PRISMA_PROVENANCE`: active source ownership and Prisma identity are reconciled
+  from real file hashes; `security_kvkk_final_01_check.js` is `261/261 PASS`.
+  Package ownership remains `NOT_PROVEN` only for seven inherited dirty WIP
+  identity paths, and same-build 53221 Chromium evidence is still open.
 - `M18_FULL_D_LEVEL_CLOSED=false` and `SAFE_TO_PROMOTE=false`; no migration,
   seed, restore, TOTP removal, USB action, public cutover or merge is implied.
 

@@ -19,9 +19,11 @@ enabled and no USB or physical-device action is requested here.
 M18's bounded technical work is the fail-closed production step-up startup and
 owner-preflight guard plus read-only role-aware Sefer Abi guidance. Passkey
 remains scoped to SUPER_ADMIN/ROOM/COMPANY contexts; DRIVER's device-binding/PIN
-and PERSONEL/PARENT low-friction paths remain unchanged. Public HTTPS, Prisma
-provenance and #35/#36/#38 acceptance remain open; prior PASS evidence is not
-reopened.
+and PERSONEL/PARENT low-friction paths remain unchanged. Public HTTPS and
+same-build runtime provenance remain open because the retained stopped c7
+frontend still owns the 53221 binding; #35/#36/#38 acceptance also remains
+open. The active source ownership manifest now matches real file hashes and the
+security checker is 261/261; prior PASS evidence is not reopened.
 
 ## DEMO_DATA_READINESS_AND_FIELD_LAUNCH_V1
 

@@ -17,9 +17,12 @@ Evidence: `D:/servis-platform/docs/evidence/m18-final-security-scope-reconciliat
   screen only where the role can use it.
 - Active #18, rollback resources and the isolated #19 proof DB remain held by
   exact lifecycle/retention evidence. No cleanup deletion or prune was safe.
-- `security_kvkk_final_01_check.js` remains `NOT_PROVEN 260/261` because of the
-  approved Prisma identity/provenance mismatch. `M18_FULL_D_LEVEL_CLOSED=false`,
-  `SAFE_TO_PROMOTE=false`, and #19 merge preparation was not run.
+- `security_kvkk_final_01_check.js` is `261/261 PASS` after the active source
+  ownership manifest and Prisma identity were reconciled from real file hashes;
+  this is not a hash-only waiver. Same-build 53221 deployment/Chromium evidence
+  is still blocked by the stopped c7 frontend's retained 53221 binding.
+  `M18_FULL_D_LEVEL_CLOSED=false`, `SAFE_TO_PROMOTE=false`, and #19 merge
+  preparation remains a separate handoff.
 
 ## Deferred post-#18 closure phase — Sağlam Merdiven Repository Exit ve Test Altyapısı Kalibrasyonu
 

@@ -5,6 +5,7 @@
   "source": {
     "branch": "m18-totp-removal-passkey-corrective-20261122",
     "preCommitHead": "df55daf45c601404fb3fab006a767f237b3dbbad",
+    "commit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
     "ownershipAuthority": "backend/scripts/lib/m18CopilotUiElementAnchorOwnershipManifest.json",
     "identityMethod": "RAW_SHA256_PER_FILE",
     "changedPaths": [
@@ -25,12 +26,44 @@
     "roleSecurityGuidance": "PASS 11/11 targeted tests; DRIVER device/PIN and PERSONEL/PARENT low-friction boundaries preserved.",
     "passkeyRegression": "PASS 28/28 focused tests; CONT31 PASS, CONT32 PASS, CONT76 PASS.",
     "globalInvariantSuite": "PASS",
-    "runtimeAcceptance": "PENDING: requires image build from the committed source and current 53221 same-build Chromium evidence."
+    "runtimeAcceptance": "NOT_PROVEN: canonical operator preflight reached backup PASS but stopped c7 frontend retains the 53221 host binding; active df55 runtime remains healthy and unchanged.",
+    "backup": {
+      "backupId": "bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652",
+      "manifest": "artifacts/backups/seferpakt-db_20261127052600_bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652.dump.manifest.json",
+      "archive": "artifacts/backups/seferpakt-db_20261127052600_bkp_ce9b09ea-9d59-435a-a71e-2f2bf9bfa652.dump",
+      "status": "VERIFIED",
+      "restoreState": "RESTORE_TESTED",
+      "sha256": "d4e3068df768e5a965f0c597d71536cf2598b59bb0252fedc8fda1c2961728bc",
+      "sourceDatabase": "seferpakt_cont67_demo/public",
+      "sourceGitHead": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
+      "restoreTarget": "temporary volumes-free PostgreSQL m18_backup_restore; 68 public tables and _prisma_migrations present"
+    },
+    "preflight": {
+      "script": "C:/Users/halil/SeferPaktOwnerPublic/Deploy-SeferPaktM18OwnerBootstrap.ps1",
+      "scriptSha256": "74BA36A0EB9E99A073409DA0CDE928782C20E039AB8A83F70C152BAD87B805A5",
+      "backupPrecondition": "PASS",
+      "result": "BLOCKED",
+      "reason": "stopped disposable c7 frontend retains host port 53221; lifecycle record says failed, cleanupApproved=false, retention/rollback until 2026-11-28 and replacement df55 is healthy"
+    },
+    "images": {
+      "sourceTree": "8825cdc24c1354840acaa50aac6330cd0c9a37de",
+      "api": {
+        "tag": "seferpakt-cont75-api:0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
+        "digest": "sha256:c1759cccbe6c446c0b76be9dc7d37da3567497fef7c0ea672070567daf67ef14",
+        "sourceCommit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86"
+      },
+      "frontend": {
+        "tag": "seferpakt-cont75-frontend:0fb191985c4a4e0ec840a7e01d4f388efda7ce86",
+        "digest": "sha256:ba26a966288fa432c51c3cac97e36f06cb3c216587b14eb68aa6ae254e11c85f",
+        "sourceCommit": "0fb191985c4a4e0ec840a7e01d4f388efda7ce86"
+      },
+      "deployment": "NOT_RUN: canonical operator preflight is blocked before container switch"
+    }
   },
   "ownershipDecision": {
     "activeM18Entries": "Exact current hashes replace the stale prior accepted hashes; prior hashes remain recorded as previousAcceptedRawSha256 or historical identity.",
     "prisma": "backend/prisma/schema/identity.prisma remains byte-unchanged; its A87013... identity matches the CONT76 ownership record.",
-    "checker": "260/261 is not suppressed; it remains blocked until this exact source identity is validated in the committed/runtime acceptance chain."
+    "checker": "261/261 PASS from the active source hashes and Prisma identity; package ownership still reports seven inherited dirty-WIP identity paths without rewriting them."
   },
   "productionGates": {
     "#35": "BLOCKING_NOT_PROVEN",
