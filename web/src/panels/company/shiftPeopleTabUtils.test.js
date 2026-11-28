@@ -6,6 +6,8 @@ import {
   computeGeoMeta,
   computeGeoStatus,
   mapPersistedStopsForDisplay,
+  mapBackendPeopleToUi,
+  mergeSelectedExistingPeople,
   normalizeCoord,
   parseCsv,
   parseSheetRowsToPeople,
@@ -102,4 +104,18 @@ test("Sefer Abi handoff normalize satırları forma aktarım önizlemesini korur
   assert.equal(preview.warnings[0].code, "GEO_NEEDS_REVIEW");
   assert.equal(preview.warnings[1].code, "MISSING_NAME");
   assert.equal(preview.mapped[0].name, "Demo Kabul Kişisi");
+});
+
+test("yetkili kayıtlı personel seçimi mevcut kişi snapshot'ına idempotent eklenir", () => {
+  const available = mapBackendPeopleToUi([
+    { id: 41, fullName: "Kayıtlı Kişi", homeAddress: "Ankara", homeLat: 39.9, homeLng: 32.8 },
+    { id: 42, fullName: "Eksik Konum", homeAddress: "İstanbul" },
+  ]);
+  const once = mergeSelectedExistingPeople([], available, [41, 42]);
+  const twice = mergeSelectedExistingPeople(once, available, [41, 42]);
+
+  assert.equal(once.length, 2);
+  assert.equal(once[0].personelId, 41);
+  assert.equal(once[1].geoStatus, "NEEDS_REVIEW");
+  assert.equal(twice.length, 2);
 });

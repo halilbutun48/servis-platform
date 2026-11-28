@@ -258,10 +258,50 @@ export function ShiftPeopleImportSection({
   importWarnings,
   importWarningSummary,
   warningLabel,
+  existingPeople = [],
+  existingPeopleOpen = false,
+  existingPeopleBusy = false,
+  selectedExistingPeople = new Set(),
+  onOpenExistingPeople,
+  onToggleExistingPerson,
 }) {
   return (
     <div className="card shiftPeopleImportCard" style={{ margin: 0 }}>
       <h3 style={{ marginTop: 0 }}>{who} Ekle / İçe aktar</h3>
+
+      <div className="card" style={{ marginBottom: 10 }} data-testid="existing-personnel-picker">
+        <div className="muted"><b>Kayıtlı personelden seç</b></div>
+        <div className="muted" style={{ marginTop: 4 }}>
+          Yetkili kayıtlı kişileri bu taslak listesine ekleyebilirsin. Konumu eksik olan kişi sonraki adıma geçişi kilitler.
+        </div>
+        <button type="button" className="btn" onClick={onOpenExistingPeople} disabled={busy || existingPeopleBusy} style={{ marginTop: 8 }}>
+          {existingPeopleBusy ? "Kayıtlı kişiler yükleniyor..." : existingPeopleOpen ? "Kayıtlı kişileri yenile" : "Kayıtlı personelden seç"}
+        </button>
+        {existingPeopleOpen ? (
+          <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+            {existingPeople.length ? existingPeople.map((person) => {
+              const id = String(person.personelId || person.id || "");
+              const ready = person.geoStatus === "OK";
+              return (
+                <label key={id} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedExistingPeople.has(id)}
+                    onChange={(event) => onToggleExistingPerson?.(id, event.target.checked)}
+                    disabled={busy}
+                  />
+                  <span>
+                    <b>{person.name || "Kayıtlı personel"}</b>
+                    <span className="muted" style={{ display: "block", fontSize: 12 }}>
+                      {ready ? "Konumu hazır" : "Konum kontrolü gerekli"}
+                    </span>
+                  </span>
+                </label>
+              );
+            }) : <div className="muted">Bu yetkili kapsamda kayıtlı personel bulunamadı.</div>}
+          </div>
+        ) : null}
+      </div>
 
       <form onSubmit={onAddPersonManual} className="grid">
         <div className="col">
@@ -472,6 +512,12 @@ export function ShiftPeopleOverviewSection({
   importWarnings,
   importWarningSummary,
   warningLabel,
+  existingPeople = [],
+  existingPeopleOpen = false,
+  existingPeopleBusy = false,
+  selectedExistingPeople = new Set(),
+  onOpenExistingPeople,
+  onToggleExistingPerson,
 }) {
   return (
     <>
@@ -568,6 +614,12 @@ export function ShiftPeopleOverviewSection({
           importWarnings={importWarnings}
           importWarningSummary={importWarningSummary}
           warningLabel={warningLabel}
+          existingPeople={existingPeople}
+          existingPeopleOpen={existingPeopleOpen}
+          existingPeopleBusy={existingPeopleBusy}
+          selectedExistingPeople={selectedExistingPeople}
+          onOpenExistingPeople={onOpenExistingPeople}
+          onToggleExistingPerson={onToggleExistingPerson}
         />
       </div>
     </>

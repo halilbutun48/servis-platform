@@ -281,20 +281,38 @@ export function mapStoragePeopleToUi(items) {
 export function mapBackendPeopleToUi(items) {
   const list = Array.isArray(items) ? items : [];
   return list
-    .map((p) => ({
-      id: String(p?.id ?? ""),
-      personelId: Number(p?.id ?? 0) || null,
-      name: String(p?.fullName ?? ""),
-      phone: String(p?.phone ?? ""),
-      address: String(p?.homeAddress ?? ""),
-      lat: typeof p?.homeLat === "number" ? p.homeLat : null,
-      lng: typeof p?.homeLng === "number" ? p.homeLng : null,
-      geoStatus: String(p?.geoStatus ?? ""),
-      geoReason: String(p?.geoReason ?? p?.geoNote ?? ""),
-      geoReasonText: String(p?.geoReasonText ?? ""),
-      geoManualOverride: Boolean(p?.geoManualOverride),
-    }))
+    .map((p) => {
+      const address = String(p?.homeAddress ?? "");
+      const lat = typeof p?.homeLat === "number" ? p.homeLat : null;
+      const lng = typeof p?.homeLng === "number" ? p.homeLng : null;
+      const derived = computeGeoMeta({ address, lat, lng, geoManualOverride: Boolean(p?.geoManualOverride) });
+      return {
+        id: String(p?.id ?? ""),
+        personelId: Number(p?.id ?? 0) || null,
+        name: String(p?.fullName ?? ""),
+        phone: String(p?.phone ?? ""),
+        address,
+        lat,
+        lng,
+        geoStatus: String(p?.geoStatus ?? derived.geoStatus),
+        geoReason: String(p?.geoReason ?? p?.geoNote ?? derived.geoReason),
+        geoReasonText: String(p?.geoReasonText ?? derived.geoReasonText),
+        geoManualOverride: Boolean(p?.geoManualOverride),
+      };
+    })
     .filter((x) => x.id);
+}
+
+export function mergeSelectedExistingPeople(current, available, selectedIds) {
+  const currentRows = Array.isArray(current) ? current : [];
+  const availableRows = Array.isArray(available) ? available : [];
+  const wanted = new Set((Array.isArray(selectedIds) ? selectedIds : []).map((id) => String(id)));
+  const alreadyIncluded = new Set(currentRows.map((row) => String(row?.personelId ?? row?.id ?? "")));
+  const additions = availableRows
+    .filter((row) => wanted.has(String(row?.personelId ?? row?.id ?? "")))
+    .filter((row) => !alreadyIncluded.has(String(row?.personelId ?? row?.id ?? "")))
+    .map((row) => ({ ...row, personelId: Number(row.personelId || row.id) || null }));
+  return [...currentRows, ...additions];
 }
 
 export function mapUiPeopleToBackend(list) {

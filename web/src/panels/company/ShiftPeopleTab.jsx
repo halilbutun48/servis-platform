@@ -25,6 +25,8 @@ import {
   stripHubStop,
   withHubStop,
   mapPersistedStopsForDisplay,
+  mapBackendPeopleToUi,
+  mergeSelectedExistingPeople,
   normalizeCoord,
   parsePeopleImportFile,
   buildPeopleImportPreview,
@@ -98,6 +100,9 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
   const [pLng, setPLng] = useState("");
 
   const [people, setPeople] = useState([]);
+  const [existingPeople, setExistingPeople] = useState([]);
+  const [existingPeopleOpen, setExistingPeopleOpen] = useState(false);
+  const [existingPeopleBusy, setExistingPeopleBusy] = useState(false);
   const [draftStops, setDraftStops] = useState([]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [stopSummary, setStopSummary] = useState(null);
@@ -353,6 +358,37 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
     }
     return { ok, review, failed, total: people.length };
   }, [people]);
+
+  const selectedExistingPeople = useMemo(
+    () => new Set(people.map((person) => String(person?.personelId || "")).filter(Boolean)),
+    [people],
+  );
+
+  async function openExistingPeoplePicker() {
+    setExistingPeopleBusy(true);
+    setErr("");
+    try {
+      const response = await api("/api/company/personels?kind=PERSONEL&take=120", { token });
+      const rows = Array.isArray(response?.items) ? response.items : Array.isArray(response) ? response : [];
+      setExistingPeople(mapBackendPeopleToUi(rows));
+      setExistingPeopleOpen(true);
+      if (!rows.length) setInfo("Bu yetkili kapsamda kayıtlı personel bulunamadı.");
+    } catch (e) {
+      setErr(getApiErrorMessage(e, "Kayıtlı personel listesi alınamadı."));
+    } finally {
+      setExistingPeopleBusy(false);
+    }
+  }
+
+  function toggleExistingPerson(personelId, checked) {
+    const key = String(personelId || "");
+    if (!key) return;
+    if (checked) {
+      setPeople((current) => mergeSelectedExistingPeople(current, existingPeople, [key]));
+      return;
+    }
+    setPeople((current) => current.filter((person) => String(person?.personelId || "") !== key));
+  }
 
   useEffect(() => {
     if (typeof onSummaryChange !== "function") return;
@@ -770,6 +806,12 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
         importWarnings={importWarnings}
         importWarningSummary={importWarningSummary}
         warningLabel={warningLabel}
+        existingPeople={existingPeople}
+        existingPeopleOpen={existingPeopleOpen}
+        existingPeopleBusy={existingPeopleBusy}
+        selectedExistingPeople={selectedExistingPeople}
+        onOpenExistingPeople={openExistingPeoplePicker}
+        onToggleExistingPerson={toggleExistingPerson}
       />
 
       <ShiftPeopleListSection
