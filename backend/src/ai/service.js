@@ -1235,6 +1235,32 @@ function roomCostSurfacePath(screenContext = {}) {
   return String(screenContext?.path || '').split('?')[0];
 }
 
+const COPILOT_HANDOFF_ROLE_PREFIX = Object.freeze({
+  ROOM: 'room',
+  COMPANY: 'company',
+  SCHOOL: 'school',
+  ORGANIZATION: 'organization',
+  DRIVER: 'driver',
+  PERSONEL: 'personel',
+  PARENT: 'parent',
+  SUPER_ADMIN: 'superadmin',
+});
+
+export function resolveCopilotHandoffScreenContext({ user = null, screenContext = null } = {}) {
+  if (!screenContext || typeof screenContext !== 'object') return screenContext;
+  const currentPath = String(screenContext.path || screenContext.screenPath || '').split('?')[0].trim();
+  const sourcePath = String(screenContext.sourceScreenPath || '').split('?')[0].trim();
+  if (!/\/copilot$/u.test(currentPath) || !sourcePath) return screenContext;
+  const role = String(user?.role || screenContext.role || '').trim().toUpperCase();
+  const rolePrefix = COPILOT_HANDOFF_ROLE_PREFIX[role];
+  if (!rolePrefix || !sourcePath.startsWith(`/${rolePrefix}/`)) return screenContext;
+  return {
+    ...screenContext,
+    path: sourcePath,
+    screenPath: sourcePath,
+  };
+}
+
 function isRoomCostAssistantAdmission({ user, screenContext, semanticPlan } = {}) {
   const canonicalFinancialMetric = semanticPlan?.canonicalRequest?.typedEvidence?.specificity?.financialMetricIdentityEvidence === true;
   return String(user?.role || '').toUpperCase() === 'ROOM'
@@ -4834,6 +4860,10 @@ export async function runCopilotFoundation(args = {}) {
 }
 
 async function runCopilotFoundationInternal({ intent, entityType, entityId, user, jobType, guideLevel, screenContext, message, conversationState, roomCostAccess }) {
+  // A dedicated copilot page may be reached from a role-scoped surface. The
+  // handoff path is only a routing hint; the selected record is still
+  // re-resolved and authorized below against the current tenant.
+  screenContext = resolveCopilotHandoffScreenContext({ user, screenContext });
   if (intent === "CHAT_HELP") {
     const directScreenMetricResponse = buildDirectScreenMetricResponse({ user, entityType, entityId, screenContext, message });
     if (directScreenMetricResponse) return directScreenMetricResponse;

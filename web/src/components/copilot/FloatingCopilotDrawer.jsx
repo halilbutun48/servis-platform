@@ -1543,6 +1543,9 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
           selectedRelatedEntityId: Number(requestSelection?.relatedEntityId || 0) || null,
           selectedFields: Array.isArray(requestSelection?.fields) ? requestSelection.fields : [],
           selectedBadges: Array.isArray(requestSelection?.badges) ? requestSelection.badges : [],
+          sourceScreenPath: isCopilotPage && requestSelection?.scopeKey
+            ? String(requestSelection.scopeKey).split("?", 1)[0]
+            : null,
           structuredFacts,
           uiHints: {
             visibleSuggestions: buildSuggestions(screenContext.path, requestSelection, screenContext, me),

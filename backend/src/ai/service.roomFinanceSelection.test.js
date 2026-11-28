@@ -6,6 +6,7 @@ import {
   isCompanyBudgetDraftEvidenceFollowUp,
   isExplicitRoomQuoteFloorFormRequest,
   hasSelectedFinancialMetricQuestion,
+  resolveCopilotHandoffScreenContext,
 } from "./service.js";
 
 const summaryPlan = {
@@ -118,4 +119,31 @@ test("ROOM seçili teklif üzerindeki açık risk sorusu teklif tabanı yoluna t
     },
     message: "Bu teklifin riskleri neler?",
   }), false);
+});
+
+test("ROOM tam ekran copilot handoff finans yüzeyinin bağlamını korur", () => {
+  const resolved = resolveCopilotHandoffScreenContext({
+    user: { role: "ROOM", roomId: 1 },
+    screenContext: {
+      path: "/room/copilot",
+      sourceScreenPath: "/room/financial-operations",
+      selectedEntityType: "shift",
+      selectedEntityId: 13,
+    },
+  });
+  assert.equal(resolved.path, "/room/financial-operations");
+  assert.equal(resolved.selectedEntityId, 13);
+});
+
+test("ROOM copilot handoff başka rolün finans yüzeyine yükselmez", () => {
+  const resolved = resolveCopilotHandoffScreenContext({
+    user: { role: "ROOM", roomId: 1 },
+    screenContext: {
+      path: "/room/copilot",
+      sourceScreenPath: "/company/financial-operations",
+      selectedEntityType: "agreement",
+      selectedEntityId: 1,
+    },
+  });
+  assert.equal(resolved.path, "/room/copilot");
 });
