@@ -2733,6 +2733,10 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
                   if (action.model?.handoff) triggerQuickAction(action.model.handoff);
                   return;
                 }
+                if (action?.kind === "EDIT_VALUES") {
+                  if (action.prompt) ask(action.prompt);
+                  return;
+                }
                 const prompt = draftCardActionPrompt(action?.kind);
                 if (prompt) ask(prompt);
               }}

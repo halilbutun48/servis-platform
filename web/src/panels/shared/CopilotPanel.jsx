@@ -1247,6 +1247,10 @@ export default function CopilotPanel() {
                   if (action.model?.handoff) openGuideAction(action.model.handoff);
                   return;
                 }
+                if (action?.kind === "EDIT_VALUES") {
+                  if (action.prompt) runAskAction(action.prompt);
+                  return;
+                }
                 const prompt = draftCardActionPrompt(action?.kind);
                 if (prompt) runAskAction(prompt);
               }}

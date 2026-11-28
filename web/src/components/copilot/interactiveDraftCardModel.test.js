@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt } from "./interactiveDraftCardModel.js";
 
 test("normalizes a demand draft with truthful missing status and field origins", () => {
   const model = buildInteractiveDraftCardModel({
@@ -77,4 +77,43 @@ test("projects the existing guided shift workflow without pretending a redirect 
   assert.equal(model.status, "READY");
   assert.equal(model.handoff, null);
   assert.equal(model.noWriteAction, true);
+});
+
+test("builds a Turkish card edit prompt from safe draft fields without persisting raw address data", () => {
+  const model = buildInteractiveDraftCardModel({
+    role: "assistant",
+    demandDraft: {
+      collectedFields: {
+        headcount: { value: "35", source: "user" },
+        location: { value: "Ankara → OSTİM", source: "extracted" },
+        address: { value: "gizli adres", source: "user" },
+      },
+      missingFields: ["consentSignal"],
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+    },
+  });
+
+  const prompt = draftCardEditPrompt(model, {
+    headcount: "40",
+    consentSignal: "KVKK onayım var",
+    address: "gizli adres",
+  });
+
+  assert.equal(prompt, "Taslağı güncelle: Kişi sayısı: 40; KVKK onayı: KVKK onayım var");
+  assert.doesNotMatch(prompt, /gizli adres/u);
+});
+
+test("keeps an explicitly preparing draft truthful", () => {
+  const model = buildInteractiveDraftCardModel({
+    role: "assistant",
+    demandDraft: {
+      lifecycle: "PREPARING",
+      collectedFields: { headcount: { value: "35", source: "user" } },
+      missingFields: [],
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+    },
+  });
+
+  assert.equal(model.status, "PREPARING");
+  assert.equal(model.statusLabel, "Hazırlanıyor");
 });

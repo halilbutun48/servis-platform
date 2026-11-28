@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import ChatQuickActions from "./ChatQuickActions";
 import ChatDiagnosticSignals from "./ChatDiagnosticSignals";
 import InteractiveDraftCard from "./InteractiveDraftCard";
-import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt } from "./interactiveDraftCardModel.js";
 import { COPILOT_PERSONA } from "../../utils/copilotFacts";
 import { humanizeUserFacingText } from "../../utils/terminology";
 
@@ -152,6 +152,12 @@ export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onC
             onAction={(action) => {
               if (action?.kind === "TRANSFER") {
                 onDraftAction?.(action);
+                return;
+              }
+              if (action?.kind === "EDIT_VALUES") {
+                const prompt = action.prompt || draftCardEditPrompt(action.model, action.values);
+                if (onDraftAction) onDraftAction({ ...action, prompt });
+                else if (prompt) onAsk?.(prompt);
                 return;
               }
               const prompt = draftCardActionPrompt(action?.kind);

@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useState } from "react";
+import { draftCardEditPrompt } from "./interactiveDraftCardModel.js";
 
 const FIELD_LABELS = Object.freeze({
   budgetAmountMinor: "Bütçe tutarı",
@@ -13,7 +15,18 @@ const FIELD_LABELS = Object.freeze({
   dosya: "Dosya",
   hazırSatır: "Hazır satır",
   toplamSatır: "Toplam satır",
+  consentSignal: "KVKK onayı",
+  existingContractRef: "Mevcut sözleşme",
+  effectiveDate: "Yürürlük tarihi",
+  description: "Açıklama",
 });
+
+const EDITABLE_KEYS = new Set([
+  "budgetAmountMinor", "periodStart", "periodEnd", "currencyCode", "periodHint",
+  "dateOrFrequency", "headcount", "direction", "location", "category", "amountMinor",
+  "demandTypeLabel", "description", "consentSignal", "existingContractRef", "effectiveDate",
+  "warningThresholdBps",
+]);
 
 function labelFor(field) {
   return FIELD_LABELS[field?.key] || field?.label || field?.key || "Bilgi";
@@ -27,12 +40,55 @@ function scopeText(scope) {
 }
 
 export default function InteractiveDraftCard({ model, onAction }) {
+  const currentModel = model || { id: "", status: "CANCELLED", lifecycle: "", fields: [], missing: [] };
+  const modelSignature = useMemo(() => [
+    currentModel.id,
+    currentModel.status,
+    currentModel.lifecycle,
+    ...(Array.isArray(currentModel.fields) ? currentModel.fields.map((field) => `${field.key}:${field.value}`) : []),
+    ...(Array.isArray(currentModel.missing) ? currentModel.missing : []),
+  ].join("|"), [currentModel.id, currentModel.status, currentModel.lifecycle, currentModel.fields, currentModel.missing]);
+  const editableFields = useMemo(() => {
+    const known = new Map();
+    (Array.isArray(currentModel.fields) ? currentModel.fields : []).forEach((field) => {
+      if (EDITABLE_KEYS.has(field?.key)) known.set(field.key, field);
+    });
+    (Array.isArray(currentModel.missing) ? currentModel.missing : []).forEach((key) => {
+      if (EDITABLE_KEYS.has(key) && !known.has(key)) {
+        known.set(key, { key, label: FIELD_LABELS[key] || key, value: "", sourceLabel: "Eksik zorunlu bilgi" });
+      }
+    });
+    return Array.from(known.values());
+  }, [currentModel.fields, currentModel.missing]);
+  const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, field.value || ""])), [editableFields]);
+  const [editing, setEditing] = useState(false);
+  const [values, setValues] = useState(initialValues);
+  useEffect(() => {
+    setEditing(false);
+    setValues(initialValues);
+  }, [modelSignature]);
+
   if (!model) return null;
+
   const canTransfer = model.status !== "CANCELLED"
     && model.status !== "SAVED"
     && model.missing.length === 0
     && model.handoff?.available === true;
   const send = (kind) => onAction?.({ kind, model });
+  const beginEditing = () => {
+    if (editableFields.length) {
+      setValues(initialValues);
+      setEditing(true);
+      return;
+    }
+    send("COMPLETE");
+  };
+  const saveEditing = () => {
+    const prompt = draftCardEditPrompt(model, values);
+    if (!prompt) return;
+    onAction?.({ kind: "EDIT_VALUES", model, values, prompt });
+    setEditing(false);
+  };
 
   return (
     <section className="copilotInteractiveDraftCard" data-testid="copilot-interactive-draft-card" aria-label={`${model.title} taslak kartı`}>
@@ -59,6 +115,32 @@ export default function InteractiveDraftCard({ model, onAction }) {
         </div>
       ) : null}
 
+      {editing ? (
+        <div className="copilotInteractiveDraftEditor" data-testid="copilot-draft-editor" aria-label="Taslak alanlarını düzenle">
+          <div className="copilotInteractiveDraftEditorHint">Değişiklikler yalnız bu taslağı günceller. Forma aktarım ve iş kaydı ayrı adımdır.</div>
+          {editableFields.map((field) => (
+            <label key={field.key} className="copilotInteractiveDraftEditField">
+              <span>{FIELD_LABELS[field.key] || field.label || field.key}</span>
+              <input
+                type="text"
+                value={values[field.key] || ""}
+                aria-label={`Taslak alanı ${FIELD_LABELS[field.key] || field.label || field.key}`}
+                placeholder={field.key === "location" ? "Konum özeti; sokak adresi yazma" : "Değer girin"}
+                onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))}
+              />
+            </label>
+          ))}
+          <div className="copilotInteractiveDraftEditorActions">
+            <button type="button" className="btn sm copilotToolBtn copilotInteractiveDraftPrimary" onClick={saveEditing} disabled={!draftCardEditPrompt(model, values)}>
+              Değişiklikleri uygula
+            </button>
+            <button type="button" className="btn sm copilotToolBtn" onClick={() => { setEditing(false); setValues(initialValues); }}>
+              Vazgeç
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {model.missing.length ? (
         <div className="copilotInteractiveDraftNotice copilotInteractiveDraftNotice--warning" role="status">
           <strong>Eksik zorunlu bilgi:</strong> {model.missing.map((item) => FIELD_LABELS[item] || item).join(", ")}
@@ -72,13 +154,13 @@ export default function InteractiveDraftCard({ model, onAction }) {
       {model.draftOnly ? <div className="copilotInteractiveDraftNoWrite">Bu kart yalnızca hazırlık ve önizlemedir; açık form onayı olmadan iş kaydı oluşturulmaz.</div> : null}
 
       <div className="copilotInteractiveDraftActions">
-        <button type="button" className="btn sm copilotToolBtn" disabled={model.status === "CANCELLED" || model.status === "SAVED"} onClick={() => send("COMPLETE")}>
+        <button type="button" className="btn sm copilotToolBtn" disabled={editing || model.status === "CANCELLED" || model.status === "SAVED"} onClick={beginEditing}>
           Bilgileri tamamla
         </button>
-        <button type="button" className="btn sm copilotToolBtn" disabled={model.status === "CANCELLED" || model.status === "SAVED"} onClick={() => send("EDIT")}>
+        <button type="button" className="btn sm copilotToolBtn" disabled={editing || model.status === "CANCELLED" || model.status === "SAVED"} onClick={beginEditing}>
           Düzenle
         </button>
-        <button type="button" className="btn sm copilotToolBtn copilotInteractiveDraftPrimary" disabled={!canTransfer} onClick={() => send("TRANSFER")}>
+        <button type="button" className="btn sm copilotToolBtn copilotInteractiveDraftPrimary" disabled={editing || !canTransfer} onClick={() => send("TRANSFER")}>
           Forma aktar
         </button>
         <button type="button" className="btn sm copilotToolBtn" disabled={model.status === "CANCELLED" || model.status === "SAVED"} onClick={() => send("CANCEL")}>
