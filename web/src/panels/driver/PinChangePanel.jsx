@@ -5,7 +5,7 @@ import { useSession } from "../../state/session";
 import { firstPinChangeErrorMessage } from "./pinChangeErrorMessage.js";
 
 export default function PinChangePanel() {
-  const { token, loadMe } = useSession();
+  const { token, setToken, loadMe } = useSession();
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [newPin2, setNewPin2] = useState("");
@@ -23,12 +23,14 @@ export default function PinChangePanel() {
 
     setBusy(true);
     try {
-      await changeDriverPin(String(currentPin).trim(), String(newPin).trim(), token);
+      const result = await changeDriverPin(String(currentPin).trim(), String(newPin).trim(), token);
+      const nextToken = String(result?.token || token);
+      if (result?.token) setToken(result.token);
       setOk("PIN güncellendi. Şimdi devam edebilirsin.");
       setCurrentPin("");
       setNewPin("");
       setNewPin2("");
-      await loadMe(token);
+      await loadMe(nextToken);
       navigate("/driver/today");
     } catch (e2) {
       setErr(firstPinChangeErrorMessage(e2));
