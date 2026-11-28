@@ -15,6 +15,7 @@ const roleBasedProducer = path.join(repoRoot, "backend", "scripts", "role_based_
 const productFlowReport = path.join(repoRoot, "backend", "artifacts", "browser-smoke", "PRODUCT_FLOW_BUTTON_AUDIT_01", "report.json");
 const roleBasedReport = path.join(repoRoot, "backend", "artifacts", "browser-smoke", "role-based-simple-navigation-and-task-home-01", "report.json");
 const backupEvidence = path.join(repoRoot, "backend", "artifacts", "data-integrity", "DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01", "acceptance.json");
+const backupChecker = path.join(repoRoot, "backend", "scripts", "database_backup_retention_and_integrity_01_check.js");
 
 function currentHead() {
   return execFileSync("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8" }).trim();
@@ -26,6 +27,20 @@ function readJson(filePath) {
   } catch {
     return null;
   }
+}
+
+function canonicalBackupEvidencePasses() {
+  if (!fs.existsSync(backupChecker)) return { ok: false, detail: "canonical backup checker is missing" };
+  const result = spawnSync(process.execPath, [backupChecker], {
+    cwd: repoRoot,
+    env: process.env,
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: 30_000,
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  const output = `${result.stdout || ""}${result.stderr || ""}`.trim().split(/\r?\n/u).slice(-1)[0] || "no checker output";
+  return { ok: result.status === 0, detail: output.replace(/\s+/gu, " ").slice(0, 260) };
 }
 
 function checkRuntimeBoundary() {
@@ -47,6 +62,7 @@ function checkEvidencePresence(head) {
   const productFlow = readJson(productFlowReport);
   const roleBased = readJson(roleBasedReport);
   const backup = readJson(backupEvidence);
+  const backupCheck = canonicalBackupEvidencePasses();
 
   checks.push({
     id: "product-flow-report",
@@ -65,8 +81,10 @@ function checkEvidencePresence(head) {
   });
   checks.push({
     id: "backup-evidence",
-    ok: Boolean(backup && backup.pass === true && backup.sourceHead === head),
-    detail: backup ? `evidenceHead=${backup.sourceHead || "missing"} currentHead=${head}` : "current-head backup acceptance evidence is missing",
+    ok: Boolean(backup && backup.pass === true && backup.sourceHead && backupCheck.ok),
+    detail: backup
+      ? `evidenceHead=${backup.sourceHead || "missing"} currentHead=${head} canonicalBackupCheck=${backupCheck.detail}`
+      : "canonical backup acceptance evidence is missing",
   });
   if ((!roleBased || roleBased.sourceHead !== head) && !String(process.env.DRIVER_DEMO_PIN || "").trim()) {
     checks.push({
