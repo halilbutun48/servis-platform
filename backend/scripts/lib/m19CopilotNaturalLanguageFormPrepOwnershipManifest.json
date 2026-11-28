@@ -195,8 +195,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
       "historicalNormalizedSha256": "7A3BD7C6804E4AE852F13629EF57DBDB0C0E8ABC5AA5D64D98542DC3B1978CE3",
-      "rawSha256": "FA0357C22E4275AD40DEE0FBA1324E4055967AA19A6B6FB8D9C5CBC16CDCDD02",
-      "normalizedSha256": "FA0357C22E4275AD40DEE0FBA1324E4055967AA19A6B6FB8D9C5CBC16CDCDD02"
+      "rawSha256": "3FCC82EB33BCE510D28A23412CD6654992F376A5245E2F8D2545DFD46A42F63D",
+      "normalizedSha256": "3FCC82EB33BCE510D28A23412CD6654992F376A5245E2F8D2545DFD46A42F63D"
     },
     {
       "path": "web/src/panels/shared/RoomCostLedgerPanel.jsx",
@@ -644,8 +644,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
       "historicalNormalizedSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
-      "rawSha256": "877C7BFD8CCFF04795C7A693F568CC86581BBC275460ADDECD93581C4001D3AE",
-      "normalizedSha256": "877C7BFD8CCFF04795C7A693F568CC86581BBC275460ADDECD93581C4001D3AE"
+      "rawSha256": "D5728A45F2C9E5C378F58E2AD5E60E0FDE0820DE96AFC22EC079F69AB4867499",
+      "normalizedSha256": "D5728A45F2C9E5C378F58E2AD5E60E0FDE0820DE96AFC22EC079F69AB4867499"
     },
     {
       "path": "web/src/components/copilot/copilotLayerParity.test.js",
@@ -658,6 +658,83 @@
       "currentHeadScope": true,
       "rawSha256": "45866AFB650011BCAB32045B16B933A1CC336C12419CA7DB3C62D133E7CCFBFC",
       "normalizedSha256": "45866AFB650011BCAB32045B16B933A1CC336C12419CA7DB3C62D133E7CCFBFC"
+    },
+    {
+      "path": "web/src/components/copilot/ChatMessageBubble.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "CB5D939E29409B32A657600B328211B8DEB21E4E7BC9E55E5E6F438B04D6CCB7",
+      "normalizedSha256": "CB5D939E29409B32A657600B328211B8DEB21E4E7BC9E55E5E6F438B04D6CCB7"
+    },
+    {
+      "path": "web/src/components/copilot/ChatThread.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "0121D6F2F9383535F95E8605A5D05D281048BCC73EB3E59EE6ED892841A7B080",
+      "normalizedSha256": "0121D6F2F9383535F95E8605A5D05D281048BCC73EB3E59EE6ED892841A7B080"
+    },
+    {
+      "path": "web/src/components/copilot/InteractiveDraftCard.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "979608BA1C48FCE191C808427E37B39997D891965206247342C85DEE1C4AFD6A",
+      "normalizedSha256": "979608BA1C48FCE191C808427E37B39997D891965206247342C85DEE1C4AFD6A"
+    },
+    {
+      "path": "web/src/components/copilot/interactiveDraftCardModel.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "72F5581C1F7D78C9AB0494F3DC30C5259E201FE7496522FFB147C7E21DC9FA02",
+      "normalizedSha256": "72F5581C1F7D78C9AB0494F3DC30C5259E201FE7496522FFB147C7E21DC9FA02"
+    },
+    {
+      "path": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "C2D6CA5CA171B3C99D19B43FA26458D773E49B385A72BED396214A086137A1E9",
+      "normalizedSha256": "C2D6CA5CA171B3C99D19B43FA26458D773E49B385A72BED396214A086137A1E9"
+    },
+    {
+      "path": "web/src/index.css",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "web/src/components/copilot/interactiveDraftCardModel.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_SEFER_ABI_FINAL_UX_AND_CHARACTER_STATE_CLOSURE_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "A1120CBBD831BC33553E6965E8A573DB5FF92832083B5B75B29484B819130C42",
+      "historicalNormalizedSha256": "A1120CBBD831BC33553E6965E8A573DB5FF92832083B5B75B29484B819130C42",
+      "rawSha256": "E1CA8F15EDD3C59440D17F9B64A2C1D8DC40E99D7D5CED02D4C0579FFE2184A3",
+      "normalizedSha256": "E1CA8F15EDD3C59440D17F9B64A2C1D8DC40E99D7D5CED02D4C0579FFE2184A3"
     },
     {
       "path": "web/src/panels/company/ShiftPeopleTab.jsx",

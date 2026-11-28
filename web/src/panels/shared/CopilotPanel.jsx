@@ -17,6 +17,7 @@ import MenuPurposeCard from "../../components/copilot/MenuPurposeCard";
 import ButtonGuidesCard from "../../components/copilot/ButtonGuidesCard";
 import ScreenMenusCard from "../../components/copilot/ScreenMenusCard";
 import ChatThread from "../../components/copilot/ChatThread";
+import { draftCardActionPrompt } from "../../components/copilot/interactiveDraftCardModel.js";
 import ChatInputBox from "../../components/copilot/ChatInputBox";
 import ChatQualitySummary from "../../components/copilot/ChatQualitySummary";
 import CopilotAdvancedResultCard from "../../components/copilot/CopilotAdvancedResultCard";
@@ -760,6 +761,10 @@ export default function CopilotPanel() {
         diagnosticSignalsVisible: chatDiagnosticSignalsVisible,
         diagnosticSignalEmptyText: "Bu ekranda ek kanıt sinyali yok",
         guidedTarget: payload?.guidedTarget || null,
+        demandDraft: payload?.demandDraft || null,
+        budgetDraft: payload?.budgetDraft || null,
+        roomCostConversationState: payload?.roomCostConversationState || null,
+        formHandoff: payload?.formHandoff || null,
       }]);
       markResponseReady();
     } catch (e2) {
@@ -1231,7 +1236,21 @@ export default function CopilotPanel() {
               <button type="button" onClick={() => setPanelMode("ADVANCED")}>Bağlamı değiştir</button>
             </div>
 
-            <ChatThread messages={chatMessages} onOpen={openGuideAction} onGuide={openChatGuide} onAsk={runAskAction} onCopy={copyText} />
+            <ChatThread
+              messages={chatMessages}
+              onOpen={openGuideAction}
+              onGuide={openChatGuide}
+              onAsk={runAskAction}
+              onCopy={copyText}
+              onDraftAction={(action) => {
+                if (action?.kind === "TRANSFER") {
+                  if (action.model?.handoff) openGuideAction(action.model.handoff);
+                  return;
+                }
+                const prompt = draftCardActionPrompt(action?.kind);
+                if (prompt) runAskAction(prompt);
+              }}
+            />
             {autoChatBusy && !chatBusy ? <div className="muted">Bağlam okunuyor. Birkaç saniye sonra gönderebilirsin.</div> : null}
             <ChatInputBox busy={chatBusy || autoChatBusy} sending={chatBusy} onSend={runChat} />
 

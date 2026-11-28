@@ -21,6 +21,8 @@ import { resolveProactiveBubble } from "./seferAbiProactiveBubble";
 import { resizeDrawerFrame } from "./drawerGeometry";
 import { getChatScrollbarMetrics, scrollTopFromScrollbarPointer } from "./chatScrollbar";
 import { buildPeopleImportPreview, parsePeopleImportFile } from "../../panels/company/shiftPeopleTabUtils.js";
+import InteractiveDraftCard from "./InteractiveDraftCard";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
 
 const STORAGE_KEY = "psv1:copilot:drawer:v4";
 const HISTORY_KEY = "psv1:copilot:drawer:history:v4";
@@ -1567,6 +1569,10 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         queryPlanExecution: payload?.queryPlanExecution || null,
         synthesis: payload?.synthesis || null,
         authorizedProductContext: payload?.authorizedProductContext || null,
+        demandDraft: payload?.demandDraft || null,
+        budgetDraft: payload?.budgetDraft || null,
+        roomCostConversationState: payload?.roomCostConversationState || null,
+        formHandoff: payload?.formHandoff || null,
         conversationRoute: payload?.conversationRoute || payload?.semanticPlan?.conversationRoute || null,
         dialogueTopic: payload?.dialogueTopic || payload?.semanticPlan?.dialogueTopic || null,
         guidedTarget: payload?.guidedTarget || null,
@@ -2719,6 +2725,19 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         {messages.map((m, idx) => <div key={`${m.role}-${idx}`} className={m.role === "user" ? "copilotMsg user" : "copilotMsg assistant"}>
           <div className="copilotMsgHead">{m.role === "user" ? "Sen" : COPILOT_PERSONA.assistantDisplayName}</div>
           <div className="copilotMsgText">{m.role === "assistant" ? humanizeUserFacingText(m.text, "Yardım metni oluşmadı.") : m.text}</div>
+          {m.role === "assistant" ? (
+            <InteractiveDraftCard
+              model={buildInteractiveDraftCardModel(m, { scope: { role: me?.role, companyId: me?.companyId, roomId: me?.roomId } })}
+              onAction={(action) => {
+                if (action?.kind === "TRANSFER") {
+                  if (action.model?.handoff) triggerQuickAction(action.model.handoff);
+                  return;
+                }
+                const prompt = draftCardActionPrompt(action?.kind);
+                if (prompt) ask(prompt);
+              }}
+            />
+          ) : null}
           {m.role === "assistant" && m.costReasoning?.version && Array.isArray(m.responseSections) && m.responseSections.length ? (
             <details className="copilotReasoningDetails">
               <summary className="copilotToolBtn">Neden böyle söyledim</summary>
@@ -2800,22 +2819,15 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       ) : null}
 
       {personelImportPreview ? (
-        <section className="copilotExcelImportPreview" data-testid="copilot-personel-import-preview" style={{ margin: "0 12px 10px", padding: 10, border: "1px solid #f79009", borderRadius: 10, background: "#fffaf0" }}>
-          <div style={{ fontWeight: 700 }}>Excel/CSV önizlemesi hazır</div>
-          <div className="muted" style={{ marginTop: 5 }}>
-            {personelImportPreview.fileName} • Vardiya #{personelImportPreview.shiftId} • {personelImportPreview.summary.acceptedRows}/{personelImportPreview.summary.totalRows} satır hazır
-          </div>
-          <div className="muted" style={{ marginTop: 5 }}>
-            Sefer Abi iş verisine yazmadı. Formda satırları düzeltip “Açık onayla ve aktar” düğmesine basmadan kayıt oluşmaz.
-          </div>
-          {personelImportPreview.warnings.length ? (
-            <div className="muted" style={{ marginTop: 5 }}>Uyarı: {personelImportPreview.warnings.length} satır kontrol istiyor.</div>
-          ) : null}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-            <button type="button" className="btn primary" onClick={handoffPersonelImportToForm}>Vardiya formunda düzelt ve açık onayla</button>
-            <button type="button" className="btn" onClick={() => setPersonelImportPreview(null)}>İptal</button>
-          </div>
-        </section>
+        <div data-testid="copilot-personel-import-preview" data-canonical-personel-handoff-label="Vardiya formunda düzelt ve açık onayla">
+          <InteractiveDraftCard
+            model={buildInteractiveDraftCardModel({ personelImportPreview }, { scope: { role: me?.role, companyId: me?.companyId } })}
+            onAction={(action) => {
+              if (["TRANSFER", "COMPLETE", "EDIT"].includes(action?.kind)) handoffPersonelImportToForm();
+              if (action?.kind === "CANCEL") setPersonelImportPreview(null);
+            }}
+          />
+        </div>
       ) : null}
 
       <form className="copilotComposer" onSubmit={onSubmit}>

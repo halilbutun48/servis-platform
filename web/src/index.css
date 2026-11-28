@@ -3358,6 +3358,26 @@ button, input, select, textarea, .btn, .secondary {
 }
 .copilotMsgHead { font-size: 12px; font-weight: 800; color: #4a5f86; margin-bottom: 6px; }
 .copilotMsgText { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+.copilotInteractiveDraftCard { display: grid; gap: 9px; margin-top: 10px; padding: 12px; border: 1px solid #b8c7e6; border-radius: 14px; background: linear-gradient(180deg, #f8faff, #fff); color: #172b4d; }
+.copilotInteractiveDraftCardHead { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.copilotInteractiveDraftCardEyebrow { font-size: 11px; font-weight: 800; color: #475467; text-transform: uppercase; letter-spacing: .04em; }
+.copilotInteractiveDraftCard h3 { margin: 2px 0 0; font-size: 15px; }
+.copilotInteractiveDraftStatus { border-radius: 999px; padding: 4px 8px; font-size: 11px; font-weight: 800; background: #eef4ff; color: #3538cd; border: 1px solid #c7d7fe; }
+.copilotInteractiveDraftStatus--ready, .copilotInteractiveDraftStatus--saved { background: #ecfdf3; color: #027a48; border-color: #a6f4c5; }
+.copilotInteractiveDraftStatus--missing { background: #fffaeb; color: #b54708; border-color: #fcd34d; }
+.copilotInteractiveDraftStatus--cancelled { background: #f2f4f7; color: #475467; border-color: #d0d5dd; }
+.copilotInteractiveDraftScope, .copilotInteractiveDraftNoWrite, .copilotInteractiveDraftNotice { color: #475467; font-size: 12px; line-height: 1.45; }
+.copilotInteractiveDraftSummary { margin: 0; font-size: 13px; line-height: 1.45; }
+.copilotInteractiveDraftFields { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 7px; }
+.copilotInteractiveDraftField { display: grid; gap: 2px; min-width: 0; padding: 7px 8px; border: 1px solid #e4e7ec; border-radius: 9px; background: #fff; }
+.copilotInteractiveDraftField span { font-size: 11px; color: #667085; }
+.copilotInteractiveDraftField strong { overflow-wrap: anywhere; font-size: 13px; }
+.copilotInteractiveDraftField small { color: #667085; font-size: 10px; }
+.copilotInteractiveDraftNotice { padding: 7px 8px; border-radius: 8px; background: #f8fafc; }
+.copilotInteractiveDraftNotice--warning { background: #fffaeb; color: #7a2e0b; }
+.copilotInteractiveDraftActions { display: flex; gap: 7px; flex-wrap: wrap; }
+.copilotInteractiveDraftActions .copilotInteractiveDraftPrimary { border-color: #175cd3; color: #175cd3; font-weight: 800; }
+.copilotInteractiveDraftActions button:disabled { cursor: not-allowed; opacity: .5; }
 .copilotBusy, .copilotError {
   margin-top: 8px;
   border-radius: 12px;

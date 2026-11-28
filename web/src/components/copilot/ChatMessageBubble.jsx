@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import ChatQuickActions from "./ChatQuickActions";
 import ChatDiagnosticSignals from "./ChatDiagnosticSignals";
+import InteractiveDraftCard from "./InteractiveDraftCard";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
 import { COPILOT_PERSONA } from "../../utils/copilotFacts";
 import { humanizeUserFacingText } from "../../utils/terminology";
 
@@ -71,7 +73,7 @@ function SectionCard({ section }) {
   );
 }
 
-export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onCopy }) {
+export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onCopy, onDraftAction }) {
   const role = String(message?.role || "assistant");
   const assistantName = COPILOT_PERSONA.assistantDisplayName;
   const isSimpleMode = String(message?.roleMode || "") === "SIMPLE";
@@ -79,6 +81,7 @@ export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onC
   const [feedback, setFeedback] = useState(() => safeReadFeedback()[messageId] || "");
   const uncertaintyTone = String(message?.uncertaintyMeta?.cautionLevel || "");
   const isCostReasoning = Boolean(message?.costReasoning?.version);
+  const draftModel = useMemo(() => buildInteractiveDraftCardModel(message), [message]);
 
   const handleFeedback = (value) => {
     if (role === "user") return;
@@ -142,6 +145,21 @@ export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onC
         ) : null}
 
         <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.55 }}>{visibleMessageText}</div>
+
+        {role !== "user" && draftModel ? (
+          <InteractiveDraftCard
+            model={draftModel}
+            onAction={(action) => {
+              if (action?.kind === "TRANSFER") {
+                onDraftAction?.(action);
+                return;
+              }
+              const prompt = draftCardActionPrompt(action?.kind);
+              if (onDraftAction) onDraftAction(action);
+              else if (prompt) onAsk?.(prompt);
+            }}
+          />
+        ) : null}
 
         {role !== "user" && (message?.diagnosticSignalsVisible || (Array.isArray(message?.diagnosticSignals) && message.diagnosticSignals.length)) ? (
           <ChatDiagnosticSignals
