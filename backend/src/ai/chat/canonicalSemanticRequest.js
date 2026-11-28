@@ -150,6 +150,19 @@ function normalize(value) {
     .trim();
 }
 
+// A COMPANY user may prepare a draft for the existing demand form while a
+// shift is selected in the foreground.  The selected shift is only UI
+// context; explicit demand-preparation wording must not be downgraded to a
+// shift record explanation or safe clarification.
+function hasCompanyDemandFormPrepCue({ text, user, screenContext } = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'COMPANY') return false;
+  if (!/^\/company(?:\/|$)/iu.test(String(screenContext?.path || ''))) return false;
+  const value = normalize(text);
+  const demandNoun = /\b(?:personel\s+servis\p{L}*|calisan\s+servis\p{L}*|personel\s+talep\p{L}*|servis\s+talep\p{L}*)\b/iu.test(value);
+  const preparationCue = /\b(?:hazir\p{L}*|olustur\p{L}*|baslat\p{L}*|planla\p{L}*|taslak\p{L}*|istiyor\p{L}*)\b/iu.test(value);
+  return demandNoun && preparationCue;
+}
+
 // Keep explicit numeric shift references typed even when Turkish places the
 // number before the noun (for example, "211 numaralı vardiya").  A bare
 // number remains intentionally unresolved; the record type must be present
@@ -6089,7 +6102,23 @@ export function inferCanonicalSemanticRequest({ message, user, screenContext, co
       ambiguity: null,
     };
   }
-  const inferredTaskBase = inferTask({ text, rawText: message, ui, conversationState });
+  const companyDemandFormPrepIntent = hasCompanyDemandFormPrepCue({ text, user, screenContext });
+  const inferredTaskBase = companyDemandFormPrepIntent
+    ? {
+      taskType: "FIELD_LOOKUP",
+      confidence: 0.98,
+      domain: "SERVICE_REQUESTS",
+      targetEntityType: "SERVICE_REQUEST",
+      requestedTasks: ["FIELD_LOOKUP"],
+      requestedFields: [],
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      scopeTarget: "CURRENT_SCREEN",
+      suppressSelectedEntityContext: true,
+      companyDemandFormPrepIntent: true,
+      ambiguity: null,
+    }
+    : inferTask({ text, rawText: message, ui, conversationState });
   // The saved-draft chooser is a live, authorized foreground surface. Its
   // purpose question must remain screen-scoped even if an earlier generic
   // classifier inside inferTask already returned. Keep this correction at the
@@ -6263,7 +6292,8 @@ export function inferCanonicalSemanticRequest({ message, user, screenContext, co
   const countTargetCandidates = targetCandidates.filter((concept) => !countTargetIsExplicitlyExcluded(text, concept));
   const ambiguousTarget = !schoolOperationalPlanningQuestion && hasCardinalityCue(text) && !hasValueLookupCue(text) && countTargetCandidates.length > 1;
   const task = ambiguousTarget ? "CLARIFY" : effectiveInferred.taskType;
-  const selectedScopeRequested = Boolean(ui.selectedId && ui.selectedType)
+  const selectedScopeRequested = !effectiveInferred.companyDemandFormPrepIntent
+    && Boolean(ui.selectedId && ui.selectedType)
     && (hasSelectedRecordCue(text) || hasSelectedRecordReference(text) || hasSelectedRecordActionReference(text, ui) || hasSelectedTypedPossessiveReference(text, ui) || hasSelectedRecordIdentityCue(text, ui) || effectiveInferred.selectedRecordIntent === true || effectiveInferred.productGroundedWritingIntent);
   const inheritedSelectedAssessmentScope = hasInheritedSelectedAssessmentScope({ text, ui, inferred: effectiveInferred });
   const scopeTarget = (effectiveInferred.roleHelpIntent || effectiveInferred.generalProductHelpIntent)
@@ -9496,6 +9526,7 @@ function buildNewCanonicalResult({
     && /^(?:bugun|bugunku)\s+servisim(?:i)?(?:\s+(?:nedir|ne\s+durumda|durumu\s+ne|goster|gosterir\s+misin|gorebilir\s+miyim|gormek\s+istiyorum))?\s*\??$/iu.test(normalizedOperationalMessage);
   const supportedTypedRequest = roomCapabilityBoundaryContinuation
     || roleHelpSupported
+    || Boolean(inferred?.companyDemandFormPrepIntent)
     || Boolean(inferred?.currentTargetRecoveryIntent || inferred?.currentTargetExplanationIntent)
     || Boolean(inferred?.continuationIntent || inferred?.taskType === "CONTINUE_CURRENT_REASONING")
     || Boolean(inferred?.explicitUiGuidance || inferred?.screenContextIntent || inferred?.screenKnowledgeIntent)
@@ -9645,6 +9676,31 @@ function buildNewCanonicalResult({
   let shape = failure
     ? newAuthorityShape({ message, screenContext, evidence, failure: true, roleHelp: false })
     : (roomBoundaryShape || guidedTargetExplanationShape || financialIssueShape || financialCostAnalysisShape || financialSurfaceFocusShape || issueDiagnosticShape || typedShape);
+  const companyDemandFormPrepIntent = Boolean(inferred?.companyDemandFormPrepIntent);
+  if (companyDemandFormPrepIntent) {
+    shape = {
+      ...shape,
+      taskType: "FIELD_LOOKUP",
+      domain: "SERVICE_REQUESTS",
+      targetEntityType: "SERVICE_REQUEST",
+      requestedTasks: ["FIELD_LOOKUP"],
+      requestedFields: [],
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      scopeTarget: "CURRENT_SCREEN",
+      suppressSelectedEntityContext: true,
+      companyDemandFormPrepIntent: true,
+      generalInformationIntent: false,
+      generalProductHelpIntent: false,
+      roleHelpIntent: false,
+      explicitUiGuidance: false,
+      screenContextIntent: false,
+      screenDetailIntent: false,
+      screenKnowledgeIntent: false,
+      workflowIntent: null,
+      ambiguity: null,
+    };
+  }
   // The typed composer can classify an Excel-location follow-up as broad
   // COMPANY role help before the live workflow planner sees it.  A rendered
   // COMPANY guided step is stronger evidence: retain the Step-3 capability
@@ -9770,6 +9826,17 @@ function buildNewCanonicalResult({
     semanticContext: context,
     typedEvidence: evidence,
   });
+  if (!failure && companyDemandFormPrepIntent) {
+    semanticAction = resolvedSemanticAction({
+      actionClass: "EXPLAIN",
+      objectClass: "RECORD",
+      targetCandidate: { objectClass: "RECORD" },
+      explicitness: "EXPLICIT",
+      evidence: ["COMPANY_DEMAND_FORM_PREP_REQUEST"],
+      resolutionStatus: "RESOLVED",
+      modifiers: { new: false, current: true, next: false, explicitTarget: true },
+    });
+  }
   // The typed layer may conservatively retain CREATE for a workflow noun.
   // Once the same utterance contains an explicit process explanation, the
   // user is asking how the workflow works, not authorizing a business write.
@@ -10772,6 +10839,8 @@ function buildNewCanonicalResult({
               ? "OPEN_EXISTING_SHIFT_OPERATIONS"
               : coherentRoleHelp || genericProductHelp
                 ? "GENERAL_INFORMATION"
+                : companyDemandFormPrepIntent
+                  ? "EXPLAIN_CURRENT_TARGET"
                 : financialScreenRiskRequest && fuelMetricRequest
                   ? "ASSESS_CURRENT_RISK"
                   : mapped.operation);
@@ -10789,6 +10858,8 @@ function buildNewCanonicalResult({
           ? "GENERAL_INFORMATION"
           : roomCapabilityBoundaryContinuation
             ? "OPEN_SHIFT_SURFACE"
+            : companyDemandFormPrepIntent
+              ? "COMPANY_DEMAND_FORM_PREP"
             : financialScreenRiskRequest && fuelMetricRequest
               ? "RISK"
               : mapped.capability);

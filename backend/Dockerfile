@@ -1,5 +1,14 @@
 FROM node:20-alpine
 RUN apk add --no-cache openssl
+ARG SOURCE_REVISION=unknown
+ARG SOURCE_TREE_SHA256=unknown
+ARG SOURCE_MANIFEST_SHA256=unknown
+ARG BUILD_TIMESTAMP=unknown
+LABEL org.opencontainers.image.title="SeferPakt API" \
+      org.opencontainers.image.revision="$SOURCE_REVISION" \
+      org.opencontainers.image.source-sha256="$SOURCE_TREE_SHA256" \
+      org.opencontainers.image.source-manifest-sha256="$SOURCE_MANIFEST_SHA256" \
+      org.opencontainers.image.created="$BUILD_TIMESTAMP"
 WORKDIR /app/backend
 COPY package.json package-lock.json* ./
 # Prisma Client generate için schema install aşamasında da mevcut olsun

@@ -60,6 +60,7 @@ services:
       com.seferpakt.owner: ${CLEAN_DEMO_OWNER:-canonical-seferpakt}
       com.seferpakt.retention: ${CLEAN_DEMO_RETENTION:-protected}
       com.seferpakt.role: api
+      com.seferpakt.source-head: ${CLEAN_DEMO_SOURCE_HEAD:-unrecorded}
     depends_on:
       db:
         condition: service_healthy
@@ -126,6 +127,7 @@ services:
       com.seferpakt.owner: ${CLEAN_DEMO_OWNER:-canonical-seferpakt}
       com.seferpakt.retention: ${CLEAN_DEMO_RETENTION:-protected}
       com.seferpakt.role: frontend
+      com.seferpakt.source-head: ${CLEAN_DEMO_SOURCE_HEAD:-unrecorded}
     depends_on:
       api:
         condition: service_healthy

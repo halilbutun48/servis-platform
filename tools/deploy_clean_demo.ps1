@@ -3,6 +3,12 @@ param(
   [string]$ApiImage,
   [string]$FrontendImage,
   [string]$EnvFile,
+  [string]$ProjectName = "seferpakt",
+  [string]$ApiContainerName = "seferpakt-api",
+  [string]$FrontendContainerName = "seferpakt-frontend",
+  [string]$DatabaseContainerName = "seferpakt-db-1",
+  [string]$ApiBaseUrl = "http://localhost:3300",
+  [string]$FrontendBaseUrl = "http://localhost:5273",
   [string]$PublicBaseUrl = "",
   [int]$HealthTimeoutSec = 120,
   [switch]$DryRun,
@@ -11,11 +17,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$projectName = "seferpakt"
+$projectName = $ProjectName
 $composeRelativePath = "infra/docker-compose.clean-demo.yml"
 $lifecycleLabel = "canonical-compose-v1"
-$stableApiName = "seferpakt-api"
-$stableFrontendName = "seferpakt-frontend"
+$stableApiName = $ApiContainerName
+$stableFrontendName = $FrontendContainerName
+$databaseName = $DatabaseContainerName
 $legacyApiPrefix = "seferpakt-clean-demo-api-"
 $legacyFrontendPrefix = "seferpakt-frontend-"
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -114,6 +121,42 @@ function Assert-StableContainerOwnership {
   }
 }
 
+function Remove-StableContainerForReplacement {
+  param(
+    [Parameter(Mandatory)][string]$Name,
+    [Parameter(Mandatory)][string]$Service
+  )
+  $inspection = Get-ContainerByExactName -Name $Name
+  if ($null -eq $inspection) { return }
+  Assert-StableContainerOwnership -Inspection $inspection -Service $Service -Name $Name
+  if ($inspection.State.Running) {
+    Invoke-DockerCommand -Arguments @("stop", $Name) | Out-Null
+    $inspection = Get-ContainerInspection -Name $Name
+  }
+  if ($null -ne $inspection -and @($inspection.Mounts).Count -gt 0) {
+    throw "Stable $Service container $Name has mounts; refusing replacement."
+  }
+  if ((Get-ContainerNames) -contains $Name) {
+    Invoke-DockerCommand -Arguments @("rm", $Name) | Out-Null
+  }
+}
+
+function Remove-FailedReplacementContainers {
+  if ($DryRun) { return }
+  foreach ($name in Get-ContainerNames) {
+    $inspection = Get-ContainerInspection -Name $name
+    if ($null -eq $inspection) { continue }
+    $labels = $inspection.Config.Labels
+    $replacedName = [string]$labels.'com.docker.compose.replace'
+    $isCurrentAttempt = $labels.'com.docker.compose.project' -eq $projectName
+      -and $labels.'com.seferpakt.source-head' -eq $sourceHead
+      -and $replacedName -in @($stableApiName, $stableFrontendName)
+    if ($isCurrentAttempt -and -not $inspection.State.Running -and @($inspection.Mounts).Count -eq 0) {
+      Invoke-DockerCommand -Arguments @("rm", $name) | Out-Null
+    }
+  }
+}
+
 function Wait-HttpJson {
   param(
     [Parameter(Mandatory)][string]$Url,
@@ -142,7 +185,10 @@ function Get-AssetFingerprint {
   param([Parameter(Mandatory)][string]$BaseUrl)
   $page = Invoke-WebRequest -Uri ($BaseUrl.TrimEnd("/") + "/") -UseBasicParsing -TimeoutSec 20
   $matches = [regex]::Matches($page.Content, '(?:src|href)=["'']([^"'']+\.js)["'']')
-  $asset = $matches | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -match "index|assets" } | Select-Object -First 1
+  $asset = $matches |
+    ForEach-Object { $_.Groups[1].Value } |
+    Where-Object { $_ -match '^/?assets/index-[^/]+\.js$' } |
+    Select-Object -First 1
   if (-not $asset) { throw "No frontend JavaScript asset fingerprint found at $BaseUrl" }
   return [pscustomobject]@{ url = $BaseUrl; asset = $asset; status = [int]$page.StatusCode }
 }
@@ -177,7 +223,7 @@ function Assert-FrontendAssetGraph {
 }
 
 function Get-CanonicalContainerSummary {
-  $names = @($stableApiName, $stableFrontendName, "seferpakt-db-1", "seferpakt-redis-1", "seferpakt-osrm-1", "seferpakt-solver-1")
+  $names = @($stableApiName, $stableFrontendName, $databaseName, "${projectName}-redis-1", "${projectName}-osrm-1", "${projectName}-solver-1")
   if ($DryRun) { return @($names | ForEach-Object { [pscustomobject]@{ name = $_; present = "DRY_RUN" } }) }
   return @($names | ForEach-Object {
     $inspection = Get-ContainerInspection -Name $_
@@ -213,7 +259,7 @@ if ([string]::IsNullOrWhiteSpace($PublicBaseUrl)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($EnvFile)) {
-  $dbInspection = Get-ContainerByExactName -Name "seferpakt-db-1"
+  $dbInspection = Get-ContainerByExactName -Name $databaseName
   if ($dbInspection) {
     $EnvFile = $dbInspection.Config.Labels.'com.docker.compose.project.environment_file'
   }
@@ -255,6 +301,55 @@ if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
   $env:CLEAN_DEMO_APP_DATABASE_URL = $runtimeEnv.DATABASE_URL
   $env:CLEAN_DEMO_WORKER_DATABASE_URL = $runtimeEnv.WORKER_DATABASE_URL
 }
+
+function Get-HostPort {
+  param(
+    [Parameter(Mandatory)]$Inspection,
+    [Parameter(Mandatory)][string]$ContainerPort
+  )
+  $portsProperty = $Inspection.NetworkSettings.Ports.PSObject.Properties[$ContainerPort]
+  $bindings = if ($portsProperty) { $portsProperty.Value } else { $null }
+  $hostPorts = @($bindings | ForEach-Object { [string]$_.HostPort } | Where-Object { $_ } | Sort-Object -Unique)
+  if ($null -eq $bindings -or $hostPorts.Count -ne 1) {
+    throw "Canonical container $($Inspection.Name) does not have exactly one host binding for $ContainerPort."
+  }
+  return $hostPorts[0]
+}
+
+if (-not $DryRun -and [string]::IsNullOrWhiteSpace($resolvedEnvFile)) {
+  $stableApiForRuntime = Get-ContainerByExactName -Name $stableApiName
+  $stableFrontendForRuntime = Get-ContainerByExactName -Name $stableFrontendName
+  $databaseForRuntime = Get-ContainerByExactName -Name $databaseName
+  if (-not $stableApiForRuntime -or -not $stableFrontendForRuntime -or -not $databaseForRuntime) {
+    throw "Canonical runtime containers are incomplete; refusing an implicit Compose identity/port reconstruction."
+  }
+  $apiNetworkNames = @($stableApiForRuntime.NetworkSettings.Networks.PSObject.Properties.Name)
+  if ($apiNetworkNames.Count -ne 1) { throw "Canonical API must have exactly one Compose network." }
+  $env:CLEAN_DEMO_API_CONTAINER_NAME = $stableApiName
+  $env:CLEAN_DEMO_FRONTEND_CONTAINER_NAME = $stableFrontendName
+  $env:CLEAN_DEMO_DB_CONTAINER_NAME = $databaseName
+  $env:CLEAN_DEMO_API_PORT = Get-HostPort -Inspection $stableApiForRuntime -ContainerPort "3000/tcp"
+  $env:CLEAN_DEMO_FRONTEND_PORT = Get-HostPort -Inspection $stableFrontendForRuntime -ContainerPort "80/tcp"
+  $env:CLEAN_DEMO_DB_PORT = Get-HostPort -Inspection $databaseForRuntime -ContainerPort "5432/tcp"
+  $env:CLEAN_DEMO_NETWORK_NAME = $apiNetworkNames[0]
+  $dbMount = @($databaseForRuntime.Mounts | Where-Object { $_.Destination -eq "/var/lib/postgresql/data" })
+  if ($dbMount.Count -ne 1 -or [string]::IsNullOrWhiteSpace([string]$dbMount[0].Name)) {
+    throw "Canonical DB does not expose exactly one named data volume; refusing deployment."
+  }
+  $env:CLEAN_DEMO_DB_VOLUME_NAME = [string]$dbMount[0].Name
+  $env:CLEAN_DEMO_SCOPE = [string]$stableApiForRuntime.Config.Labels.'com.seferpakt.scope'
+  $env:CLEAN_DEMO_OWNER = [string]$stableApiForRuntime.Config.Labels.'com.seferpakt.owner'
+  $env:CLEAN_DEMO_RETENTION = [string]$stableApiForRuntime.Config.Labels.'com.seferpakt.retention'
+  if ([string]::IsNullOrWhiteSpace($env:CLEAN_DEMO_SCOPE) -or [string]::IsNullOrWhiteSpace($env:CLEAN_DEMO_OWNER) -or [string]::IsNullOrWhiteSpace($env:CLEAN_DEMO_RETENTION)) {
+    throw "Canonical API lifecycle labels are incomplete; refusing deployment."
+  }
+}
+
+$sourceHead = (& git -C $repoRoot rev-parse HEAD 2>$null).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sourceHead)) {
+  throw "Current source HEAD could not be resolved; refusing deployment."
+}
+$env:CLEAN_DEMO_SOURCE_HEAD = $sourceHead
 
 $mutex = [Threading.Mutex]::new($false, "Global\SeferPaktCanonicalComposeDeploy")
 if (-not $mutex.WaitOne(0)) { throw "Another canonical API/frontend deployment is already running." }
@@ -311,26 +406,32 @@ try {
     Invoke-DockerCommand -Arguments @("stop", $oldApiContainers[0]) | Out-Null
   }
 
+  Remove-StableContainerForReplacement -Name $stableApiName -Service "api"
   Invoke-ComposeCommand -Arguments @("up", "-d", "--no-build", "--no-deps", "api") | Out-Null
-  $localApiHealth = Wait-HttpJson -Url "http://localhost:3300/health" -Description "local API health" -Accept {
+  $localApiHealth = Wait-HttpJson -Url ($ApiBaseUrl.TrimEnd("/") + "/health") -Description "local API health" -Accept {
     param($response, $json) $response.StatusCode -eq 200 -and $json.ok -eq $true -and $json.dbOk -eq $true
   }
 
+  Remove-StableContainerForReplacement -Name $stableFrontendName -Service "frontend"
   Invoke-ComposeCommand -Arguments @("up", "-d", "--no-build", "--no-deps", "frontend") | Out-Null
-  $localFrontendHealth = Wait-HttpJson -Url "http://localhost:5273/health" -Description "local frontend health" -Accept {
+  $localFrontendHealth = Wait-HttpJson -Url ($FrontendBaseUrl.TrimEnd("/") + "/health") -Description "local frontend health" -Accept {
     param($response, $json) $response.StatusCode -eq 200 -and $json.ok -eq $true
   }
 
   $publicHealth = Wait-HttpJson -Url ($PublicBaseUrl.TrimEnd("/") + "/health") -Description "public health" -Accept {
     param($response, $json) $response.StatusCode -eq 200 -and ($json.ok -eq $true -or $json.dbOk -eq $true)
   }
-  $localAsset = Get-AssetFingerprint -BaseUrl "http://localhost:5273"
+  $localAsset = Get-AssetFingerprint -BaseUrl $FrontendBaseUrl
   $publicAsset = Get-AssetFingerprint -BaseUrl $PublicBaseUrl
   if ($localAsset.asset -ne $publicAsset.asset) {
     throw "Local/public frontend asset mismatch: local=$($localAsset.asset), public=$($publicAsset.asset)"
   }
-  $localAssetGraph = Assert-FrontendAssetGraph -BaseUrl "http://localhost:5273"
+  $localAssetGraph = Assert-FrontendAssetGraph -BaseUrl $FrontendBaseUrl
   $publicAssetGraph = Assert-FrontendAssetGraph -BaseUrl $PublicBaseUrl
+  if (-not $localAssetGraph.pass -or -not $publicAssetGraph.pass -or
+      $localAssetGraph.dynamicAssetCount -ne $publicAssetGraph.dynamicAssetCount) {
+    throw "Frontend asset graph mismatch: local=$($localAssetGraph.entry)/$($localAssetGraph.dynamicAssetCount), public=$($publicAssetGraph.entry)/$($publicAssetGraph.dynamicAssetCount)"
+  }
 
   $deploymentSucceeded = $true
   $summary = [ordered]@{
@@ -371,6 +472,9 @@ try {
   $deploymentFailure = $_.Exception.Message
   if (-not $deploymentSucceeded -and -not $DryRun) {
     try {
+      Remove-FailedReplacementContainers
+      Remove-StableContainerForReplacement -Name $stableApiName -Service "api"
+      Remove-StableContainerForReplacement -Name $stableFrontendName -Service "frontend"
       $stableApiNow = Get-ContainerByExactName -Name $stableApiName
       $stableFrontendNow = Get-ContainerByExactName -Name $stableFrontendName
       if ($stableApiNow -and $stableApiNow.State.Running) { Invoke-DockerCommand -Arguments @("stop", $stableApiName) | Out-Null }

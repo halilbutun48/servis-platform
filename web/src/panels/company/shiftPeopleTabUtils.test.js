@@ -89,3 +89,17 @@ test("personel Excel önizlemesi açık onaydan önce yalnızca taslak ve uyarı
   assert.equal(preview.warnings[1].code, "MISSING_NAME");
   assert.equal(preview.mapped[0].name, "Ayşe Demir");
 });
+
+test("Sefer Abi handoff normalize satırları forma aktarım önizlemesini korur", () => {
+  const preview = buildPeopleImportPreview([
+    { fullName: "Demo Kabul Kişisi", phone: null, address: "Atatürk Mahallesi Ankara", lat: null, lng: null },
+    { fullName: "", phone: null, address: "Ankara Çankaya", lat: null, lng: null },
+  ]);
+
+  assert.equal(preview.summary.totalRows, 2);
+  assert.equal(preview.summary.acceptedRows, 1);
+  assert.equal(preview.summary.createdPersonels, 0);
+  assert.equal(preview.warnings[0].code, "GEO_NEEDS_REVIEW");
+  assert.equal(preview.warnings[1].code, "MISSING_NAME");
+  assert.equal(preview.mapped[0].name, "Demo Kabul Kişisi");
+});

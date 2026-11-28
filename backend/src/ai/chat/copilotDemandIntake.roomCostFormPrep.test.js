@@ -232,3 +232,28 @@ test('COMPANY rapor filtre rehberliği mevcut rapor yüzeyinde yazmasız kalır'
   assert.equal(result.request.operation, 'EXPLAIN_CURRENT_SURFACE');
   assert.equal(result.request.safety.writeBoundary, 'NO_BUSINESS_WRITE');
 });
+
+test('COMPANY personel servis hazırlığı seçili vardiyanın stale bağlamına düşmez', () => {
+  const result = resolveCanonicalConversationRequest({
+    message: 'Çalışan servis talebi hazırlamak istiyorum.',
+    user: { id: 24, role: 'COMPANY', companyId: 1 },
+    selectedEntity: { entityType: 'shift', entityId: 1 },
+    screenContext: {
+      path: '/company/shifts?focusTask=usage&focusShiftId=1',
+      label: 'Vardiyalar',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+      selectedId: 1,
+      selectedType: 'shift',
+    },
+    conversationState: {
+      lastSettledResult: {
+        semanticPlan: { family: 'COMPANY_BUDGET_FORM_PREP', requestedDomains: ['BUDGET'] },
+      },
+    },
+  });
+
+  assert.equal(result.validation.status, 'VALID');
+  assert.equal(result.request.domain, 'SERVICE_REQUESTS');
+  assert.equal(result.request.safety.writeBoundary, 'NO_BUSINESS_WRITE');
+});

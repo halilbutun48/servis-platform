@@ -211,7 +211,10 @@ export async function parsePeopleImportFile(file) {
 
 export function buildPeopleImportPreview(rows) {
   const normalizedRows = (Array.isArray(rows) ? rows : []).map((row) => ({
-    fullName: String(row?.name || "").trim(),
+    // The Sefer Abi handoff stores its already-normalized rows as fullName;
+    // direct file parsing uses name.  Accept both at this canonical boundary
+    // so the preview remains draft-only across the route handoff.
+    fullName: String(row?.name || row?.fullName || "").trim(),
     phone: String(row?.phone || "").trim() || null,
     address: String(row?.address || "").trim() || null,
     lat: normalizeCoord(row?.lat, "lat"),

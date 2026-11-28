@@ -5077,7 +5077,10 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     const companyDemandFormTransferRequested = String(user?.role || "").toUpperCase() === "COMPANY"
       && buyerFinanceScreenPath.startsWith("/company")
       && /\b(?:forma\s+aktar|formu\s+ac|formu\s+goster|mevcut\s+forma|tasla[ğıi]\s+forma|tasla[ğıi]\s+goster)\b/iu.test(String(message || ""));
-    if (companyDemandFormTransferRequested) {
+    const companyDemandFormPrepRequested = String(user?.role || "").toUpperCase() === "COMPANY"
+      && buyerFinanceScreenPath.startsWith("/company")
+      && String(canonicalRequestResult.request?.capability || "").toUpperCase() === "COMPANY_DEMAND_FORM_PREP";
+    if (companyDemandFormTransferRequested || companyDemandFormPrepRequested) {
       const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
         user,
         screenContext,

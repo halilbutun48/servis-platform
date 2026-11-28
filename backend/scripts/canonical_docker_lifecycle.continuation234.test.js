@@ -43,6 +43,7 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   assert.match(compose, /api:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /frontend:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
+  assert.match(compose, /com\.seferpakt\.source-head:\s*\$\{CLEAN_DEMO_SOURCE_HEAD:-unrecorded\}/);
 });
 
 test("API healthcheck HTTPS guard ile proxy başlık sözleşmesini korur", () => {
@@ -205,6 +206,12 @@ test("canonical deployment yalnız API/frontend'i no-deps ile günceller ve yık
   assert.match(deploy, /\bfrontend\b/);
   assert.match(deploy, /dbOk/);
   assert.match(deploy, /localPublicAssetParity|public.*asset|asset.*public/i);
+  assert.match(deploy, /\$ProjectName/);
+  assert.match(deploy, /\$ApiBaseUrl/);
+  assert.match(deploy, /Get-HostPort/);
+  assert.match(deploy, /Remove-StableContainerForReplacement/);
+  assert.match(deploy, /has mounts; refusing replacement/);
+  assert.match(deploy, /com\.docker\.compose\.replace/);
   assert.doesNotMatch(deploy, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans/i);
 });
 
