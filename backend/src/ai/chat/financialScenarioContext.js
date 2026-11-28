@@ -162,9 +162,15 @@ function missingQuoteFloorQuestion({ offerDecision = {}, financePreview = null }
 
 export function isRoomFinancialDecisionQuestion({ user = {}, message = "", screenContext = null } = {}) {
   const path = text(screenContext?.path).split("?")[0];
+  const selectedOfferContext = path === "/room/offers"
+    && text(screenContext?.selectedEntityType).toLowerCase() === "offer"
+    && positiveId(screenContext?.selectedEntityId);
+  const selectedOfferQuoteFloorQuestion = selectedOfferContext
+    && /teklif\s+taban\p{L}*/u.test(normalized(message))
+    && /(?:kac\s+tl|maliyet|gider|dayan)/u.test(normalized(message));
   return text(user?.role).toUpperCase() === "ROOM"
-    && path === FINANCE_PATH
-    && Boolean(questionKind(message, ""));
+    && ((path === FINANCE_PATH && Boolean(questionKind(message, "")))
+      || selectedOfferQuoteFloorQuestion);
 }
 
 function blockerLabel(value) {

@@ -1,7 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { baselinePlanText, selectedFinancialScenarioContext } from "./seferAbiCostAnalysisAssistant.js";
-import { buildRoomFinancialDecisionExplanation } from "./financialScenarioContext.js";
+import { buildRoomFinancialDecisionExplanation, isRoomFinancialDecisionQuestion } from "./financialScenarioContext.js";
+
+test("ROOM seçili teklif üzerindeki açık teklif tabanı sorusu finans karar sahibine gider", () => {
+  assert.equal(isRoomFinancialDecisionQuestion({
+    user: { role: "ROOM", roomId: 1 },
+    screenContext: {
+      path: "/room/offers",
+      selectedEntityType: "offer",
+      selectedEntityId: 18,
+    },
+    message: "Bu servis için teklif tabanım kaç TL ve hangi maliyetlere dayanıyor?",
+  }), true);
+});
 
 test("financial assistant reads selected ROOM service ids from the live finance context", () => {
   assert.deepEqual(
