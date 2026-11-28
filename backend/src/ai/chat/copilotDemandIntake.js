@@ -527,7 +527,11 @@ function extractClockValues(text) {
   const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:['’]\s*(?:de|da)|de|da|saat(?:inde)?)?\b/giu;
   for (const match of source.matchAll(clockPattern)) {
     const hour = Number(match[1]);
-    const nearbyContext = source.slice(Math.max(0, match.index - 16), match.index + match[0].length + 8);
+    // A later "akşam" in the same sentence must not change an earlier
+    // "sabah" hour (for example: "sabah 8, akşam 5").  The time-of-day cue
+    // belongs to the number immediately following it, so only inspect the
+    // preceding context when applying the 12-hour adjustment.
+    const nearbyContext = source.slice(Math.max(0, match.index - 16), match.index);
     const isAfternoonOrEvening = /(?:öğlen|oglen|akşam|aksam|gece)/iu.test(nearbyContext);
     const adjustedHour = isAfternoonOrEvening && hour > 0 && hour < 12 ? hour + 12 : hour;
     const value = parseClockValue(adjustedHour, match[2]);

@@ -287,6 +287,16 @@ test('COMPANY aktif talep taslağında doğal düzeltme aynı taslağı güncell
   assert.equal(corrected?.noWriteAction, true);
 });
 
+test('COMPANY doğal servis saatlerinde sabah ve akşam ifadelerini ayrı bağlamlara göre çıkarır', () => {
+  const result = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: '35 personelim için hafta içi sabah 8, akşam 5 servis istiyorum.',
+  });
+
+  assert.deepEqual(result?.formHandoff?.prefill?.clocks, ['08:00', '17:00']);
+  assert.match(result?.collectedFields?.dateOrFrequency || '', /08:00 \/ 17:00/u);
+});
+
 test('COMPANY aktif talep taslağı karttan iptal edilince draft-only kapanır', async () => {
   const base = {
     intent: 'CHAT_HELP',
