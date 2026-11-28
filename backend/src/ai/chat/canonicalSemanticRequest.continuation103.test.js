@@ -211,6 +211,25 @@ test("COMPANY vardiyalar ekranını görüntüle keeps surface navigation", () =
   assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
 });
 
+test("COMPANY shift progression preserves the shift domain", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Planlama Merkezi ekranına geçip vardiya akışını gösterir misin?",
+    user: { id: 24, role: "COMPANY", companyId: 1 },
+    screenContext: {
+      path: "/company/planning-center",
+      label: "Planlama Merkezi",
+      role: "COMPANY",
+      surfaceRole: "COMPANY",
+    },
+  });
+
+  assert.equal(result.request.operation, "NAVIGATE_AUTHORIZED_SURFACE");
+  assert.equal(result.request.domain, "SHIFTS");
+  assert.equal(result.request.semanticAction.actionClass, "NAVIGATE");
+  assert.equal(result.canonicalShape.workflowIntent, "OPEN_SHIFT_SURFACE");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
 test("selected agreement does not demote deictic current-screen help to field lookup", () => {
   const result = resolveCanonicalConversationRequest({
     message: "burda naparım",

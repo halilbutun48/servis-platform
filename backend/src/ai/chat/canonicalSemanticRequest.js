@@ -7721,6 +7721,12 @@ function mapSemanticActionToCanonicalMeaning({ semanticAction, shape } = {}) {
     return { shape: nextShape, operation: "CREATE_SHIFT", capability: "CREATE_SHIFT" };
   }
   if (actionClass === "NAVIGATE") {
+    if (objectClass === "SHIFT" && !nextShape.domain) {
+      Object.assign(nextShape, {
+        domain: "SHIFTS",
+        targetEntityType: "SHIFT",
+      });
+    }
     return { shape: nextShape, operation: "NAVIGATE_AUTHORIZED_SURFACE", capability: String(nextShape.workflowIntent || `OPEN_${objectClass}_SURFACE`).toUpperCase() };
   }
   if (actionClass === "UPDATE") {
