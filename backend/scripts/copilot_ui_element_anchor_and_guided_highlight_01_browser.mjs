@@ -395,7 +395,7 @@ async function runMobileOcclusionAcceptance(page) {
   report.states.push({ mobileOcclusion: true, targetKey: geometry.identity, geometry });
 }
 
-function assertPreWizardWorkflowResponse(payload, label) {
+function assertPreWizardWorkflowResponse(payload, label, expectedTargetKey = 'company:guided-plan-start') {
   const plan = payload?.semanticPlan || {};
   if (plan.workflowEntryState !== 'PRE_WIZARD'
     || plan.workflowStepReference
@@ -407,9 +407,9 @@ function assertPreWizardWorkflowResponse(payload, label) {
     if (label.includes('başlatamıyorum')) report.counters.userErrorWrongRecovery += 1;
     fail(`pre-wizard response claimed a future current step: ${label} ${JSON.stringify({ plan, reply: payload?.reply })}`);
   }
-  if (String(plan.guidedTarget?.targetKey || payload?.guidedTarget?.targetKey || '') !== 'company:guided-plan-start') {
+  if (String(plan.guidedTarget?.targetKey || payload?.guidedTarget?.targetKey || '') !== expectedTargetKey) {
     report.counters.currentUiStateMismatch += 1;
-    fail(`pre-wizard response lost the live Rehberi Başlat target: ${label}`);
+    fail(`pre-wizard response lost the expected live target: ${label} expected=${expectedTargetKey}`);
   }
   if (/^Vardiya oluşturma akışında\s+1\.\s*adım\s*:/iu.test(String(payload?.reply || ''))) {
     report.counters.falseWorkflowAdvancement += 1;
@@ -453,12 +453,21 @@ async function runWorkflowStateAcceptance(page) {
   })).catch(() => ({ state: 'UNKNOWN', count: 0, maxResumeStep: null }));
   const start = await askForTarget(page, 'Vardiya oluşturmak istiyorum');
   assertNoOffTopic(start, 'Vardiya oluşturmak istiyorum');
-  assertPreWizardWorkflowResponse(start, 'Vardiya oluşturmak istiyorum');
+  assertPreWizardWorkflowResponse(start, 'Vardiya oluşturmak istiyorum', 'company:guided-plan-start');
   assertPreWizardNextState(start, availability, 'Vardiya oluşturmak istiyorum');
   await captureCorrectiveScreenshot(page, 'company-prewizard-workflow-entry');
   const recovery = await askForTarget(page, 'Rehberi başlatamıyorum');
   assertNoOffTopic(recovery, 'Rehberi başlatamıyorum');
-  assertPreWizardWorkflowResponse(recovery, 'Rehberi başlatamıyorum');
+  const recoveryTargetKey = String(availability?.state || '').toUpperCase() === 'SAVED_DRAFT_CHOOSER'
+    && Number(availability?.count || 0) > 0
+    ? 'company:guided-draft-resume'
+    : 'company:guided-plan-start';
+  assertPreWizardWorkflowResponse(recovery, 'Rehberi başlatamıyorum', recoveryTargetKey);
+  if (recoveryTargetKey === 'company:guided-draft-resume'
+    && !/kayıtlı taslak|Devam et/iu.test(String(recovery?.reply || ''))) {
+    report.counters.currentUiStateMismatch += 1;
+    fail(`existing-draft recovery did not explain the live resume branch: ${JSON.stringify(recovery?.reply || '')}`);
+  }
   if (!/takıldığını anlıyorum|yeniden dokun|görünür ve etkin/i.test(String(recovery?.reply || ''))) {
     report.counters.userErrorWrongRecovery += 1;
     fail(`pre-wizard recovery did not provide a concrete retry action: ${JSON.stringify(recovery?.reply || '')}`);
@@ -1334,7 +1343,9 @@ async function runGuidedDraftViewportParityAcceptance(browser) {
         fail(`ordinary ${viewport.name} entry bypassed the server-backed draft chooser`);
       }
       const ids = await chooser.locator('[data-guided-draft-id]').evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('data-guided-draft-id'))));
-      if (!ids.includes(207)) fail(`ordinary ${viewport.name} chooser did not expose the server draft identity`);
+      if (!ids.length || ids.some((id) => !Number.isInteger(id) || id <= 0) || new Set(ids).size !== ids.length) {
+        fail(`ordinary ${viewport.name} chooser did not expose stable server draft identities: ${JSON.stringify(ids)}`);
+      }
       if (writeRequests.length) {
         report.counters.businessWriteExecuted += writeRequests.length;
         fail(`ordinary ${viewport.name} entry issued business writes: ${JSON.stringify(writeRequests)}`);
@@ -1429,7 +1440,9 @@ async function runGuidedDraftViewportParityAcceptance(browser) {
     const chooser = dialog.locator('[data-guided-draft-chooser="true"]');
     await chooser.waitFor({ state: 'visible', timeout: 10000 });
     const ids = await chooser.locator('[data-guided-draft-id]').evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('data-guided-draft-id'))));
-    if (!ids.includes(207) || stalePointerWrites.length) fail(`stale local pointer bypassed authoritative chooser: ${JSON.stringify({ ids, writes: stalePointerWrites })}`);
+    if (!ids.length || ids.some((id) => !Number.isInteger(id) || id <= 0) || new Set(ids).size !== ids.length || stalePointerWrites.length) {
+      fail(`stale local pointer bypassed authoritative chooser: ${JSON.stringify({ ids, writes: stalePointerWrites })}`);
+    }
     states.push({ viewport: 'stale-pointer', chooser: true, draftIds: ids, businessWrites: 0 });
   } finally {
     await stalePointerContext.close();

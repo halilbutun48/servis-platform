@@ -3084,6 +3084,9 @@ function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenCo
     const canonicalEntryTarget = semanticPlan?.workflowEntryTarget
       || semanticPlan?.continuationBasePlan?.workflowEntryTarget
       || null;
+    const nextState = String(semanticPlan?.workflowNextState || "").toUpperCase();
+    const draftAvailability = semanticPlan?.workflowDraftAvailability || null;
+    const hasKnownDraftChooser = nextState === "SAVED_DRAFT_CHOOSER" && Number(draftAvailability?.count || 0) > 0;
     // A disclosure can be a safe reveal step, but it is not the requested
     // guided-entry control. Use a resolved target only when it proves the
     // same canonical identity; the existing target resolver may reveal the
@@ -3091,20 +3094,25 @@ function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenCo
     const guidedTargetMatchesEntry = guidedTarget?.status === "FOUND"
       && canonicalEntryTarget?.targetKey
       && String(guidedTarget.targetKey || "") === String(canonicalEntryTarget.targetKey);
-    const entryTarget = guidedTargetMatchesEntry
+    // When the server-backed chooser is already the foreground surface, its
+    // live resume control is the user's next safe action.  Do not describe or
+    // highlight the enclosing Rehberi Başlat control while the visible
+    // chooser exposes Devam et; that mismatch makes recovery guidance point
+    // behind the modal and can invite a duplicate start.
+    const guidedTargetMatchesExistingDraftChooser = hasKnownDraftChooser
+      && guidedTarget?.status === "FOUND"
+      && String(guidedTarget.targetKey || "") === "company:guided-draft-resume";
+    const entryTarget = guidedTargetMatchesEntry || guidedTargetMatchesExistingDraftChooser
       ? guidedTarget
       : canonicalEntryTarget;
     const targetLabel = String(entryTarget?.label || "Rehberi Başlat").trim();
     const nextLabel = String(nextStep?.label || "Şirket konumu").trim();
-    const nextState = String(semanticPlan?.workflowNextState || "").toUpperCase();
-    const draftAvailability = semanticPlan?.workflowDraftAvailability || null;
     const workflowCapabilityIntent = String(semanticPlan?.workflowCapabilityIntent || '').toUpperCase();
     const capabilityEntryHint = workflowCapabilityIntent === 'IMPORT_PERSONNEL'
       ? 'Excel/CSV içe aktarma, rehber açıldıktan sonra 3. adım olan Personel + Durak bölümündeki yetkili kontrolden yapılır; dosya seçme veya içe aktarma işlemini senin yerine başlatmıyorum.'
       : workflowCapabilityIntent === 'ADD_PERSONNEL'
         ? 'Personel ekleme, rehber açıldıktan sonra 3. adım olan Personel + Durak bölümündeki yetkili alanlardan yapılır; kayıt eklemeyi senin yerine başlatmıyorum.'
         : '';
-    const hasKnownDraftChooser = nextState === "SAVED_DRAFT_CHOOSER" && Number(draftAvailability?.count || 0) > 0;
     const nextStateLine = hasKnownDraftChooser
       ? `Bu düğmeye bastıktan sonra önce kayıtlı taslak seçimi açılır; ${Number(draftAvailability.count)} uygun taslak bulundu. Devam et mevcut taslağı kanıtlanan güvenli adımından sürdürür, Yeni plan eski taslakları koruyarak başlangıç akışını açar.`
       : nextState === "NEW_PLAN_STEP_1"

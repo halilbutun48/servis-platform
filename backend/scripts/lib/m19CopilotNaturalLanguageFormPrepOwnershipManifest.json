@@ -745,6 +745,18 @@
       "normalizedSha256": "D68217B4BD2019F00E9BA5B6C0A3924188F4B40A9993D994B45478DE03959889"
     },
     {
+      "path": "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_browser.mjs",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_REAL_CHROMIUM_DRAFT_BRANCH_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/copilot_ui_element_anchor_and_guided_highlight_01_browser.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "7EA2549D3E58D4A9C75E77DA69D4963B7293DB303144644C435B82C5FDE94821",
+      "normalizedSha256": "7EA2549D3E58D4A9C75E77DA69D4963B7293DB303144644C435B82C5FDE94821"
+    },
+    {
       "path": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
