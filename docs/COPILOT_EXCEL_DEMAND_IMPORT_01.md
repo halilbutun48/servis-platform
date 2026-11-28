@@ -4,23 +4,24 @@ Tarih: 2026-06-12
 Repo: `servis-platform`
 
 ## docs/check milestone
-- Bu doküman docs/check milestone kaydıdır; runtime Excel/CSV import execute, file upload endpoint, stage/commit/tag/push ve browser-smoke artifact açmaz.
+- Bu doküman docs/check milestone kaydıdır; runtime Excel/CSV import execute, backend file upload endpoint, stage/commit/tag/push ve browser-smoke artifact açmaz. Sefer Abi’deki yerel dosya seçimi yalnız önizleme ve mevcut COMPANY formuna geçici taslak aktarımıdır.
 - Canonical check: `check:copilotexceldemandimport01`
 - Komut: `node backend\scripts\copilot_excel_demand_import_01_check.js`
 - Static source of truth gerektiğinde `backend/src/ai/chat/copilotExcelDemandImportPolicy.js` ile taşınır; helper runtime executor değildir.
 
 ## Amaç
-- Sefer Abi’nin Excel/CSV’den gelen personel servis talep verisini güvenli şekilde anlaması, kolonları eşleştirmesi, veri kalitesi ve address readiness özetini üretmesi için statik readiness hattını kilitler.
+- Sefer Abi’nin Excel/CSV’den gelen personel servis talep verisini güvenli şekilde anlaması, kolonları eşleştirmesi, veri kalitesi ve address readiness özetini üretmesi için yerel önizleme ve kanonik form handoff hattını kilitler.
 - Bu milestone runtime import execute açmaz.
-- File upload endpoint açmaz.
+- Yerel dosya okuma yalnız önizleme üretir; gerçek import/write mevcut yetkili COMPANY formundaki açık onaya bağlıdır.
+- File upload endpoint açmaz; dosya backend’e gönderilmez.
 - DB write, demand create, shift create, stop create, route draft/apply, geocode commit, OSRM apply, RFQ send, offer accept/reject, agreement execute, dispatch apply, payment/hakediş execute, SMS/email/push, provider credential management veya user/account/admin write-action açmaz.
 - Human approval gate ayrıdır; gerçek import/write, geocode commit ve operasyon uygulamaları insan onayı olmadan yapılmaz.
 
 ## STAGE 1 — File Understanding
 - Excel/CSV dosyası kullanıcının sağladığı veri kaynağıdır.
-- Bu milestone runtime dosya yükleme veya import execute açmaz.
-- Sefer Abi ileride dosyadaki kolonları anlamaya hazırlanır.
-- Dosya içeriği uygulamaya kaydedilmez.
+- Bu milestone backend runtime dosya yükleme veya import execute açmaz; Sefer Abi dosyayı tarayıcıda okuyup önizlemeyi mevcut yetkili COMPANY vardiya formuna taşıyabilir.
+- Sefer Abi dosyadaki kolonları mevcut personel import parser'ı ile anlar ve eksik/geçersiz alanları görünür kılar.
+- Dosya içeriği iş verisine kaydedilmez; yalnız açık handoff süresince oturum kapsamlı geçici taslak olarak tutulur.
 - DB write yok.
 
 ## STAGE 2 — Column Mapping
@@ -196,4 +197,4 @@ Bu milestone şu sonraki milestone’lara güvenli veri hazırlar:
 - Nihai karar kullanıcıdadır.
 
 ## Not
-- Bu milestone docs/check odaklıdır; runtime import execute, tool execution, write-action dispatcher, backend route/service/schema, Prisma, smoke policy veya browser-smoke artifact açmaz.
+- Bu milestone docs/check odaklıdır; runtime import execute, tool execution, write-action dispatcher, backend route/service/schema, Prisma, smoke policy veya browser-smoke artifact açmaz. Yerel önizleme ve form handoff'u bu sınırların dışında, iş verisine yazmadan çalışır.

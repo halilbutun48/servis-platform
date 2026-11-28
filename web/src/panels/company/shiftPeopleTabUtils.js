@@ -195,6 +195,69 @@ export function parseSheetRowsToPeople(rows2d) {
   return out;
 }
 
+export async function parsePeopleImportFile(file) {
+  const name = String(file?.name || "").toLowerCase();
+  if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+    const XLSX = await import("xlsx");
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: "array" });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows2d = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+    return parseSheetRowsToPeople(rows2d);
+  }
+  if (name.endsWith(".csv")) return parseCsv(await file.text());
+  throw new Error("Desteklenen dosyalar: .xlsx, .xls, .csv");
+}
+
+export function buildPeopleImportPreview(rows) {
+  const normalizedRows = (Array.isArray(rows) ? rows : []).map((row) => ({
+    fullName: String(row?.name || "").trim(),
+    phone: String(row?.phone || "").trim() || null,
+    address: String(row?.address || "").trim() || null,
+    lat: normalizeCoord(row?.lat, "lat"),
+    lng: normalizeCoord(row?.lng, "lng"),
+  }));
+  const mapped = normalizedRows
+    .map((row) => ({
+      name: row.fullName,
+      phone: row.phone || "",
+      address: row.address || "",
+      lat: typeof row.lat === "number" ? row.lat : null,
+      lng: typeof row.lng === "number" ? row.lng : null,
+      ...computeGeoMeta({ address: row.address, lat: row.lat, lng: row.lng }),
+    }))
+    .filter((row) => row.name && (row.address || (typeof row.lat === "number" && typeof row.lng === "number")));
+
+  const warnings = [];
+  normalizedRows.forEach((row, index) => {
+    const rowNo = index + 1;
+    if (!row.fullName) warnings.push({ rowNo, code: "MISSING_NAME", message: "Ad soyad boş olduğu için satır aktarılmayacak.", level: "error" });
+    else if (!row.address && !(typeof row.lat === "number" && typeof row.lng === "number")) {
+      warnings.push({ rowNo, code: "MISSING_ADDRESS_OR_COORDS", message: "Adres veya geçerli koordinat olmadığı için satır aktarılmayacak.", level: "error" });
+    } else if ((row.lat == null) !== (row.lng == null)) {
+      warnings.push({ rowNo, code: "INVALID_COORD", message: "Enlem/boylam eksik veya geçersiz; satır konum incelemesine gidecek.", level: "warning" });
+    } else if (!(typeof row.lat === "number" && typeof row.lng === "number")) {
+      warnings.push({ rowNo, code: "GEO_NEEDS_REVIEW", message: "Koordinat eksik; kayıt konum kontrolü gerektiriyor.", level: "warning" });
+    }
+  });
+
+  return {
+    normalizedRows,
+    mapped,
+    warnings,
+    summary: {
+      totalRows: normalizedRows.length,
+      acceptedRows: mapped.length,
+      createdPersonels: 0,
+      updatedPersonels: 0,
+      linkedToShift: mapped.length,
+      skippedRows: Math.max(0, normalizedRows.length - mapped.length),
+      needsReviewRows: mapped.filter((row) => row.geoStatus === "NEEDS_REVIEW").length,
+      failedRows: Math.max(0, normalizedRows.length - mapped.length),
+    },
+  };
+}
+
 export function mapStoragePeopleToUi(items) {
   const list = Array.isArray(items) ? items : [];
   return list

@@ -26,6 +26,8 @@ import {
   withHubStop,
   mapPersistedStopsForDisplay,
   normalizeCoord,
+  parsePeopleImportFile,
+  buildPeopleImportPreview,
   buildStopSummary,
   readPeopleFromStorage,
   writePeopleToStorage,
@@ -42,6 +44,8 @@ import {
   ShiftPeopleOverviewSection,
   ShiftPeopleListSection,
 } from "./shiftPeopleTabSections";
+
+const COPILOT_PERSONEL_IMPORT_DRAFT_KEY = "psv1:copilot:personel-import-draft:v1";
 
 export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShiftIds, preferredShiftId, guidedMode = false, hideGeoReviewLinks = false, onSummaryChange = null }) {
   const who = personLabel(me);
@@ -106,6 +110,7 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
   const [importMode, setImportMode] = useState("REPLACE");
   const [importSummary, setImportSummary] = useState(null);
   const [importWarnings, setImportWarnings] = useState([]);
+  const [pendingImport, setPendingImport] = useState(null);
   const [rowGeocodeBusyId, setRowGeocodeBusyId] = useState("");
   const [importQuickBusy, setImportQuickBusy] = useState(false);
   const [importQuickStats, setImportQuickStats] = useState({ found: 0, notFound: 0, error: 0 });
@@ -188,9 +193,34 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
     setInfo("");
     setImportSummary(null);
     setImportWarnings([]);
+    setPendingImport(null);
     setStopSummary(null);
     setStopEvidenceSource("LOADING");
     setImportQuickStats({ found: 0, notFound: 0, error: 0 });
+
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY) || "null");
+      const draftCompanyKey = String(draft?.companyKey || "");
+      const draftOwnerUserId = String(draft?.ownerUserId || "");
+      const draftShiftId = Number(draft?.shiftId || 0);
+      if (draft?.source === "SEFER_ABI"
+        && draft?.role === "COMPANY"
+        && draftCompanyKey === companyKey
+        && draftOwnerUserId === String(me?.id ?? "")
+        && draftShiftId === Number(selectedShiftId)
+        && Array.isArray(draft?.normalizedRows)) {
+        const preview = buildPeopleImportPreview(draft.normalizedRows);
+        if (preview.mapped.length) {
+          setPendingImport({ fileName: String(draft.fileName || "dosya"), ...preview });
+          setImportWarnings(preview.warnings);
+          setImportSummary(preview.summary);
+          setInfo("Sefer Abi önizlemesi forma alındı. İş verisine yazılmadı; satırları kontrol edip açıkça onayla.");
+        }
+        sessionStorage.removeItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY);
+      }
+    } catch {
+      // A malformed or unavailable handoff is fail-closed and never writes.
+    }
 
     const sid = String(selectedShiftId);
 
@@ -259,7 +289,7 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
     return () => {
       alive = false;
     };
-  }, [peopleStorageKey, selectedShiftBase, selectedShiftId, validShiftIdSet, token]);
+  }, [companyKey, me?.id, peopleStorageKey, selectedShiftBase, selectedShiftId, validShiftIdSet, token]);
 
   // keep localStorage in sync + (soft) persist to backend
   useEffect(() => {
@@ -510,144 +540,87 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
     setPLng("");
   }
 
-  async function importCsvFile(file) {
-    const text = await file.text();
-    const rows = parseCsv(text);
-    return rows;
-  }
-
-  async function importExcelFile(file) {
-    // `xlsx` dependency web tarafında kurulu olmalı (npm i xlsx)
-    const XLSX = await import("xlsx");
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array" });
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows2d = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-    return parseSheetRowsToPeople(rows2d);
-  }
-
-  async function parsePeopleFile(file) {
-    const name = String(file?.name || "").toLowerCase();
-    if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
-      return importExcelFile(file);
-    }
-    if (name.endsWith(".csv")) {
-      return importCsvFile(file);
-    }
-    throw new Error("Desteklenen dosyalar: .xlsx, .xls, .csv");
-  }
   async function importFile(file) {
     setErr("");
     setInfo("");
     setImportSummary(null);
     setImportWarnings([]);
+    setPendingImport(null);
     setImportQuickStats({ found: 0, notFound: 0, error: 0 });
     if (!file) return;
 
     try {
-      const rows = await parsePeopleFile(file);
+      const rows = await parsePeopleImportFile(file);
       if (!rows.length) {
         setErr("Dosyada okunabilir satır bulunamadı.");
         return;
       }
 
-      const normalizedRows = rows.map((r) => ({
-        fullName: String(r.name || "").trim(),
-        phone: String(r.phone || "").trim() || null,
-        address: String(r.address || "").trim() || null,
-        lat: normalizeCoord(r.lat, "lat"),
-        lng: normalizeCoord(r.lng, "lng"),
-      }));
-
-      if (selectedShiftId && peopleBackend !== "off") {
-        try {
-          const sid = Number(selectedShiftId);
-          const ids = mirrorIds.length ? mirrorIds : [sid];
-          let firstResp = null;
-          await apiOr404Fallback(
-            async () => {
-              for (const id of ids) {
-                const resp = await importPeopleToBackendApi(api, token, String(id), file.name || null, normalizedRows, importMode);
-                if (!firstResp) firstResp = resp;
-              }
-              setPeopleBackend("on");
-              return true;
-            },
-            async () => {
-              setPeopleBackend("off");
-              return false;
-            }
-          );
-
-          if (firstResp?.summary) setImportSummary(firstResp.summary);
-      const warnings = Array.isArray(firstResp?.warnings) ? firstResp.warnings : [];
-      setImportWarnings(warnings);
-      const warningCount = warnings.length;
-          setInfo(`İçe aktarma tamamlandı: ${firstResp?.summary?.acceptedRows ?? 0}/${firstResp?.summary?.totalRows ?? normalizedRows.length} satır işlendi${warningCount ? ` • ${warningCount} uyarı` : ""}`);
-
-          const fresh = await loadPeopleFromBackendApi(api, token, String(sid));
-          setPeople(fresh);
-          return;
-        } catch (e) {
-          const payload = e?.payload;
-          if (payload?.summary) setImportSummary(payload.summary);
-          const warnings = Array.isArray(payload?.warnings) ? payload.warnings : [];
-          setImportWarnings(warnings);
-          if (warnings.length) {
-            const first = warnings[0];
-            const visibleMessage = getApiErrorMessage(e, "Dosya içe aktarılamadı.");
-            setErr(`${visibleMessage}${first?.rowNo ? ` (İlk sorun satır ${first.rowNo}: ${first.message})` : ""}`.trim());
-          } else {
-            setErr(getApiErrorMessage(e, "Dosya içe aktarılamadı."));
-          }
-          return;
-        }
-      }
-
-      const mapped = normalizedRows
-        .map((r) => ({
-          id: `p_${Date.now()}_${Math.random().toString(16).slice(2)}_${Math.random().toString(16).slice(2)}`,
-          name: String(r.fullName || "").trim(),
-          phone: String(r.phone || "").trim(),
-          address: String(r.address || "").trim(),
-          lat: typeof r.lat === "number" ? r.lat : null,
-          lng: typeof r.lng === "number" ? r.lng : null,
-          ...computeGeoMeta({ address: r.address, lat: r.lat, lng: r.lng }),
-        }))
-        .filter((x) => x.name && (x.address || (typeof x.lat === "number" && typeof x.lng === "number")));
-
-      if (!mapped.length) {
+      const preview = buildPeopleImportPreview(rows);
+      if (!preview.mapped.length) {
         setErr("Dosyada geçerli satır bulunamadı (Ad Soyad zorunlu; adres veya koordinat olmalı).");
         return;
       }
-
-      setPeople((prev) => (importMode === "REPLACE" ? mapped : [...mapped, ...(prev || [])]));
-      const localWarnings = [];
-      normalizedRows.forEach((r, index) => {
-        const rowNo = index + 1;
-        if (!r.fullName) localWarnings.push({ rowNo, code: "MISSING_NAME", message: "Ad soyad boş olduğu için satır atlandı.", level: "error" });
-        else if (!r.address && !(typeof r.lat === "number" && typeof r.lng === "number")) {
-          localWarnings.push({ rowNo, code: "MISSING_ADDRESS_OR_COORDS", message: "Adres veya geçerli koordinat olmadığı için satır atlandı.", level: "error" });
-        } else if ((r.lat == null) !== (r.lng == null)) {
-          localWarnings.push({ rowNo, code: "INVALID_COORD", message: "Enlem/boylam eksik veya geçersiz; adres varsa inceleme akışına düşecek.", level: "warning" });
-        } else if (!(typeof r.lat === "number" && typeof r.lng === "number")) {
-          localWarnings.push({ rowNo, code: "GEO_NEEDS_REVIEW", message: "Koordinat eksik; kayıt konum kontrolü gerektiriyor.", level: "warning" });
-        }
-      });
-      setImportWarnings(localWarnings);
-      setImportSummary({
-        totalRows: normalizedRows.length,
-        acceptedRows: mapped.length,
-        createdPersonels: 0,
-        updatedPersonels: 0,
-        linkedToShift: mapped.length,
-        skippedRows: Math.max(0, normalizedRows.length - mapped.length),
-        needsReviewRows: mapped.filter((x) => x.geoStatus === "NEEDS_REVIEW").length,
-        failedRows: Math.max(0, normalizedRows.length - mapped.length),
-      });
-      setInfo(`İçe aktarıldı: ${mapped.length} kayıt (${peopleBackend === "off" ? "yerel mod" : "önizleme"})`);
+      setPendingImport({ fileName: String(file.name || ""), ...preview });
+      setImportWarnings(preview.warnings);
+      setImportSummary(preview.summary);
+      setInfo(`${preview.mapped.length} satır için önizleme hazır. İş verisine yazılmadı; devam etmek için açık onay ver.`);
     } catch (e) {
       setErr(getApiErrorMessage(e));
+    }
+  }
+
+  async function confirmImport() {
+    if (!pendingImport?.mapped?.length) {
+      setErr("Önce bir dosya seçip önizlemeyi hazırla.");
+      return;
+    }
+    setErr("");
+    setInfo("");
+    setBusy(true);
+    try {
+      const normalizedRows = pendingImport.normalizedRows;
+      if (selectedShiftId && peopleBackend !== "off") {
+        const sid = Number(selectedShiftId);
+        const ids = mirrorIds.length ? mirrorIds : [sid];
+        let firstResp = null;
+        await apiOr404Fallback(
+          async () => {
+            for (const id of ids) {
+              const resp = await importPeopleToBackendApi(api, token, String(id), pendingImport.fileName || null, normalizedRows, importMode);
+              if (!firstResp) firstResp = resp;
+            }
+            setPeopleBackend("on");
+            return true;
+          },
+          async () => {
+            setPeopleBackend("off");
+            return false;
+          },
+        );
+        if (firstResp?.summary) setImportSummary(firstResp.summary);
+        const warnings = Array.isArray(firstResp?.warnings) ? firstResp.warnings : pendingImport.warnings;
+        setImportWarnings(warnings);
+        const fresh = await loadPeopleFromBackendApi(api, token, String(sid));
+        setPeople(fresh);
+        setInfo(`İçe aktarma tamamlandı: ${firstResp?.summary?.acceptedRows ?? pendingImport.mapped.length}/${firstResp?.summary?.totalRows ?? normalizedRows.length} satır işlendi.`);
+      } else {
+        const mapped = pendingImport.mapped.map((row) => ({
+          id: `p_${Date.now()}_${Math.random().toString(16).slice(2)}_${Math.random().toString(16).slice(2)}`,
+          ...row,
+        }));
+        setPeople((prev) => (importMode === "REPLACE" ? mapped : [...mapped, ...(prev || [])]));
+        setInfo(`${mapped.length} kayıt taslağa aktarıldı.`);
+      }
+      setPendingImport(null);
+    } catch (e) {
+      const payload = e?.payload || {};
+      if (payload?.summary) setImportSummary(payload.summary);
+      const warnings = Array.isArray(payload?.warnings) ? payload.warnings : [];
+      setImportWarnings(warnings);
+      setErr(getApiErrorMessage(e, "Dosya içe aktarılamadı."));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -789,6 +762,8 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
         onImportFile={importFile}
         guidedMode={guidedMode}
         importSummary={importSummary}
+        importPending={Boolean(pendingImport)}
+        onConfirmImport={confirmImport}
         onRunImportQuickGeocode={runImportQuickGeocode}
         importQuickBusy={importQuickBusy}
         importQuickStats={importQuickStats}

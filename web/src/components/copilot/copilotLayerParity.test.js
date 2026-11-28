@@ -26,5 +26,11 @@ test("shared Sefer Abi drawer stays interactive above route guidance", () => {
   assert.match(drawer, /psv1:roomCostFormPrep:v1/u);
   assert.match(drawer, /psv1:companyBudgetFormPrep:v1/u);
   assert.match(drawer, /psv1:planning-flow-open/u);
+  assert.match(drawer, /parsePeopleImportFile/u);
+  assert.match(drawer, /buildPeopleImportPreview/u);
+  assert.match(drawer, /COPILOT_PERSONEL_IMPORT_DRAFT_KEY/u);
+  assert.match(drawer, /copilot-personel-import-preview/u);
+  assert.match(drawer, /Vardiya formunda düzelt ve açık onayla/u);
+  assert.doesNotMatch(drawer, /importPeopleToBackendApi/u);
   assert.match(drawer, /listening:\s*false/u);
 });

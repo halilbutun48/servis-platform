@@ -245,6 +245,8 @@ export function ShiftPeopleImportSection({
   importMode,
   setImportMode,
   onImportFile,
+  onConfirmImport,
+  importPending = false,
   guidedMode = false,
   importSummary,
   hideGeoReviewLinks,
@@ -327,6 +329,18 @@ export function ShiftPeopleImportSection({
           onChange={(e) => onImportFile(e.target.files?.[0])}
           style={{ marginTop: 8 }}
         />
+
+        {importPending ? (
+          <div className="card" style={{ marginTop: 10, borderColor: "#f79009" }} data-testid="company-personel-import-approval">
+            <div className="muted"><b>Önizleme hazır</b></div>
+            <div className="muted" style={{ marginTop: 6 }}>
+              Dosya seçimi iş verisine yazmadı. Satırları kontrol ettikten sonra aktarımı açıkça onaylayabilirsin.
+            </div>
+            <button type="button" className="btn" onClick={onConfirmImport} disabled={busy} style={{ marginTop: 8 }}>
+              Açık onayla ve aktar
+            </button>
+          </div>
+        ) : null}
 
         {importSummary ? (
           <div className="card" style={{ marginTop: 10 }}>
@@ -448,6 +462,8 @@ export function ShiftPeopleOverviewSection({
   importMode,
   setImportMode,
   onImportFile,
+  onConfirmImport,
+  importPending,
   guidedMode,
   importSummary,
   onRunImportQuickGeocode,
@@ -539,6 +555,8 @@ export function ShiftPeopleOverviewSection({
           importMode={importMode}
           setImportMode={setImportMode}
           onImportFile={onImportFile}
+          onConfirmImport={onConfirmImport}
+          importPending={importPending}
           guidedMode={guidedMode}
           importSummary={importSummary}
           hideGeoReviewLinks={hideGeoReviewLinks}

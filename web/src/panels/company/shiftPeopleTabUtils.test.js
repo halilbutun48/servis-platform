@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildStopSummary,
+  buildPeopleImportPreview,
   computeGeoMeta,
   computeGeoStatus,
   mapPersistedStopsForDisplay,
@@ -72,4 +73,19 @@ test("Planning Center Step 3 XLSX satır önizlemesi kişisel alanı işleme ta�
     lat: 40.85,
     lng: 29.3,
   }]);
+});
+
+test("personel Excel önizlemesi açık onaydan önce yalnızca taslak ve uyarı üretir", () => {
+  const preview = buildPeopleImportPreview([
+    { name: "Ayşe Demir", phone: "05550000000", address: "Gebze Organize Sanayi", lat: "", lng: "" },
+    { name: "", phone: "", address: "", lat: "", lng: "" },
+  ]);
+
+  assert.equal(preview.summary.totalRows, 2);
+  assert.equal(preview.summary.acceptedRows, 1);
+  assert.equal(preview.summary.createdPersonels, 0);
+  assert.equal(preview.summary.updatedPersonels, 0);
+  assert.equal(preview.warnings[0].code, "GEO_NEEDS_REVIEW");
+  assert.equal(preview.warnings[1].code, "MISSING_NAME");
+  assert.equal(preview.mapped[0].name, "Ayşe Demir");
 });

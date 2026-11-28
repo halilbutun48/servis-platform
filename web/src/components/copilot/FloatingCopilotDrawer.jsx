@@ -20,6 +20,7 @@ import { loadActionableEventsBundle, subscribeActionableEventsSnapshot } from ".
 import { resolveProactiveBubble } from "./seferAbiProactiveBubble";
 import { resizeDrawerFrame } from "./drawerGeometry";
 import { getChatScrollbarMetrics, scrollTopFromScrollbarPointer } from "./chatScrollbar";
+import { buildPeopleImportPreview, parsePeopleImportFile } from "../../panels/company/shiftPeopleTabUtils.js";
 
 const STORAGE_KEY = "psv1:copilot:drawer:v4";
 const HISTORY_KEY = "psv1:copilot:drawer:history:v4";
@@ -34,6 +35,7 @@ const PROACTIVE_DISMISSED_KEY = "psv1:copilot:proactive-actionable-event:v1";
 const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
 const ROOM_COST_FORM_PREP_STORAGE_PREFIX = "psv1:roomCostFormPrep:v1";
+const COPILOT_PERSONEL_IMPORT_DRAFT_KEY = "psv1:copilot:personel-import-draft:v1";
 
 function readProactiveDismissedKey(scopeKey) {
   try {
@@ -474,6 +476,8 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   // keep their previous authorized context.
   const [conversationState, setConversationState] = useState(() => readCopilotSharedState(authScopeKey)?.conversationState || null);
   const [text, setText] = useState(() => String(readCopilotSharedState(authScopeKey)?.draft || ""));
+  const [personelImportPreview, setPersonelImportPreview] = useState(null);
+  const [personelImportBusy, setPersonelImportBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [guidedRecoveryMessage, setGuidedRecoveryMessage] = useState("");
@@ -523,6 +527,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   const drawerDragRef = useRef(null);
   const drawerDragCleanupRef = useRef(null);
   const drawerHeaderRef = useRef(null);
+  const personelImportInputRef = useRef(null);
   const suppressLauncherClickRef = useRef(false);
   const restoringMapSafeTopRef = useRef(false);
   const responseTimerRef = useRef(null);
@@ -1784,6 +1789,71 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
     }
   }
 
+  function selectedCompanyShiftId() {
+    if (String(me?.role || "").toUpperCase() !== "COMPANY") return 0;
+    const fromSelection = selection?.entityType === "shift" ? selection?.entityId : selection?.facts?.selectedShiftId;
+    const shiftId = Number(fromSelection || 0);
+    return Number.isSafeInteger(shiftId) && shiftId > 0 ? shiftId : 0;
+  }
+
+  async function preparePersonelImportFromCopilot(file) {
+    setErr("");
+    setPersonelImportPreview(null);
+    if (!file) return;
+    if (String(me?.role || "").toUpperCase() !== "COMPANY") {
+      setErr("Excel/CSV hazırlığı yalnızca yetkili COMPANY oturumunda açılabilir.");
+      return;
+    }
+    const shiftId = selectedCompanyShiftId();
+    if (!shiftId) {
+      setErr("Önce Vardiyalar ekranında bir vardiya seç; dosyayı o vardiyanın önizlemesine bağlayayım.");
+      return;
+    }
+    setPersonelImportBusy(true);
+    try {
+      const rows = await parsePeopleImportFile(file);
+      const preview = buildPeopleImportPreview(rows);
+      if (!preview.mapped.length) {
+        setErr("Dosyada aktarılabilir satır bulunamadı. Ad Soyad ve adres veya koordinat gerekli.");
+        return;
+      }
+      setPersonelImportPreview({
+        fileName: String(file.name || "dosya"),
+        shiftId,
+        ...preview,
+      });
+    } catch (error) {
+      setErr(String(error?.message || "Dosya okunamadı."));
+    } finally {
+      setPersonelImportBusy(false);
+    }
+  }
+
+  function handoffPersonelImportToForm() {
+    if (!personelImportPreview) return;
+    try {
+      sessionStorage.setItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY, JSON.stringify({
+        version: 1,
+        source: "SEFER_ABI",
+        role: "COMPANY",
+        companyKey: String(me?.companyId ?? me?.id ?? "unknown"),
+        ownerUserId: String(me?.id ?? ""),
+        fileName: personelImportPreview.fileName,
+        shiftId: personelImportPreview.shiftId,
+        normalizedRows: personelImportPreview.normalizedRows,
+        mapped: personelImportPreview.mapped,
+        warnings: personelImportPreview.warnings,
+        summary: personelImportPreview.summary,
+        createdAt: Date.now(),
+      }));
+      setPersonelImportPreview(null);
+      setErr("");
+      navigate(`${companyPath(me, "/shifts")}?focusTask=usage&focusShiftId=${encodeURIComponent(String(personelImportPreview.shiftId))}`);
+    } catch {
+      setErr("Önizleme güvenli geçici alana aktarılamadı; iş verisine yazılmadı.");
+    }
+  }
+
   function openFormPrepAction(action) {
     const actionKind = String(action?.actionKind || "").trim().toUpperCase();
     if (actionKind === "OPEN_ROOM_QUOTE_FLOOR_FORM") {
@@ -2729,9 +2799,47 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         </section>
       ) : null}
 
+      {personelImportPreview ? (
+        <section className="copilotExcelImportPreview" data-testid="copilot-personel-import-preview" style={{ margin: "0 12px 10px", padding: 10, border: "1px solid #f79009", borderRadius: 10, background: "#fffaf0" }}>
+          <div style={{ fontWeight: 700 }}>Excel/CSV önizlemesi hazır</div>
+          <div className="muted" style={{ marginTop: 5 }}>
+            {personelImportPreview.fileName} • Vardiya #{personelImportPreview.shiftId} • {personelImportPreview.summary.acceptedRows}/{personelImportPreview.summary.totalRows} satır hazır
+          </div>
+          <div className="muted" style={{ marginTop: 5 }}>
+            Sefer Abi iş verisine yazmadı. Formda satırları düzeltip “Açık onayla ve aktar” düğmesine basmadan kayıt oluşmaz.
+          </div>
+          {personelImportPreview.warnings.length ? (
+            <div className="muted" style={{ marginTop: 5 }}>Uyarı: {personelImportPreview.warnings.length} satır kontrol istiyor.</div>
+          ) : null}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+            <button type="button" className="btn primary" onClick={handoffPersonelImportToForm}>Vardiya formunda düzelt ve açık onayla</button>
+            <button type="button" className="btn" onClick={() => setPersonelImportPreview(null)}>İptal</button>
+          </div>
+        </section>
+      ) : null}
+
       <form className="copilotComposer" onSubmit={onSubmit}>
         <div className="copilotComposerInputRow">
-          <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Dosya ekleme yakında etkinleşecek" aria-label="Dosya ekleme yakında etkinleşecek">
+          <input
+            ref={personelImportInputRef}
+            type="file"
+            accept=".csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+            aria-label="Sefer Abi Excel veya CSV dosyası seç"
+            onChange={(event) => {
+              const file = event.target.files?.[0] || null;
+              event.target.value = "";
+              preparePersonelImportFromCopilot(file);
+            }}
+            hidden
+          />
+          <button
+            type="button"
+            className="copilotComposerIconBtn"
+            disabled={personelImportBusy || String(me?.role || "").toUpperCase() !== "COMPANY"}
+            onClick={() => personelImportInputRef.current?.click()}
+            title="Excel/CSV ile personel önizlemesi hazırla"
+            aria-label="Excel veya CSV dosyası ekle"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.7 12.9 14.8 6.8a3.2 3.2 0 0 1 4.5 4.5l-7.2 7.2a5 5 0 0 1-7.1-7.1l7.4-7.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           {(messages.length || err || String(text || "").trim()) ? (

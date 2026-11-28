@@ -178,8 +178,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "8268FCDBCDFDE2C4E0B9998A2C8EB5FE93F430BE053668B1CE4541EBE2EC7FBF",
-      "normalizedSha256": "8268FCDBCDFDE2C4E0B9998A2C8EB5FE93F430BE053668B1CE4541EBE2EC7FBF"
+      "rawSha256": "224EACDBFEE18E0196FFEA8935C31151A99B567FCEF8E82519D7D5DAF9BF6197",
+      "normalizedSha256": "224EACDBFEE18E0196FFEA8935C31151A99B567FCEF8E82519D7D5DAF9BF6197"
     },
     {
       "path": "web/src/panels/shared/CopilotPanel.jsx",
@@ -644,8 +644,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
       "historicalNormalizedSha256": "DF71D34DB130556CCE5B09F5FB803267D5DBDF03B3F38C1D9A4B0E5FFAA7B4BC",
-      "rawSha256": "82FA02A27C1A3077ACEBEB5BE748799651AF266E03D26D7D17ACA18D162AD738",
-      "normalizedSha256": "82FA02A27C1A3077ACEBEB5BE748799651AF266E03D26D7D17ACA18D162AD738"
+      "rawSha256": "877C7BFD8CCFF04795C7A693F568CC86581BBC275460ADDECD93581C4001D3AE",
+      "normalizedSha256": "877C7BFD8CCFF04795C7A693F568CC86581BBC275460ADDECD93581C4001D3AE"
     },
     {
       "path": "web/src/components/copilot/copilotLayerParity.test.js",
@@ -656,8 +656,68 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_TEST",
       "currentHeadScope": true,
-      "rawSha256": "8329559453375DCBF889184EAF836D5EE75E6FFF76BCE1278815E9A7E4678A46",
-      "normalizedSha256": "8329559453375DCBF889184EAF836D5EE75E6FFF76BCE1278815E9A7E4678A46"
+      "rawSha256": "45866AFB650011BCAB32045B16B933A1CC336C12419CA7DB3C62D133E7CCFBFC",
+      "normalizedSha256": "45866AFB650011BCAB32045B16B933A1CC336C12419CA7DB3C62D133E7CCFBFC"
+    },
+    {
+      "path": "web/src/panels/company/ShiftPeopleTab.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_07_TARGETED_SOURCE_CORRECTIVE",
+      "currentSourceEvidence": "web/src/panels/company/ShiftPeopleTab.jsx",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "F779B6C5A4D8DC65448CFA54FACC6B880453C0ED357CDC68D89C4AAC19E8F7AB",
+      "normalizedSha256": "F779B6C5A4D8DC65448CFA54FACC6B880453C0ED357CDC68D89C4AAC19E8F7AB"
+    },
+    {
+      "path": "web/src/panels/company/shiftPeopleTabSections.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_07_TARGETED_SOURCE_CORRECTIVE",
+      "currentSourceEvidence": "web/src/panels/company/shiftPeopleTabSections.jsx",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "197436401A329FA22365BA9151A1A71C54F3E4B6BB634AB70E659263552DDEFE",
+      "normalizedSha256": "197436401A329FA22365BA9151A1A71C54F3E4B6BB634AB70E659263552DDEFE"
+    },
+    {
+      "path": "web/src/panels/company/shiftPeopleTabUtils.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_07_TARGETED_SOURCE_CORRECTIVE",
+      "currentSourceEvidence": "web/src/panels/company/shiftPeopleTabUtils.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "750C312081A1B0F7DF07798843312B243D1150589D3A6C2B05BFB4B10AD4A2B0",
+      "normalizedSha256": "750C312081A1B0F7DF07798843312B243D1150589D3A6C2B05BFB4B10AD4A2B0"
+    },
+    {
+      "path": "web/src/panels/company/shiftPeopleTabWiring.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_07_TARGETED_SOURCE_CORRECTIVE",
+      "currentSourceEvidence": "web/src/panels/company/shiftPeopleTabWiring.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "A5E95AB55D8CF17F2B90AB7627718C7E1B207EC1116F8DD0610DA4D8B4FE6A07",
+      "normalizedSha256": "A5E95AB55D8CF17F2B90AB7627718C7E1B207EC1116F8DD0610DA4D8B4FE6A07"
+    },
+    {
+      "path": "docs/COPILOT_EXCEL_DEMAND_IMPORT_01.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_07_TARGETED_SOURCE_CORRECTIVE",
+      "currentSourceEvidence": "docs/COPILOT_EXCEL_DEMAND_IMPORT_01.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "D6A68081F7DAAA472A0215C554842CBED1B468EA8ADB0641F97DAABBF695B63D",
+      "normalizedSha256": "D6A68081F7DAAA472A0215C554842CBED1B468EA8ADB0641F97DAABBF695B63D"
     },
     {
       "path": "web/src/utils/copilotSelection.test.js",
