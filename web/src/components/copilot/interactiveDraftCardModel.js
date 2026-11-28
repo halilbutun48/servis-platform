@@ -250,7 +250,7 @@ export function draftCardEditPrompt(model, values) {
     ...(Array.isArray(model.missing) ? model.missing.map(safeText) : []),
   ]);
   const entries = Object.entries(values)
-    .filter(([key, value]) => allowed.has(key) && EDITABLE_KEYS.has(key) && !HIDDEN_KEYS.test(key))
+    .filter(([key]) => allowed.has(key) && EDITABLE_KEYS.has(key) && !HIDDEN_KEYS.test(key))
     .map(([key, value]) => [key, safeText(value).slice(0, 180)])
     .filter(([, value]) => value)
     .slice(0, 8);

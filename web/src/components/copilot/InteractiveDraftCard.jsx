@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { draftCardEditPrompt } from "./interactiveDraftCardModel.js";
 
 const FIELD_LABELS = Object.freeze({
@@ -67,13 +67,6 @@ function scopeText(scope) {
 
 export default function InteractiveDraftCard({ model, onAction }) {
   const currentModel = model || { id: "", status: "CANCELLED", lifecycle: "", fields: [], missing: [] };
-  const modelSignature = useMemo(() => [
-    currentModel.id,
-    currentModel.status,
-    currentModel.lifecycle,
-    ...(Array.isArray(currentModel.fields) ? currentModel.fields.map((field) => `${field.key}:${field.value}`) : []),
-    ...(Array.isArray(currentModel.missing) ? currentModel.missing : []),
-  ].join("|"), [currentModel.id, currentModel.status, currentModel.lifecycle, currentModel.fields, currentModel.missing]);
   const editableFields = useMemo(() => {
     const known = new Map();
     (Array.isArray(currentModel.fields) ? currentModel.fields : []).forEach((field) => {
@@ -89,10 +82,6 @@ export default function InteractiveDraftCard({ model, onAction }) {
   const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, field.value || ""])), [editableFields]);
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(initialValues);
-  useEffect(() => {
-    setEditing(false);
-    setValues(initialValues);
-  }, [modelSignature]);
 
   if (!model) return null;
 
