@@ -24,6 +24,17 @@ import {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PRISMA_CLI = path.join(BACKEND_ROOT, "node_modules", "prisma", "build", "index.js");
+// #11 acceptance evidence is invalidated by changes to the schema/modularization
+// producer inputs, not by an unrelated commit elsewhere in the repository.  The
+// checker itself owns this freshness policy and therefore is deliberately not a
+// product-input path: changing the policy must not create a self-referential
+// evidence loop.
+const MODULARIZATION_EVIDENCE_INPUT_PATHS = [
+  "backend/prisma",
+  "backend/scripts/prisma_schema_modularization_01.mjs",
+  "backend/scripts/prisma_cross_platform_client_hardening_01.mjs",
+  "backend/scripts/lib/prismaSchemaSource.js",
+];
 const protectedRuntimePaths = new Set([
   "backend/artifacts/runtime-data/password-change-requirements.json",
   "backend/artifacts/runtime-data/username-directory.json",
@@ -65,6 +76,28 @@ function currentStatus() {
   return run("git", ["status", "--short"]).stdout.split(/\r?\n/).filter(Boolean);
 }
 
+function modularizationEvidenceCanReuse(reportHead, head) {
+  if (!reportHead || !/^[0-9a-f]{7,40}$/i.test(String(reportHead))) return false;
+  if (reportHead === head) return true;
+  if (!/^[0-9a-f]{40}$/i.test(String(head))) return false;
+
+  const ancestor = run("git", ["merge-base", "--is-ancestor", reportHead, head]).status === 0;
+  if (!ancestor) return false;
+
+  const changed = run("git", [
+    "diff",
+    "--name-only",
+    `${reportHead}..${head}`,
+    "--",
+    ...MODULARIZATION_EVIDENCE_INPUT_PATHS,
+  ]).stdout
+    .split(/\r?\n/)
+    .map((file) => file.trim())
+    .filter(Boolean);
+
+  return changed.length === 0;
+}
+
 function evidence() {
   if (!fs.existsSync(MODULARIZATION_EVIDENCE_PATH)) return null;
   try {
@@ -103,11 +136,13 @@ async function main() {
   check("canonical Prisma validation passes", run(process.execPath, [PRISMA_CLI, "validate", "--schema", CANONICAL_SCHEMA_PATH]).status === 0);
   check("canonical Prisma format check passes", checkCanonicalPrismaSourceFormat().status === 0);
   check("generated client integrity matches schema", clientValidation.ok && identity.generatedClient.generatedSchemaSemanticSha256 === identity.schema.modelEnumSemanticSha256);
-  check("current modularization evidence is current-head and complete", Boolean(report)
-    && report.sourceHead === head
+  const reusableEvidence = modularizationEvidenceCanReuse(report?.sourceHead, head);
+  check("current modularization evidence is current-head or unchanged-input reusable", Boolean(report)
+    && reusableEvidence
     && report.pass === true
     && report.counters?.DMMF_UNEXPLAINED_DRIFT_COUNT === 0
-    && report.counters?.DB_CHANGE_REQUIRED_BY_MODULARIZATION_COUNT === 0);
+    && report.counters?.DB_CHANGE_REQUIRED_BY_MODULARIZATION_COUNT === 0,
+  `reportHead=${report?.sourceHead || "missing"}, currentHead=${head}, reusable=${reusableEvidence}`);
   check("semantic parity and negative sensitivity evidence are green", report?.counters?.PRISMA_MODEL_COUNT_DRIFT === 0
     && report?.counters?.PRISMA_FIELD_COUNT_DRIFT === 0
     && report?.counters?.PRISMA_ENUM_VALUE_DRIFT === 0
