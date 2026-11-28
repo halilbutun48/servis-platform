@@ -6404,8 +6404,10 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // one-line situation label.
     const unsupportedCompanyAdminSurface = ["UNSUPPORTED_COMPANY_ADMIN_SURFACE", "UNSPECIFIED_DISABLED_FIELD"].includes(String(semanticPlan.workflowIntent || ""))
       && String(user?.role || "").toUpperCase() === "COMPANY";
-    const authorizedCollectionRead = semanticPlan?.typedRequest?.collectionSummaryIntent === true
-      && ["OFFERS", "AGREEMENTS"].includes(String(semanticPlan?.typedRequest?.domain || semanticPlan?.domain || "").toUpperCase());
+    const authorizedCollectionRead = (
+      semanticPlan?.typedRequest?.collectionSummaryIntent === true
+      || semanticPlan?.typedRequest?.agreementCollectionViewIntent === true
+    ) && ["OFFERS", "AGREEMENTS"].includes(String(semanticPlan?.typedRequest?.domain || semanticPlan?.domain || "").toUpperCase());
     const deferProductAwarenessForScreenHelp = shouldDeferProductAwarenessForScreenHelp({
       genericCurrentSurfaceGuidance,
       canonicalSurfaceView,
