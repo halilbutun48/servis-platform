@@ -255,6 +255,21 @@ export function draftCardEditPrompt(model, values) {
     .filter(([, value]) => value)
     .slice(0, 8);
   if (!entries.length) return "";
-  return `Taslağı güncelle: ${entries.map(([key, value]) => `${EDITABLE_LABELS[key]}: ${value}`).join("; ")}`;
+  const fragments = entries.map(([key, value]) => {
+    if (key === "headcount") return `${value} kişi olsun`;
+    if (key === "location") return `Konum: ${value}`;
+    if (key === "consentSignal") return /^kvkk\b/iu.test(value) ? value : `KVKK ${value}`;
+    if (key === "direction") {
+      const normalized = value.toLowerCase();
+      if (normalized.includes("round_trip") || normalized.includes("gidiş dönüş") || normalized.includes("gidis donus")) return "sabah-akşam gidiş dönüş";
+      if (normalized.includes("inbound") || normalized.includes("sadece sabah")) return "sadece sabah gidişi";
+      if (normalized.includes("outbound") || normalized.includes("sadece akşam")) return "sadece akşam dönüşü";
+    }
+    if (key === "effectiveDate") return `yürürlük tarihi ${value}`;
+    if (key === "existingContractRef") return `mevcut sözleşme #${value}`;
+    if (key === "dateOrFrequency") return `servis ${value}`;
+    return `${EDITABLE_LABELS[key]}: ${value}`;
+  });
+  return `Taslağı güncelle: ${fragments.join("; ")}`;
 }
 

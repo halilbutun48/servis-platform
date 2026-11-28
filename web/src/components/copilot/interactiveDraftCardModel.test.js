@@ -99,7 +99,7 @@ test("builds a Turkish card edit prompt from safe draft fields without persistin
     address: "gizli adres",
   });
 
-  assert.equal(prompt, "Taslağı güncelle: Kişi sayısı: 40; KVKK onayı: KVKK onayım var");
+  assert.equal(prompt, "Taslağı güncelle: 40 kişi olsun; KVKK onayım var");
   assert.doesNotMatch(prompt, /gizli adres/u);
 });
 
