@@ -7,6 +7,7 @@ const FIELD_LABELS = Object.freeze({
   periodEnd: "Dönem bitişi",
   currencyCode: "Para birimi",
   dateOrFrequency: "Tarih / sıklık",
+  periodHint: "Dönem özeti",
   headcount: "Kişi sayısı",
   direction: "Yön",
   location: "Konum özeti",
@@ -19,6 +20,25 @@ const FIELD_LABELS = Object.freeze({
   existingContractRef: "Mevcut sözleşme",
   effectiveDate: "Yürürlük tarihi",
   description: "Açıklama",
+  requesterRole: "Talebi hazırlayan",
+  organization: "Yetkili kuruluş",
+  serviceType: "Hizmet türü",
+  notes: "Not",
+});
+
+const VALUE_LABELS = Object.freeze({
+  direction: Object.freeze({
+    round_trip: "Gidiş-dönüş",
+    one_way: "Tek yön",
+    pickup: "Toplama",
+    dropoff: "Dağıtım",
+  }),
+  serviceType: Object.freeze({
+    "PERSONEL SERVIS TALEBI": "Personel servisi",
+  }),
+  consentSignal: Object.freeze({
+    "kvkk-consent-present": "KVKK onayı mevcut",
+  }),
 });
 
 const EDITABLE_KEYS = new Set([
@@ -30,6 +50,12 @@ const EDITABLE_KEYS = new Set([
 
 function labelFor(field) {
   return FIELD_LABELS[field?.key] || field?.label || field?.key || "Bilgi";
+}
+
+function valueFor(field) {
+  if (!field) return "";
+  if (field.key === "requesterRole" && field.value === "[REDACTED]") return "Yetkili kullanıcı";
+  return VALUE_LABELS[field.key]?.[field.value] || field.value;
 }
 
 function scopeText(scope) {
@@ -108,7 +134,7 @@ export default function InteractiveDraftCard({ model, onAction }) {
           {model.fields.map((field) => (
             <div key={field.key} className="copilotInteractiveDraftField">
               <span>{labelFor(field)}</span>
-              <strong>{field.value}</strong>
+              <strong>{valueFor(field)}</strong>
               <small>{field.sourceLabel}</small>
             </div>
           ))}
