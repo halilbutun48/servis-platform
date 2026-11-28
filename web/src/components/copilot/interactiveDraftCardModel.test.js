@@ -55,6 +55,32 @@ test("normalizes budget and room-cost drafts without exposing raw address or coo
   assert.equal(cost.fields.some((field) => /address|lat|lng/i.test(field.key)), false);
 });
 
+test("ROOM quote-floor handoff card exposes canonical financial values", () => {
+  const model = buildInteractiveDraftCardModel({
+    formHandoff: {
+      actionKind: "OPEN_ROOM_QUOTE_FLOOR_FORM",
+      available: true,
+      prefill: {
+        manualBaselineOperationalCostMinor: 6500000,
+        quoteFloorMinor: 8531250,
+        quoteScenarioAmountMinor: null,
+        targetContributionBps: 2000,
+        riskReserveBps: 500,
+        currencyCode: "TRY",
+      },
+    },
+  });
+
+  const values = Object.fromEntries(model.fields.map((field) => [field.key, field.value]));
+  assert.equal(model.type, "ROOM_QUOTE_FLOOR");
+  assert.equal(values.manualBaselineOperationalCostMinor, "6500000");
+  assert.equal(values.quoteFloorMinor, "8531250");
+  assert.equal(values.targetContributionBps, "2000");
+  assert.equal(values.riskReserveBps, "500");
+  assert.equal(model.missing.length, 0);
+  assert.match(draftCardEditPrompt(model, { quoteFloorMinor: "90000" }), /Teklif tabanı: 90000 TL/u);
+});
+
 test("transfer prompt stays on the existing form handoff and cancel stays draft-only", () => {
   assert.match(draftCardActionPrompt("COMPLETE"), /eksik bilgileri göster/i);
   assert.match(draftCardActionPrompt("EDIT"), /taslağı düzenle/i);

@@ -9,6 +9,11 @@ const HIDDEN_KEYS = /(?:^|_)(?:raw)?address|lat(?:itude)?|lng|lon(?:gitude)?|coo
 
 const EDITABLE_LABELS = Object.freeze({
   budgetAmountMinor: "Bütçe tutarı",
+  manualBaselineOperationalCostMinor: "Maliyet tabanı",
+  quoteFloorMinor: "Teklif tabanı",
+  quoteScenarioAmountMinor: "Senaryo teklifi",
+  targetContributionBps: "Hedef katkı",
+  riskReserveBps: "Risk rezervi",
   periodStart: "Dönem başlangıcı",
   periodEnd: "Dönem bitişi",
   currencyCode: "Para birimi",
@@ -86,7 +91,8 @@ function fieldMapFromDraft(draft) {
   if (isObject(draft?.fields)) return draft.fields;
   const map = {};
   [
-    "budgetAmountMinor", "currencyCode", "periodStart", "periodEnd", "periodHint",
+    "budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor",
+    "targetContributionBps", "riskReserveBps", "currencyCode", "periodStart", "periodEnd", "periodHint",
     "headcount", "shiftCount", "category", "amountMinor", "direction", "dateOrFrequency",
     "demandTypeLabel", "description",
   ].forEach((key) => {
@@ -294,6 +300,8 @@ export function draftCardEditPrompt(model, values) {
   if (!entries.length) return "";
   const fragments = entries.map(([key, value]) => {
     if (key === "headcount") return `${value} kişi olsun`;
+    if (["budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor"].includes(key)) return `${EDITABLE_LABELS[key]}: ${value} TL`;
+    if (["targetContributionBps", "riskReserveBps"].includes(key)) return `${EDITABLE_LABELS[key]}: %${value}`;
     if (key === "location") return `Konum: ${redactAddressText(value)}`;
     if (key === "consentSignal") return /^kvkk\b/iu.test(value) ? value : `KVKK ${value}`;
     if (key === "direction") {

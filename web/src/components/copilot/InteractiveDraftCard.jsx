@@ -3,6 +3,11 @@ import { draftCardEditPrompt } from "./interactiveDraftCardModel.js";
 
 const FIELD_LABELS = Object.freeze({
   budgetAmountMinor: "Bütçe tutarı",
+  manualBaselineOperationalCostMinor: "Maliyet tabanı",
+  quoteFloorMinor: "Teklif tabanı",
+  quoteScenarioAmountMinor: "Senaryo teklifi",
+  targetContributionBps: "Hedef katkı",
+  riskReserveBps: "Risk rezervi",
   periodStart: "Dönem başlangıcı",
   periodEnd: "Dönem bitişi",
   currencyCode: "Para birimi",
@@ -49,7 +54,8 @@ const VALUE_LABELS = Object.freeze({
 });
 
 const EDITABLE_KEYS = new Set([
-  "budgetAmountMinor", "periodStart", "periodEnd", "currencyCode", "periodHint",
+  "budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor",
+  "targetContributionBps", "riskReserveBps", "periodStart", "periodEnd", "currencyCode", "periodHint",
   "dateOrFrequency", "headcount", "direction", "location", "category", "amountMinor",
   "demandTypeLabel", "description", "consentSignal", "existingContractRef", "effectiveDate",
   "warningThresholdBps",
@@ -62,7 +68,28 @@ function labelFor(field) {
 function valueFor(field) {
   if (!field) return "";
   if (field.key === "requesterRole" && field.value === "[REDACTED]") return "Yetkili kullanıcı";
+  if (["budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor"].includes(field.key)) {
+    const amountMinor = Number(field.value);
+    if (Number.isSafeInteger(amountMinor)) return `${(amountMinor / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+  }
+  if (["targetContributionBps", "riskReserveBps"].includes(field.key)) {
+    const basisPoints = Number(field.value);
+    if (Number.isSafeInteger(basisPoints)) return `${(basisPoints / 100).toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}%`;
+  }
   return VALUE_LABELS[field.key]?.[field.value] || field.value;
+}
+
+function editValueFor(field) {
+  if (!field) return "";
+  if (["budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor"].includes(field.key)) {
+    const amountMinor = Number(field.value);
+    if (Number.isSafeInteger(amountMinor)) return String(amountMinor / 100);
+  }
+  if (["targetContributionBps", "riskReserveBps"].includes(field.key)) {
+    const basisPoints = Number(field.value);
+    if (Number.isSafeInteger(basisPoints)) return String(basisPoints / 100);
+  }
+  return String(field.value || "");
 }
 
 function scopeText(scope) {
@@ -86,7 +113,7 @@ export default function InteractiveDraftCard({ model, onAction }) {
     });
     return Array.from(known.values());
   }, [currentModel.fields, currentModel.missing]);
-  const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, field.value || ""])), [editableFields]);
+  const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, editValueFor(field)])), [editableFields]);
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(initialValues);
 
