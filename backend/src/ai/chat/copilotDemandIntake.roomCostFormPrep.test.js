@@ -7,6 +7,7 @@ import {
   buildRoomQuoteFloorFormHandoff,
 } from './copilotDemandIntake.js';
 import { resolveCanonicalConversationRequest } from './canonicalSemanticRequest.js';
+import { runCopilotFoundation } from '../service.js';
 
 const roomUser = { role: 'ROOM', roomId: 41 };
 const roomDraft = {
@@ -256,4 +257,30 @@ test('COMPANY personel servis hazırlığı seçili vardiyanın stale bağlamın
   assert.equal(result.validation.status, 'VALID');
   assert.equal(result.request.domain, 'SERVICE_REQUESTS');
   assert.equal(result.request.safety.writeBoundary, 'NO_BUSINESS_WRITE');
+});
+
+test('COMPANY aktif talep taslağında doğal düzeltme aynı taslağı günceller', async () => {
+  const base = {
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9002, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: { id: 1, path: '/company', label: 'Planlama Merkezi', role: 'COMPANY', surfaceRole: 'COMPANY' },
+    authSessionId: 'company-demand-draft-correction-test',
+  };
+
+  const first = await runCopilotFoundation({
+    ...base,
+    message: '35 personelim için hafta içi sabah 8, akşam 5 servis istiyorum.',
+  });
+  const corrected = await runCopilotFoundation({
+    ...base,
+    message: '35 değil 40 kişi olsun.',
+  });
+
+  assert.equal(first?.demandDraft?.collectedFields?.headcount, '35');
+  assert.equal(corrected?.semanticPlan?.family, 'COMPANY_DEMAND_FORM_PREP');
+  assert.equal(corrected?.demandDraft?.collectedFields?.headcount, '40');
+  assert.equal(corrected?.draftOnly, true);
+  assert.equal(corrected?.noWriteAction, true);
 });

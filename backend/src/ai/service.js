@@ -4271,6 +4271,28 @@ function previousRoomCapabilityGuidanceReply(conversationState, workflowIntent =
   return '';
 }
 
+function isCompanyDemandDraftContinuation({ user, screenContext, message, conversationState } = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'COMPANY') return false;
+  const screenPath = String(screenContext?.path || '').split('?')[0];
+  if (!screenPath.startsWith('/company')) return false;
+
+  const currentText = String(message || '').trim();
+  // Keep this bridge deliberately narrow: it only admits a numeric correction
+  // while an earlier, same-scope demand conversation is present. It must not
+  // turn an unrelated number or a generic help question into a draft.
+  const hasCorrectionCue = /\b(?:değil|degil|yerine|olsun|yap|düzelt|duzelt|güncelle|guncelle|artır|artir|azalt)\b/iu.test(currentText)
+    && /(?:\b\d+\s*(?:kişi|kisi|personel|çalışan|calisan)\b|\b(?:sayı|sayi|kişi|kisi|personel|çalışan|calisan)\b[^\n]{0,24}\b\d+\b)/iu.test(currentText);
+  if (!hasCorrectionCue) return false;
+
+  const recentMessages = Array.isArray(conversationState?.recentMessages)
+    ? conversationState.recentMessages
+    : [];
+  return recentMessages.some((entry) => {
+    const text = String(typeof entry === 'string' ? entry : entry?.text || entry?.content || '').trim();
+    return /\b(?:personel\s+servis|personel\s+servisi|çalışan\s+servis|calisan\s+servis|servis\s+talebi|personel\s+taşıma|personel\s+tasima)\b/iu.test(text);
+  });
+}
+
 export function buildSelectedShiftContinuationGuidance({ shiftId, targetLabel, action, depth } = {}) {
   const safeId = Number(shiftId) || 0;
   const label = String(targetLabel || 'Vardiya ayrıntıları').trim();
@@ -5027,6 +5049,35 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       && ["/company/financial-operations", "/school/financial-operations", "/organization/financial-operations"].includes(buyerFinanceScreenPath)
       ? companyPriceBudgetQuestionKind(message)
       : null;
+    // A short correction such as “35 değil 40 kişi olsun” is a continuation
+    // of the already authorized COMPANY demand draft, not a new semantic task.
+    // Route only when the server-owned conversation contains the earlier
+    // demand cue and keep the existing draft-only form-prep owner in charge.
+    // The helper enforces role, /company scope and tenant-bound no-write
+    // behavior; this bridge only prevents the generic unresolved fallback
+    // from discarding valid draft context.
+    if (isCompanyDemandDraftContinuation({ user, screenContext, message, conversationState })) {
+      const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
+        user,
+        screenContext,
+        message,
+        conversationState,
+        semanticPlan,
+      });
+      if (companyDemandFormPrepResponse) {
+        return {
+          ...companyDemandFormPrepResponse,
+          semanticPlan: {
+            ...(companyDemandFormPrepResponse.semanticPlan || {}),
+            authorizationDecision: {
+              status: "ALLOW",
+              authorizationStatus: "AUTHORIZED_COMPANY_SCOPE",
+              reason: "DRAFT_ONLY_EXISTING_COMPANY_FORM_CONTINUATION",
+            },
+          },
+        };
+      }
+    }
     if (canonicalRequestResult.validation?.status === "SEMANTIC_UNRESOLVED" && !buyerFinanceQuestionKind) {
       const reply = "Bu isteği güvenli biçimde ürün anlamına bağlayamadım; hangi yetkili alanı açıklamamı istediğini belirtir misin?";
       return {
