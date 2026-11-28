@@ -286,3 +286,30 @@ test('COMPANY aktif talep taslağında doğal düzeltme aynı taslağı güncell
   assert.equal(corrected?.draftOnly, true);
   assert.equal(corrected?.noWriteAction, true);
 });
+
+test('COMPANY aktif talep taslağı karttan iptal edilince draft-only kapanır', async () => {
+  const base = {
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9003, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: { id: 1, path: '/company', label: 'Planlama Merkezi', role: 'COMPANY', surfaceRole: 'COMPANY' },
+    authSessionId: 'company-demand-draft-cancel-test',
+  };
+
+  const first = await runCopilotFoundation({
+    ...base,
+    message: '35 personelim için hafta içi sabah 8, akşam 5 servis istiyorum.',
+  });
+  const cancelled = await runCopilotFoundation({
+    ...base,
+    message: 'Taslağı iptal et',
+  });
+
+  assert.equal(first?.demandDraft?.collectedFields?.headcount, '35');
+  assert.equal(cancelled?.semanticPlan?.family, 'COMPANY_DEMAND_FORM_PREP');
+  assert.equal(cancelled?.demandDraft?.cancelled, true);
+  assert.match(cancelled?.reply || '', /iptal ettim/i);
+  assert.equal(cancelled?.draftOnly, true);
+  assert.equal(cancelled?.noWriteAction, true);
+});

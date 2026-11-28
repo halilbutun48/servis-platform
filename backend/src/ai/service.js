@@ -4293,6 +4293,23 @@ function isCompanyDemandDraftContinuation({ user, screenContext, message, conver
   });
 }
 
+function isCompanyDemandDraftCancellation({ user, screenContext, message, conversationState } = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'COMPANY') return false;
+  const screenPath = String(screenContext?.path || '').split('?')[0];
+  if (!screenPath.startsWith('/company')) return false;
+  const currentText = String(message || '').trim();
+  if (!/\b(?:taslağı|taslagi|talebi|talebimi|formu|forma)?\s*(?:iptal et|iptal|vazgeç|vazgec|sil|kapat|devam etmeyelim)\b/iu.test(currentText)) {
+    return false;
+  }
+  const recentMessages = Array.isArray(conversationState?.recentMessages)
+    ? conversationState.recentMessages
+    : [];
+  return recentMessages.some((entry) => {
+    const text = String(typeof entry === 'string' ? entry : entry?.text || entry?.content || '').trim();
+    return /\b(?:personel\s+servis|personel\s+servisi|çalışan\s+servis|calisan\s+servis|servis\s+talebi|personel\s+taşıma|personel\s+tasima)\b/iu.test(text);
+  });
+}
+
 export function buildSelectedShiftContinuationGuidance({ shiftId, targetLabel, action, depth } = {}) {
   const safeId = Number(shiftId) || 0;
   const label = String(targetLabel || 'Vardiya ayrıntıları').trim();
@@ -5073,6 +5090,28 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
               status: "ALLOW",
               authorizationStatus: "AUTHORIZED_COMPANY_SCOPE",
               reason: "DRAFT_ONLY_EXISTING_COMPANY_FORM_CONTINUATION",
+            },
+          },
+        };
+      }
+    }
+    if (isCompanyDemandDraftCancellation({ user, screenContext, message, conversationState })) {
+      const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
+        user,
+        screenContext,
+        message,
+        conversationState,
+        semanticPlan,
+      });
+      if (companyDemandFormPrepResponse) {
+        return {
+          ...companyDemandFormPrepResponse,
+          semanticPlan: {
+            ...(companyDemandFormPrepResponse.semanticPlan || {}),
+            authorizationDecision: {
+              status: "ALLOW",
+              authorizationStatus: "AUTHORIZED_COMPANY_SCOPE",
+              reason: "DRAFT_ONLY_EXISTING_COMPANY_FORM_CANCEL",
             },
           },
         };
