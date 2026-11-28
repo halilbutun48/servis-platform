@@ -628,7 +628,14 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
   const currentText = String(text || '').trim();
   const prior = (Array.isArray(priorMessages) ? priorMessages : [])
     .slice(-8)
-    .map((item) => typeof item === 'string' ? item : item?.text || item?.content || '')
+    .map((item) => {
+      if (typeof item === 'string') return item;
+      const role = String(item?.role || '').toLowerCase();
+      // Assistant wording is presentation, not user-provided draft input. It
+      // may repeat words such as “KVKK” or “konum” while explaining a missing
+      // field; feeding it back into extraction can falsely complete a draft.
+      return role && role !== 'user' ? '' : item?.text || item?.content || '';
+    })
     .filter(Boolean);
   const sourceMessages = shouldResetCompanyDemandConversation(currentText) ? [] : prior;
   const source = [...sourceMessages, currentText].filter(Boolean).join(' ').trim();

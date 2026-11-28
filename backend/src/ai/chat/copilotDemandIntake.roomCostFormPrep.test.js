@@ -281,6 +281,8 @@ test('COMPANY aktif talep taslağında doğal düzeltme aynı taslağı güncell
   assert.equal(first?.demandDraft?.collectedFields?.headcount, '35');
   assert.equal(corrected?.semanticPlan?.family, 'COMPANY_DEMAND_FORM_PREP');
   assert.equal(corrected?.demandDraft?.collectedFields?.headcount, '40');
+  assert.deepEqual(corrected?.demandDraft?.missingFields, ['location', 'consentSignal']);
+  assert.equal(corrected?.demandDraft?.formHandoff?.available, false);
   assert.equal(corrected?.draftOnly, true);
   assert.equal(corrected?.noWriteAction, true);
 });
