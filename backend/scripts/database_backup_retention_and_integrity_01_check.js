@@ -38,6 +38,47 @@ function schemaFormattingOnlyDrift(sourceHead) {
   return result.status === 0 && !String(result.stdout || "").trim();
 }
 
+function schemaIndexNameOnlyDrift(sourceHead) {
+  if (!sourceHead) return false;
+  const changedFiles = spawnSync(
+    "git",
+    ["diff", "--name-only", `${sourceHead}...HEAD`, "--", "backend/prisma"],
+    { cwd: repoRoot, encoding: "utf8", windowsHide: true, timeout: 15_000 },
+  );
+  if (changedFiles.status !== 0) return false;
+  const files = String(changedFiles.stdout || "")
+    .split(/\r?\n/u)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (files.length !== 1 || files[0] !== "backend/prisma/schema/identity.prisma") return false;
+
+  const before = spawnSync(
+    "git",
+    ["show", `${sourceHead}:backend/prisma/schema/identity.prisma`],
+    { cwd: repoRoot, encoding: "utf8", windowsHide: true, timeout: 15_000 },
+  );
+  if (before.status !== 0) return false;
+  const after = fs.readFileSync(path.join(repoRoot, "backend", "prisma", "schema", "identity.prisma"), "utf8");
+  const normalize = (value) => String(value)
+    .replace(/^\uFEFF/u, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
+  const stripIndexNames = (value) => normalize(value).replace(/,\s*map:\s*"[^"]+"/gu, "");
+  if (stripIndexNames(before.stdout) !== stripIndexNames(after)) return false;
+
+  const maps = (value) => [...normalize(value).matchAll(/,\s*map:\s*"([^"]+)"/gu)].map((match) => match[1]);
+  const beforeMaps = maps(before.stdout);
+  const afterMaps = maps(after);
+  if (afterMaps.length <= beforeMaps.length) return false;
+  let cursor = 0;
+  for (const existing of beforeMaps) {
+    const index = afterMaps.indexOf(existing, cursor);
+    if (index < 0) return false;
+    cursor = index + 1;
+  }
+  return true;
+}
+
 function sourceIdentityMatchKind(evidence, current) {
   if (JSON.stringify(evidence?.sourceProvenanceIdentity || null) === JSON.stringify(current)) return "EXACT";
   const evidenceFiles = evidence?.sourceProvenanceIdentity?.files || [];
@@ -47,8 +88,10 @@ function sourceIdentityMatchKind(evidence, current) {
   const schemaHashChanged = evidence?.sourceProvenanceIdentity?.prismaSchema?.sha256
     && current?.prismaSchema?.sha256
     && evidence.sourceProvenanceIdentity.prismaSchema.sha256 !== current.prismaSchema.sha256;
-  return sameProducerFiles && schemaHashChanged && schemaFormattingOnlyDrift(evidence.sourceHead)
-    ? "PRISMA_FORMAT_ONLY_COMPATIBLE"
+  if (!sameProducerFiles || !schemaHashChanged) return "MISMATCH";
+  if (schemaFormattingOnlyDrift(evidence.sourceHead)) return "PRISMA_FORMAT_ONLY_COMPATIBLE";
+  return schemaIndexNameOnlyDrift(evidence.sourceHead)
+    ? "PRISMA_INDEX_NAME_ONLY_COMPATIBLE"
     : "MISMATCH";
 }
 
