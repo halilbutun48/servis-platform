@@ -198,7 +198,7 @@ function Remove-StableContainerForReplacement {
     Invoke-DockerCommand -Arguments @("stop", $Name) | Out-Null
     $inspection = Get-ContainerInspection -Name $Name
   }
-  if ($null -ne $inspection -and @($inspection.Mounts).Count -gt 0) {
+  if ($null -ne $inspection -and @($inspection.Mounts | Where-Object { $_ }).Count -gt 0) {
     throw "Stable $Service container $Name has mounts; refusing replacement."
   }
   if ((Get-ContainerNames) -contains $Name) {
@@ -213,10 +213,8 @@ function Remove-FailedReplacementContainers {
     if ($null -eq $inspection) { continue }
     $labels = $inspection.Config.Labels
     $replacedName = [string]$labels.'com.docker.compose.replace'
-    $isCurrentAttempt = $labels.'com.docker.compose.project' -eq $projectName
-      -and $labels.'com.seferpakt.source-head' -eq $sourceHead
-      -and $replacedName -in @($stableApiName, $stableFrontendName)
-    if ($isCurrentAttempt -and -not $inspection.State.Running -and @($inspection.Mounts).Count -eq 0) {
+    $isCurrentAttempt = ($labels.'com.docker.compose.project' -eq $projectName) -and ($labels.'com.seferpakt.source-head' -eq $sourceHead) -and ($replacedName -in @($stableApiName, $stableFrontendName))
+    if ($isCurrentAttempt -and -not $inspection.State.Running -and @($inspection.Mounts | Where-Object { $_ }).Count -eq 0) {
       Invoke-DockerCommand -Arguments @("rm", $name) | Out-Null
     }
   }
