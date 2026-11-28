@@ -3036,6 +3036,7 @@ export function isCanonicalScreenContextHelpPlan(semanticPlan = null) {
 export function shouldDeferProductAwarenessForScreenHelp({
   genericCurrentSurfaceGuidance = false,
   canonicalSurfaceView = false,
+  collectionRead = false,
   relationRecordRequest = false,
   unsupportedCompanyAdminSurface = false,
   unresolvedUiTarget = false,
@@ -3047,6 +3048,7 @@ export function shouldDeferProductAwarenessForScreenHelp({
   void canonicalSurfaceView;
   return Boolean(
     genericCurrentSurfaceGuidance
+      && !collectionRead
       && !relationRecordRequest
       && !unsupportedCompanyAdminSurface
       && !unresolvedUiTarget,
@@ -6402,9 +6404,12 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // one-line situation label.
     const unsupportedCompanyAdminSurface = ["UNSUPPORTED_COMPANY_ADMIN_SURFACE", "UNSPECIFIED_DISABLED_FIELD"].includes(String(semanticPlan.workflowIntent || ""))
       && String(user?.role || "").toUpperCase() === "COMPANY";
+    const authorizedOfferCollectionRead = semanticPlan?.typedRequest?.collectionSummaryIntent === true
+      && String(semanticPlan?.typedRequest?.domain || semanticPlan?.domain || "").toUpperCase() === "OFFERS";
     const deferProductAwarenessForScreenHelp = shouldDeferProductAwarenessForScreenHelp({
       genericCurrentSurfaceGuidance,
       canonicalSurfaceView,
+      collectionRead: authorizedOfferCollectionRead,
       relationRecordRequest,
       unsupportedCompanyAdminSurface,
       unresolvedUiTarget: ['UNRESOLVED_SHIFT_SURFACE', 'UNRESOLVED_UI_TARGET'].includes(String(semanticPlan.workflowIntent || '')),

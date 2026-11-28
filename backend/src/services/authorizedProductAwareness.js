@@ -795,7 +795,7 @@ function authorizedGuidanceSurface(user, domain) {
 
 export function isCompanyOfferCollectionReadPlan({ role, semanticPlan } = {}) {
   const typedTaskType = String(semanticPlan?.typedRequest?.taskType || semanticPlan?.taskType || "").toUpperCase();
-  return String(role || "").toUpperCase() === "COMPANY"
+  return ["ROOM", "COMPANY", "SUPER_ADMIN"].includes(String(role || "").toUpperCase())
     && semanticPlan?.requestedDomains?.includes("OFFERS")
     && ["OPEN_OFFER_SURFACE", "VIEW_OFFER_SURFACE"].includes(String(semanticPlan?.workflowIntent || ""))
     && ["SCREEN_CONTEXT", "OPEN_SURFACE", "VIEW", "COUNT"].includes(typedTaskType)

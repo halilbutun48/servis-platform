@@ -1473,7 +1473,8 @@ function hasOfferCollectionSummaryRequest(text) {
   const collectionCue = /\b(?:neler|hangileri|liste|listele|listesi|ozet|ozeti|envanter)\p{L}*\b/iu.test(normalized);
   const pluralStatusCue = /\b(?:durum(?:u|unu|lari|larini|leri|lerini)?|sirala|siralar|sir[ae]layalim|siralar\s+misin)\b/iu.test(normalized)
     && /\b(?:teklif|offer|rfq)\p{L}*(?:ler|ları|leri)\b/iu.test(normalized);
-  return offerMention && (collectionCue || pluralStatusCue);
+  const possessiveViewCue = /\bteklifler(?:im|imi|imiz|in|ini)\b[\s\S]{0,24}\b(?:goster|gor(?:mek)?|listele)\p{L}*\b/iu.test(normalized);
+  return offerMention && (collectionCue || pluralStatusCue || possessiveViewCue);
 }
 
 // A status-qualified plural collection request remains a collection query
