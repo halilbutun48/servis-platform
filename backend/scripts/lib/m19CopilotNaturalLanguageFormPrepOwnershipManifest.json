@@ -17,6 +17,42 @@
       "currentHeadScope": false
     },
     {
+      "path": "backend/src/databaseTarget.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "backend/src/databaseTarget.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "F27C40E27A06A66BF0AD0BAC5F810B4553857E43A8AD041EEEE0D0A3718CF1A1",
+      "normalizedSha256": "F27C40E27A06A66BF0AD0BAC5F810B4553857E43A8AD041EEEE0D0A3718CF1A1"
+    },
+    {
+      "path": "backend/src/prisma.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "backend/src/prisma.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "767241E6D4068A2E2A1918A140160FFFD22135526FD40BA95CBB409C1F202795",
+      "normalizedSha256": "767241E6D4068A2E2A1918A140160FFFD22135526FD40BA95CBB409C1F202795"
+    },
+    {
+      "path": "infra/docker-compose.clean-demo.yml",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "infra/docker-compose.clean-demo.yml",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_INFRASTRUCTURE",
+      "currentHeadScope": true,
+      "rawSha256": "13C0F468716EA1D46645CD400B90793EF473D09D49DE869980C8BCF82E32329D",
+      "normalizedSha256": "13C0F468716EA1D46645CD400B90793EF473D09D49DE869980C8BCF82E32329D"
+    },
+    {
       "path": "backend/scripts/lib/milestoneOwnershipAuthority.js",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
@@ -282,8 +318,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "CFCE68CC0B5787CC3EECF74D15504303117E38697CB96C1B205CC16ECA6B139A",
       "historicalNormalizedSha256": "CFCE68CC0B5787CC3EECF74D15504303117E38697CB96C1B205CC16ECA6B139A",
-      "rawSha256": "10E285581A2FDEC7F8D6A1588A5E2E4A38479025DD55A918E278A8206975DB13",
-      "normalizedSha256": "10E285581A2FDEC7F8D6A1588A5E2E4A38479025DD55A918E278A8206975DB13"
+      "rawSha256": "26DC558DE17CF68D6E786439746468FBBC57C9EA6CFA53D5A44CE8E196A66830",
+      "normalizedSha256": "26DC558DE17CF68D6E786439746468FBBC57C9EA6CFA53D5A44CE8E196A66830"
     },
     {
       "path": "backend/scripts/database_migration_baseline_and_live_adoption_01_check.js",
@@ -299,8 +335,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "37A33AB3DC21F52ECF98FCA4C1F22C195210A41C6ADBD5651C9BC696F9D64EEB",
       "historicalNormalizedSha256": "37A33AB3DC21F52ECF98FCA4C1F22C195210A41C6ADBD5651C9BC696F9D64EEB",
-      "rawSha256": "3B8AA5F0EDAF5C1FE24B346EDBDA41235BC3562E769799C1C26C51CFA36C4974",
-      "normalizedSha256": "3B8AA5F0EDAF5C1FE24B346EDBDA41235BC3562E769799C1C26C51CFA36C4974"
+      "rawSha256": "F6443E47CAAF44CC6DC368D7A7280E92BC268096BB14D5F9BFA3C1714A59552A",
+      "normalizedSha256": "F6443E47CAAF44CC6DC368D7A7280E92BC268096BB14D5F9BFA3C1714A59552A"
     },
     {
       "path": "backend/scripts/database_migration_baseline_and_live_adoption_01_ci.mjs",
@@ -316,8 +352,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "EC8A061E67A3DDA15BCEA80CDC192E6B82F75C6A4AB01FFBA4CA544E9D0D78BE",
       "historicalNormalizedSha256": "EC8A061E67A3DDA15BCEA80CDC192E6B82F75C6A4AB01FFBA4CA544E9D0D78BE",
-      "rawSha256": "F1C9B4C919FFD19E4D8E75584E6A2954343A3FD5DA047D892B6AF08167E32C90",
-      "normalizedSha256": "F1C9B4C919FFD19E4D8E75584E6A2954343A3FD5DA047D892B6AF08167E32C90"
+      "rawSha256": "87C3AC15B2DA148AFD3C25717CA3FADC3972C3C36E98E2ECE0E2D278304545E1",
+      "normalizedSha256": "87C3AC15B2DA148AFD3C25717CA3FADC3972C3C36E98E2ECE0E2D278304545E1"
     },
     {
       "path": "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
@@ -352,8 +388,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
       "currentHeadScope": true,
-      "rawSha256": "80D3C3A063AFAA55BC7C3EEA7483B56E1AC9BD42F0E1E233578BBF00970F9F63",
-      "normalizedSha256": "80D3C3A063AFAA55BC7C3EEA7483B56E1AC9BD42F0E1E233578BBF00970F9F63"
+      "rawSha256": "3684EB3EA9BFFDD271928B01833319557F4AA2ADE7F6E2B736EE5B1B6BFE0434",
+      "normalizedSha256": "3684EB3EA9BFFDD271928B01833319557F4AA2ADE7F6E2B736EE5B1B6BFE0434"
     },
     {
       "path": "backend/scripts/lib/currentHeadScopePolicy.js",
@@ -371,8 +407,20 @@
       "historicalNormalizedSha256": "841CC034FFA08A7D041CA816A20546F8A41902717411A59C7CA8532C520D8D9C",
       "preReconciliationRawSha256": "DD6B428DD6DD4E8DA83DCF305857929C09845BF308173F7A309EF5EADB96D94E",
       "preReconciliationNormalizedSha256": "DD6B428DD6DD4E8DA83DCF305857929C09845BF308173F7A309EF5EADB96D94E",
-      "rawSha256": "88B7E971D3503C0DF205888E9E648A747C247A8FC853A3093BE5377DB98AD737",
-      "normalizedSha256": "88B7E971D3503C0DF205888E9E648A747C247A8FC853A3093BE5377DB98AD737"
+      "rawSha256": "698E54E0B55CBE3C20C89529C794B90FDB78586765B1A79E044A33A118F7BB34",
+      "normalizedSha256": "698E54E0B55CBE3C20C89529C794B90FDB78586765B1A79E044A33A118F7BB34"
+    },
+    {
+      "path": "backend/scripts/lib/guardValidationEnvironment.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "backend/scripts/lib/guardValidationEnvironment.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_GOVERNANCE",
+      "currentHeadScope": true,
+      "rawSha256": "212BFBF446BACCC0A6357A83B571DE4DE0E0926513538FF2FBF04F8F0688C567",
+      "normalizedSha256": "212BFBF446BACCC0A6357A83B571DE4DE0E0926513538FF2FBF04F8F0688C567"
     },
     {
       "path": "backend/prisma/m18DemoFixtureFoundation.js",
@@ -387,6 +435,23 @@
       "normalizedSha256": "A566D7F1EF8E7145857E1B28EC596468D803A7BBC8F98FE8C8C1F1A7C02379B4"
     },
     {
+      "path": "backend/prisma/schema/identity.prisma",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_05_MIGRATION_CHAIN_RECONCILIATION",
+      "currentSourceEvidence": "backend/prisma/schema/identity.prisma",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_SCHEMA",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "ROOM_FINANCE_PRODUCT_ACCEPTED_BOUNDED",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "A87013F20A28C3504EFAD539E1ACBFAD3E43EDA053A03EF561E712D6DA47B437",
+      "historicalNormalizedSha256": "A87013F20A28C3504EFAD539E1ACBFAD3E43EDA053A03EF561E712D6DA47B437",
+      "rawSha256": "FEEF84A0F11EBD3BFCDC6A35401206F9C5C2847CEE1FA6F0CD5317DA339D6E54",
+      "normalizedSha256": "FEEF84A0F11EBD3BFCDC6A35401206F9C5C2847CEE1FA6F0CD5317DA339D6E54"
+    },
+    {
       "path": "backend/scripts/m19_revoke_worker_financial_writes.mjs",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
@@ -399,6 +464,74 @@
       "normalizedSha256": "8F2675C776F29034BB830A2976B51166C144859D674FAB5C07EC31668BA368A4"
     },
     {
+      "path": "backend/scripts/run_m0_latest.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/run_m0_latest.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "PRE_18_M0_STATIC_COMPATIBILITY_HISTORICAL_RECONCILIATION_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "1CED0FC50E66ED6284D0C27C3D18A074B6ED1493E7319356A240B68EDAF11FE2",
+      "historicalNormalizedSha256": "1CED0FC50E66ED6284D0C27C3D18A074B6ED1493E7319356A240B68EDAF11FE2",
+      "rawSha256": "C51DDB007A24719C7B9CAC010E3FB6BB308AFDAE72EB2C892A7D04FF75B3D77D",
+      "normalizedSha256": "C51DDB007A24719C7B9CAC010E3FB6BB308AFDAE72EB2C892A7D04FF75B3D77D"
+    },
+    {
+      "path": "backend/scripts/m18_gov001_create_authorization_contract_01_check.mjs",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/m18_gov001_create_authorization_contract_01_check.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "634B0FA319126679D31FBF90E51DF9766A2206EB8A930B1B280C38252F0CC816",
+      "historicalNormalizedSha256": "634B0FA319126679D31FBF90E51DF9766A2206EB8A930B1B280C38252F0CC816",
+      "rawSha256": "24141D65DD52CCE0B656D576646A6C1D1ABBA61317DE3F3F67DA99D24BDAB8AE",
+      "normalizedSha256": "24141D65DD52CCE0B656D576646A6C1D1ABBA61317DE3F3F67DA99D24BDAB8AE"
+    },
+    {
+      "path": "backend/scripts/m18_cont29_passkey_p1_contract_check.mjs",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/m18_cont29_passkey_p1_contract_check.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "F824E17D3C8523C1520D1A97F755CDEA84F127F41F14FE1B7C8F66BA1E97176A",
+      "historicalNormalizedSha256": "F824E17D3C8523C1520D1A97F755CDEA84F127F41F14FE1B7C8F66BA1E97176A",
+      "rawSha256": "514399ECD1D0E1AE1E01A8A38F6B17824EE765C36F5D92E9E7D02B9A524F3AF7",
+      "normalizedSha256": "514399ECD1D0E1AE1E01A8A38F6B17824EE765C36F5D92E9E7D02B9A524F3AF7"
+    },
+    {
+      "path": "backend/scripts/m18_cont76_passkey_cross_device_enrollment_check.mjs",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/m18_cont76_passkey_cross_device_enrollment_check.mjs",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "B55B5EED6BE628D526E7A59E132276955D3564CBBDCC468F73BC043ACABAA15F",
+      "historicalNormalizedSha256": "B55B5EED6BE628D526E7A59E132276955D3564CBBDCC468F73BC043ACABAA15F",
+      "rawSha256": "AF3884A9CCD8659C6C2E81FB189AFB20836043685CDB7DC7C15FC8E8FE8DD118",
+      "normalizedSha256": "AF3884A9CCD8659C6C2E81FB189AFB20836043685CDB7DC7C15FC8E8FE8DD118"
+    },
+    {
       "path": "backend/src/ai/service.roomFinanceSelection.test.js",
       "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
       "acceptance": "PASS",
@@ -409,6 +542,40 @@
       "currentHeadScope": true,
       "rawSha256": "2990697266F44F413DB11FD29BA9B708997EDCEE704F0F509405129A6330EBA4",
       "normalizedSha256": "2990697266F44F413DB11FD29BA9B708997EDCEE704F0F509405129A6330EBA4"
+    },
+    {
+      "path": "backend/scripts/canonical_docker_lifecycle.continuation234.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_04_TARGETED_SOURCE_ACCEPTANCE",
+      "currentSourceEvidence": "backend/scripts/canonical_docker_lifecycle.continuation234.test.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "AA0AE15AB7DD25FF51C17F61E745F81A124DF86D039D2AF7E80EBCF78F5151F5",
+      "normalizedSha256": "AA0AE15AB7DD25FF51C17F61E745F81A124DF86D039D2AF7E80EBCF78F5151F5",
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_CANONICAL_SOURCE_RECOVERY_SOURCE_CLOSURE_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "09F9E231284C9E9DCEA4845C8703C3F06613D5CFADD5F374711A63D09F249283",
+      "historicalNormalizedSha256": "09F9E231284C9E9DCEA4845C8703C3F06613D5CFADD5F374711A63D09F249283"
+    },
+    {
+      "path": "tools/repo_contract_state.json",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_03_OWNERSHIP_AUTHORITY_CHECK",
+      "currentSourceEvidence": "tools/repo_contract_state.json",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_GOVERNANCE",
+      "currentHeadScope": true,
+      "supersedesHistoricalIdentity": true,
+      "historicalOwner": "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01",
+      "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
+      "historicalRawSha256": "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7",
+      "historicalNormalizedSha256": "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7",
+      "rawSha256": "2209BF1AE61BD1B70D5522E58C0FAAFB296F7743C7222E26EDBE9207EA1DC290",
+      "normalizedSha256": "2209BF1AE61BD1B70D5522E58C0FAAFB296F7743C7222E26EDBE9207EA1DC290"
     },
     {
       "path": "docs/evidence/m19-isolated-migration-change-control-review-record.md",

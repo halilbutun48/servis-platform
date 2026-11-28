@@ -98,6 +98,34 @@ const CURRENT_HEAD_RETAINED_M18_MIGRATION_GOVERNANCE_IDENTITIES = Object.freeze(
   { path: "backend/scripts/lib/currentHeadScopePolicy.js", sha256: "841CC034FFA08A7D041CA816A20546F8A41902717411A59C7CA8532C520D8D9C", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
 ]);
 
+// The lifecycle checker remains an M18-owned historical source, while its
+// parameterized Compose contract is superseded by the current M19 runtime
+// proof. Keep that exact historical identity in the existing current-head
+// authority so the later manifest can record an explicit supersession.
+const CURRENT_HEAD_RETAINED_M18_LIFECYCLE_IDENTITIES = Object.freeze([
+  { path: "backend/scripts/canonical_docker_lifecycle.continuation234.test.js", sha256: "09F9E231284C9E9DCEA4845C8703C3F06613D5CFADD5F374711A63D09F249283", owner: "M18_CANONICAL_SOURCE_RECOVERY_SOURCE_CLOSURE_01" },
+]);
+
+// The repo-contract state is an existing M18 governance source. Its current
+// hot-file policy update is explicitly owned by M19; retain the previous
+// exact identity here so the active manifest can record a real supersession.
+const CURRENT_HEAD_RETAINED_M18_REPO_POLICY_IDENTITIES = Object.freeze([
+  { path: "tools/repo_contract_state.json", sha256: "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
+]);
+
+const CURRENT_HEAD_RETAINED_M18_PRISMA_IDENTITIES = Object.freeze([
+  { path: "backend/prisma/schema/identity.prisma", sha256: "A87013F20A28C3504EFAD539E1ACBFAD3E43EDA053A03EF561E712D6DA47B437", owner: "ROOM_FINANCE_PRODUCT_ACCEPTED_BOUNDED" },
+]);
+
+const CURRENT_HEAD_RETAINED_M18_GOVERNANCE_IDENTITIES = Object.freeze([
+  { path: "backend/scripts/m18_gov001_create_authorization_contract_01_check.mjs", sha256: "634B0FA319126679D31FBF90E51DF9766A2206EB8A930B1B280C38252F0CC816", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
+]);
+
+const CURRENT_HEAD_RETAINED_M18_PASSKEY_GOVERNANCE_IDENTITIES = Object.freeze([
+  { path: "backend/scripts/m18_cont29_passkey_p1_contract_check.mjs", sha256: "F824E17D3C8523C1520D1A97F755CDEA84F127F41F14FE1B7C8F66BA1E97176A", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
+  { path: "backend/scripts/m18_cont76_passkey_cross_device_enrollment_check.mjs", sha256: "B55B5EED6BE628D526E7A59E132276955D3564CBBDCC468F73BC043ACABAA15F", owner: "M18_COPILOT_UI_ELEMENT_ANCHOR_AND_GUIDED_HIGHLIGHT_01" },
+]);
+
 // Screen-context authority has a distinct owner from presentation identity.
 // These exact pins were accepted by the bounded route-policy, stale-context,
 // Floating/full Copilot and server-hint isolation contract. They do not grant
@@ -308,6 +336,11 @@ export const PRE18_HISTORICAL_CURRENT_HEAD_IDENTITIES = Object.freeze([
   ...CURRENT_HEAD_APPROVED_SCREEN_CONTEXT_AUTHORITY_ACCEPTANCE,
   ...CURRENT_HEAD_APPROVED_SEFER_ABI_SEMANTIC_REASONING_ACCEPTANCE,
   ...CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES,
+  ...CURRENT_HEAD_RETAINED_M18_LIFECYCLE_IDENTITIES,
+  ...CURRENT_HEAD_RETAINED_M18_REPO_POLICY_IDENTITIES,
+  ...CURRENT_HEAD_RETAINED_M18_PRISMA_IDENTITIES,
+  ...CURRENT_HEAD_RETAINED_M18_GOVERNANCE_IDENTITIES,
+  ...CURRENT_HEAD_RETAINED_M18_PASSKEY_GOVERNANCE_IDENTITIES,
   ...CURRENT_HEAD_RETAINED_M18_MIGRATION_GOVERNANCE_IDENTITIES,
 ]);
 

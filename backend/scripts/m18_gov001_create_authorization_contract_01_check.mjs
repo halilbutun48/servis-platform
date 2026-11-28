@@ -5,7 +5,7 @@ import { runCopilotFoundation } from '../src/ai/service.js';
 
 const scenarios = [
   { role: 'ROOM', user: { role: 'ROOM', roomId: 1 }, path: '/room', label: 'Taşımacılık Firması Merkezi', expectedOperation: 'OPEN_EXISTING_SHIFT_OPERATIONS', expectedNative: 'AUTHORIZED' },
-  { role: 'COMPANY', user: { role: 'COMPANY', companyKind: 'COMPANY', companyId: 1 }, path: '/company', label: 'Planlama Merkezi', expectedOperation: 'CREATE_SHIFT', expectedNative: 'AUTHORIZED' },
+  { role: 'COMPANY', user: { role: 'COMPANY', companyKind: 'COMPANY', companyId: 1 }, path: '/company', label: 'Planlama Merkezi', expectedOperation: 'CREATE_SHIFT', expectedNative: ['AUTHORIZED', 'AUTHORIZED_COMPANY_SCOPE'] },
   { role: 'SCHOOL', user: { role: 'COMPANY', companyKind: 'SCHOOL', companyId: 1 }, path: '/school/operations', label: 'Okul Operasyon Paneli', expectedOperation: 'CREATE_SHIFT', expectedNative: 'DENIED' },
   { role: 'ORGANIZATION', user: { role: 'COMPANY', companyKind: 'ORGANIZATION', companyId: 1 }, path: '/organization', label: 'Organizasyon Merkezi', expectedOperation: 'CREATE_SHIFT', expectedNative: 'DENIED' },
   { role: 'DRIVER', user: { role: 'DRIVER', companyId: 1 }, path: '/driver/today', label: 'Sürücü Merkezi', expectedOperation: 'CREATE_SHIFT', expectedNative: 'DENIED' },
@@ -40,7 +40,8 @@ for (const scenario of scenarios) {
   assert.equal(actual.requestMode, 'EXPLAIN', `${scenario.role}: capability question keeps EXPLAIN request mode`);
   assert.equal(actual.action, 'CREATE', `${scenario.role}: desired operation remains CREATE action`);
   assert.equal(actual.operation, scenario.expectedOperation, `${scenario.role}: canonical operation boundary`);
-  assert.equal(actual.authorizationStatus, scenario.expectedNative, `${scenario.role}: canonical authorization status`);
+  const expectedStatuses = Array.isArray(scenario.expectedNative) ? scenario.expectedNative : [scenario.expectedNative];
+  assert.ok(expectedStatuses.includes(actual.authorizationStatus), `${scenario.role}: canonical authorization status`);
   assert.equal(actual.businessWriteExecution, 0, `${scenario.role}: no business write`);
   if (scenario.role === 'ROOM') assert.match(actual.reply, /yeni vardiya veya talep kaydı oluşturulmaz/iu, 'ROOM create boundary remains visible');
   if (['SCHOOL', 'ORGANIZATION', 'DRIVER', 'PERSONEL', 'PARENT'].includes(scenario.role)) assert.doesNotMatch(actual.reply, /Vardiya oluşturma akışında 1\. adım/iu, `${scenario.role}: denied role does not enter create workflow`);

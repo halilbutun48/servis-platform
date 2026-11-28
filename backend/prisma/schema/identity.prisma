@@ -344,8 +344,8 @@ model PasskeyEnrollmentRequest {
   enrollmentApproval PasskeyEnrollmentApproval?
 
   @@index([targetUserId, status, expiresAt])
-  @@index([targetUserId, action, status, expiresAt])
-  @@index([sessionBindingHash, status, expiresAt])
+  @@index([targetUserId, action, status, expiresAt], map: "PasskeyEnrollmentRequest_targetUserId_action_status_expiresAt_i")
+  @@index([sessionBindingHash, status, expiresAt], map: "PasskeyEnrollmentRequest_sessionBindingHash_status_expiresAt_id")
   @@index([roomId, status, expiresAt])
   @@index([approvedByUserId, createdAt])
 }

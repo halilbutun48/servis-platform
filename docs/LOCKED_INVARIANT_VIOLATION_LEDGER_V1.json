@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-27T20:12:34.698Z",
-  "runtimeBuildIdentity": "branch=m19-copilot-natural-language-form-prep-01;head=2cff9719f01e1b54bed0e956da6f0f4167ac99de;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-28T08:07:27.006Z",
+  "runtimeBuildIdentity": "branch=;head=252080ac151da3baaf20733e4bb0e6a4dff19e7e;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -54,9 +54,25 @@
         ]
       },
       {
+        "path": "AGENTS.md",
+        "bytes": 58946,
+        "rawSha256": "13D4837252E1ECAC4E1F91DE347D29175BCA219AD4AC6BA59F195C4F8F1B1F07",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "README.md",
+        "bytes": 8490,
+        "rawSha256": "4808D31DD5E413A986C5DE12AE9CD0F7EA5F18EC253EB96D6D2697BC52183AF9",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/Dockerfile",
-        "bytes": 845,
-        "rawSha256": "38460A8A954A97D9923BD37D9A8DF88D5507059E6A79F602B8B3426C33872DB0",
+        "bytes": 806,
+        "rawSha256": "ACFD7AC46EC524600E09B406CF8F7307C6ECD53133E07DAC14BD236FCCF0A7CA",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -294,6 +310,14 @@
         ]
       },
       {
+        "path": "backend/prisma/migrations/20261125210000_m18_passkey_cross_device_enrollment/migration.sql",
+        "bytes": 643,
+        "rawSha256": "4B0968C012F416CBB094842369C51326F13C3032E5B0D84AB422A0D9EBB48C90",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/prisma/schema/commercial.prisma",
         "bytes": 15610,
         "rawSha256": "0CC039A0FB0DB619557DC159176BAD9D74802A8DD5B5344CD24F127D7867A7E7",
@@ -311,8 +335,8 @@
       },
       {
         "path": "backend/prisma/schema/identity.prisma",
-        "bytes": 17920,
-        "rawSha256": "1A29BC62C9AAC3E4AC039B64A5B925A3A97B4C5F101AFDCD67CC587FC3674058",
+        "bytes": 18328,
+        "rawSha256": "FEEF84A0F11EBD3BFCDC6A35401206F9C5C2847CEE1FA6F0CD5317DA339D6E54",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -390,6 +414,14 @@
         ]
       },
       {
+        "path": "backend/scripts/auth_stepup_dev_toggle_01_check.js",
+        "bytes": 13776,
+        "rawSha256": "15BF10E4D66606F332AE75769C446D6ED4D0DDA749B377EC3815D1E7C1783D99",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/scripts/boarding_change_request_entry_01_check.js",
         "bytes": 20411,
         "rawSha256": "1FBD83AB97B911ADEE3EECD8814EAED51934328BB7565C89D8DE22F517D94410",
@@ -439,8 +471,8 @@
       },
       {
         "path": "backend/scripts/canonical_docker_lifecycle.continuation234.test.js",
-        "bytes": 7381,
-        "rawSha256": "A60547D6BEC310654680ED5B55C2BA95758F9F34D81B12E0D2DEC6870F57E244",
+        "bytes": 10698,
+        "rawSha256": "AA0AE15AB7DD25FF51C17F61E745F81A124DF86D039D2AF7E80EBCF78F5151F5",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -719,16 +751,24 @@
       },
       {
         "path": "backend/scripts/database_backup_retention_and_integrity_01_acceptance.mjs",
-        "bytes": 35119,
-        "rawSha256": "AB5954BDBE4E79E100D5C161670F76BEF36B0E592D685B0972A957D3F5F32EA5",
+        "bytes": 35223,
+        "rawSha256": "FA427E052888FDE920F5561DD9D4F52506C0E6565DEFDA9D8316DCF6B298B647",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "backend/scripts/database_backup_retention_and_integrity_01_check.js",
+        "bytes": 10760,
+        "rawSha256": "FAAB0A6B7D8019AC9828BC42712800FA56C705B4FFF9C05BE188CBEF1B54DE51",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/scripts/database_migration_baseline_and_live_adoption_01.mjs",
-        "bytes": 52635,
-        "rawSha256": "10E285581A2FDEC7F8D6A1588A5E2E4A38479025DD55A918E278A8206975DB13",
+        "bytes": 52637,
+        "rawSha256": "26DC558DE17CF68D6E786439746468FBBC57C9EA6CFA53D5A44CE8E196A66830",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -736,7 +776,7 @@
       {
         "path": "backend/scripts/database_migration_baseline_and_live_adoption_01_check.js",
         "bytes": 10297,
-        "rawSha256": "3B8AA5F0EDAF5C1FE24B346EDBDA41235BC3562E769799C1C26C51CFA36C4974",
+        "rawSha256": "F6443E47CAAF44CC6DC368D7A7280E92BC268096BB14D5F9BFA3C1714A59552A",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -744,7 +784,7 @@
       {
         "path": "backend/scripts/database_migration_baseline_and_live_adoption_01_ci.mjs",
         "bytes": 6409,
-        "rawSha256": "F1C9B4C919FFD19E4D8E75584E6A2954343A3FD5DA047D892B6AF08167E32C90",
+        "rawSha256": "87C3AC15B2DA148AFD3C25717CA3FADC3972C3C36E98E2ECE0E2D278304545E1",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -767,8 +807,16 @@
       },
       {
         "path": "backend/scripts/docker_lifecycle_producer_contract.test.mjs",
-        "bytes": 20185,
-        "rawSha256": "843957FE79469500F2A982718EEDDBC5768A37EDC9FB704E790FA72F7FCED774",
+        "bytes": 21439,
+        "rawSha256": "5520C2B9D9442BD50C3DAFAAA28627B24411D8100F0633E80F8BFFF4BC12A87F",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "backend/scripts/docs_ssot_pack_check.js",
+        "bytes": 7481,
+        "rawSha256": "2F582752E6C97A1AC33CD28ABE5CB755CE402306D45EA5E75BBC85B5830A9EFC",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -871,16 +919,16 @@
       },
       {
         "path": "backend/scripts/lib/currentHeadScopePolicy.js",
-        "bytes": 16745,
-        "rawSha256": "DD6B428DD6DD4E8DA83DCF305857929C09845BF308173F7A309EF5EADB96D94E",
+        "bytes": 19456,
+        "rawSha256": "698E54E0B55CBE3C20C89529C794B90FDB78586765B1A79E044A33A118F7BB34",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/scripts/lib/dockerLifecycleContract.mjs",
-        "bytes": 16519,
-        "rawSha256": "BD302976372BB57ECD1FB96A579FF2E0529B1BFF5158CFB831A083459E93B689",
+        "bytes": 24938,
+        "rawSha256": "397F04534D35FE6C9DF527EA8466EE27890F29FCF40642E41EF15D188DF4EDE7",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -1151,8 +1199,8 @@
       },
       {
         "path": "backend/scripts/m18_cont29_passkey_p1_contract_check.mjs",
-        "bytes": 4818,
-        "rawSha256": "F824E17D3C8523C1520D1A97F755CDEA84F127F41F14FE1B7C8F66BA1E97176A",
+        "bytes": 5152,
+        "rawSha256": "514399ECD1D0E1AE1E01A8A38F6B17824EE765C36F5D92E9E7D02B9A524F3AF7",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -1263,8 +1311,8 @@
       },
       {
         "path": "backend/scripts/m18_cont32_passkey_step_up_p3a_check.mjs",
-        "bytes": 4330,
-        "rawSha256": "0E2A53F5DA548EF4181858958B833F137DC50D25B5DBCBCAE616D9FE802F63A3",
+        "bytes": 5837,
+        "rawSha256": "CCF9C2AF93022C5F8F04C118E46CDD534D8D0079AF671FC048B947A5F43D5904",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -1534,6 +1582,14 @@
         ]
       },
       {
+        "path": "backend/scripts/m18_cont76_passkey_cross_device_enrollment_check.mjs",
+        "bytes": 5626,
+        "rawSha256": "AF3884A9CCD8659C6C2E81FB189AFB20836043685CDB7DC7C15FC8E8FE8DD118",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/scripts/m18_continuation_morphology_01_check.js",
         "bytes": 5675,
         "rawSha256": "DE5AED41E5EE47D0D888928C74FB07CF184EA87773265E634911A66F590B9F00",
@@ -1791,8 +1847,8 @@
       },
       {
         "path": "backend/scripts/m18_gov001_create_authorization_contract_01_check.mjs",
-        "bytes": 3941,
-        "rawSha256": "634B0FA319126679D31FBF90E51DF9766A2206EB8A930B1B280C38252F0CC816",
+        "bytes": 4091,
+        "rawSha256": "24141D65DD52CCE0B656D576646A6C1D1ABBA61317DE3F3F67DA99D24BDAB8AE",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -2983,8 +3039,16 @@
       },
       {
         "path": "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
-        "bytes": 10961,
-        "rawSha256": "CF3D72FF68AEF0C07C52B33F4353F4794796C3BD7B426C79144EDBF8E4A1F583",
+        "bytes": 11177,
+        "rawSha256": "6B0F1EDF2A263A653A9BBA37F766B009FA94DCB4F4C0C27447AD910B253FAE49",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "backend/scripts/m19_revoke_worker_financial_writes.mjs",
+        "bytes": 671,
+        "rawSha256": "8F2675C776F29034BB830A2976B51166C144859D674FAB5C07EC31668BA368A4",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -3231,8 +3295,8 @@
       },
       {
         "path": "backend/scripts/run_m0_latest.js",
-        "bytes": 11003,
-        "rawSha256": "0BE4FFE0A22A1637CC81C47CE3837A2F3128061F05CC2351AD34EAA9066BF7C2",
+        "bytes": 11673,
+        "rawSha256": "C51DDB007A24719C7B9CAC010E3FB6BB308AFDAE72EB2C892A7D04FF75B3D77D",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4384,8 +4448,8 @@
       },
       {
         "path": "backend/src/ai/jobGuide/screenCatalog.js",
-        "bytes": 88008,
-        "rawSha256": "C83427770B6C4FBF77F03855DD4AA1A7AF0229F0C324981BE7EEF2EDFCC2D811",
+        "bytes": 89830,
+        "rawSha256": "A8CD38426F1624B5FAE5835A6CF14A6BD5C37AC3DD8F0DDBB9BDD197360D8387",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4400,8 +4464,8 @@
       },
       {
         "path": "backend/src/ai/jobGuide/screenCatalog.roomCompany.js",
-        "bytes": 90000,
-        "rawSha256": "28BAFD279B0EED5E0AA3823552677BBB896F47E4C4FA5849CE4D510ECEB54E5C",
+        "bytes": 93495,
+        "rawSha256": "31911C9F87E7A2E5CD1348DFD669F3469AAB9F31DA8559A5679AC3F04C16BC38",
         "authority": [
           "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES",
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
@@ -4498,6 +4562,14 @@
         ]
       },
       {
+        "path": "backend/src/auth/accessToken.js",
+        "bytes": 401,
+        "rawSha256": "452DA836C830F56A9A7359BEA439DA1356AE63E620C395CBA242EFF72950FFB3",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "backend/src/auth/jwt.js",
         "bytes": 413,
         "rawSha256": "6AE6A4C8E94BEFCA5FD569FBD6B3401C93A76FDA8ED66FC902128C899FDEABB3",
@@ -4507,16 +4579,24 @@
       },
       {
         "path": "backend/src/auth/middleware.js",
-        "bytes": 8096,
-        "rawSha256": "5D1D2D32832E6901AEAC324CCB2454FBC1919935216BE9770FDEE32EAB8C1B7B",
+        "bytes": 8581,
+        "rawSha256": "DFCDCFA8963017EE9F9563D63AA231F87BE523A153FA1647786A503ED06A9781",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "backend/src/auth/passkey.js",
-        "bytes": 56937,
-        "rawSha256": "2518CAFE3062A705BE2D5CEE24E58C3CD43539F9B2866C597B1A65030AEE5EB7",
+        "bytes": 70163,
+        "rawSha256": "D10D877E09883A6B030167F8678B9FFDACEA31817741A14F4233B591E40C3467",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "backend/src/auth/passkeyCrossDeviceEnrollment.test.js",
+        "bytes": 9915,
+        "rawSha256": "51401F4C499C69CC4297F829C2B18683B0D8FF30EB178ED3E8135F12CE77649F",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4539,8 +4619,8 @@
       },
       {
         "path": "backend/src/auth/securityPolicy.js",
-        "bytes": 2869,
-        "rawSha256": "E21EAF0662E29AE3DEF74F047FAA1B9A38972B0465A40701DB8844EBFCD65206",
+        "bytes": 4088,
+        "rawSha256": "E564225E1B6C33E3312326735D4B98D1CF825BEF3E6FF8C4812348C4C1E8B3C5",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -4555,8 +4635,8 @@
       },
       {
         "path": "backend/src/databaseTarget.js",
-        "bytes": 5129,
-        "rawSha256": "2B9DDF8B0EB582D091A2B453403C4CA3719486CCE51FF35EE9D91E5B38017544",
+        "bytes": 5405,
+        "rawSha256": "F27C40E27A06A66BF0AD0BAC5F810B4553857E43A8AD041EEEE0D0A3718CF1A1",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5427,8 +5507,8 @@
       },
       {
         "path": "backend/src/ops/databaseBackupService.js",
-        "bytes": 26010,
-        "rawSha256": "A650D773B95D08C017A02F77685AA9532575E8E99FB60D69279EFF8C6C341453",
+        "bytes": 27242,
+        "rawSha256": "18145B65A8EC5BB474D2F531B93378C399DF28491B81DEA3AAF96E79A5B82F11",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5507,8 +5587,8 @@
       },
       {
         "path": "backend/src/prisma.test.js",
-        "bytes": 4108,
-        "rawSha256": "187C571B4FE2F75D485B22EA1C116AB812D9497F5C14A7B28197D8CA015E3DC9",
+        "bytes": 4418,
+        "rawSha256": "767241E6D4068A2E2A1918A140160FFFD22135526FD40BA95CBB409C1F202795",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5547,8 +5627,8 @@
       },
       {
         "path": "backend/src/routes/auth.js",
-        "bytes": 34466,
-        "rawSha256": "F3D1F84D203E31C6C40FCBF518C6C8BAF8F290EEB398324138F62F0D9C0EA176",
+        "bytes": 34618,
+        "rawSha256": "0E3B0F7870C4DC7D7C3DC2530A2802FAAEDF74ACA7A07458F9B3B516B9720956",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5763,8 +5843,8 @@
       },
       {
         "path": "backend/src/routes/passkeys.js",
-        "bytes": 7003,
-        "rawSha256": "1345EB6E9AF14733B7527F56D1BC38167F60CFBA9F7BFED033C10CEA5CD9FD08",
+        "bytes": 8489,
+        "rawSha256": "8E616194D15E9C8093E9921D8F676F3328E391B15113877B6AF33544AEA20B30",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -5979,8 +6059,8 @@
       },
       {
         "path": "backend/src/server.js",
-        "bytes": 17564,
-        "rawSha256": "9594D23DBC9428019B319D6AED0E80DCED59954AA0BF0D152FF056DCB4D0FB51",
+        "bytes": 17662,
+        "rawSha256": "DD349B689AF5B5BACDB872A01D77E6ABDDDDCD6D2D6825E550A025CADAD77AD5",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6061,8 +6141,8 @@
       },
       {
         "path": "backend/src/services/authorizedProductAwareness.js",
-        "bytes": 305250,
-        "rawSha256": "5B4CD5A6BA773503684EE2187A4AF6AF6689047370320400798F01B3CAD76B47",
+        "bytes": 311089,
+        "rawSha256": "1EA3805CF6437E11E722A851342B57E036A64E671ABF49822C6A3220E563AC7C",
         "authority": [
           "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES",
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
@@ -6078,8 +6158,8 @@
       },
       {
         "path": "backend/src/services/authorizedProductAwareness.scope.test.js",
-        "bytes": 4215,
-        "rawSha256": "BC29473DCF8204AACBE18DA5DCA9E022F2D5DEFF54BF621C8EBFCA554B43BEE4",
+        "bytes": 5333,
+        "rawSha256": "B58705A485E6446332DB92F52DE2FF8485DC24091B338CCB317873219A682F0C",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6399,9 +6479,41 @@
         ]
       },
       {
+        "path": "docs/AGENTS.md",
+        "bytes": 38187,
+        "rawSha256": "B501274F149E80875972CB87FA5AD61B878D7E424745193009A6195107B540C1",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/CHECKLIST_SSOT.md",
+        "bytes": 21069,
+        "rawSha256": "E7E26D2BB944758A6CE53D5D6EFF254E4E130180A39376258B63AA440171F453",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/DATABASE_BACKUP_RETENTION_AND_INTEGRITY_01.md",
+        "bytes": 11119,
+        "rawSha256": "673018F42E629026E4E6EE3F14ED200AE41ABF9834CB48E122396C343D9F3A3C",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "docs/DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01.md",
-        "bytes": 4992,
-        "rawSha256": "CA2E4A22C9630A3D05F7E20EF6A75A3525105A11C0D386EAFEDF0C0B9FE9F370",
+        "bytes": 5421,
+        "rawSha256": "3684EB3EA9BFFDD271928B01833319557F4AA2ADE7F6E2B736EE5B1B6BFE0434",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/E2E_SMOKE_01_DEMO_ACCEPTANCE.md",
+        "bytes": 6199,
+        "rawSha256": "B035B0A59F0406D2A8988390000368CA290CFDB421D3D86D7C8F60CE3C0789C6",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6423,9 +6535,25 @@
         ]
       },
       {
+        "path": "docs/MILESTONE_REGISTRY_V1.md",
+        "bytes": 46725,
+        "rawSha256": "FB9BA498D65D88DDA7F9A2EBF83D89B2C29AF4D1455636DB189EBFF2B95CB0B8",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "docs/MOBILE_WEB_FINAL_01.md",
         "bytes": 3706,
         "rawSha256": "36739B4B98E607CAEB000591BDA978F02907C44110F62892792DC290A5322415",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/NEXT_BACKLOG_V1.md",
+        "bytes": 65803,
+        "rawSha256": "CDF03978C2AB6BA22448CAB8EA4F2AB81DA0A1E77AECD4F10CF66D7BBA01D4DB",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6439,6 +6567,14 @@
         ]
       },
       {
+        "path": "docs/PRIMER_SSOT.md",
+        "bytes": 82468,
+        "rawSha256": "34899F5059D10BA7A36EA5E1CB76B592758B9DA60F3D2D2FF5F9732E895291DE",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "docs/QUALITY_GATE_FINAL_01.md",
         "bytes": 4097,
         "rawSha256": "348258DBBF9EC7931907A3615A36541AE3F7EAFA106A84FC8E51C4E04E71F980",
@@ -6447,9 +6583,33 @@
         ]
       },
       {
+        "path": "docs/RUNBOOK_DOCS_SSOT_PACK.md",
+        "bytes": 1707,
+        "rawSha256": "E2F9EB786C44802EECCB6C7947F2F146743566AA1B952161569501A74721D12B",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
         "path": "docs/SCRIPT_HARNESS_CONSOLIDATION_01.md",
-        "bytes": 723347,
-        "rawSha256": "105BFEA4229DD072DDFDD79D4A47C15BE857F733EB3D2F39C9EF9186A46CFED9",
+        "bytes": 725942,
+        "rawSha256": "ADB89DFE7EB5A27FC7554344E0B732B5E4A99636F6016AC81E92B0E824571333",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/SCRIPT_KILAVUZU_MILESTONE_HARITASI.md",
+        "bytes": 172557,
+        "rawSha256": "2B536CB2270ED84DEF2F5A5F337A9AFBDE4D95B40662C344E18BA5C0DF4E4246",
+        "authority": [
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
+        ]
+      },
+      {
+        "path": "docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md",
+        "bytes": 18646,
+        "rawSha256": "E403C04C07598C0B87194F1999A58FEE88F4934B2916BAA1DF9455462425406F",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6512,8 +6672,8 @@
       },
       {
         "path": "infra/docker-compose.clean-demo.yml",
-        "bytes": 6388,
-        "rawSha256": "7C96BE5DC950BBBC710447559974E98345C2D8A35686E357723B2CC51C7A3FD0",
+        "bytes": 7245,
+        "rawSha256": "13C0F468716EA1D46645CD400B90793EF473D09D49DE869980C8BCF82E32329D",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6560,8 +6720,8 @@
       },
       {
         "path": "tools/repo_contract_state.json",
-        "bytes": 87698,
-        "rawSha256": "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7",
+        "bytes": 87767,
+        "rawSha256": "2209BF1AE61BD1B70D5522E58C0FAAFB296F7743C7222E26EDBE9207EA1DC290",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -6649,8 +6809,8 @@
       },
       {
         "path": "web/src/api.js",
-        "bytes": 28083,
-        "rawSha256": "5D1B83794BB98E857A1DFECA546A7FC69521EDD1A79513397436AE4B01C68B66",
+        "bytes": 28849,
+        "rawSha256": "A79B95FCEDD7D42F640AF6D03DC7E0DCE2D55D241A4BDEC94ED750DBF2231FA5",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -7221,8 +7381,8 @@
       },
       {
         "path": "web/src/copilot/screenRegistry.js",
-        "bytes": 10235,
-        "rawSha256": "416905E00C624BB1803ABD9DF446C2C77392F001F4CFC6A74FF6D0BDA8720964",
+        "bytes": 10618,
+        "rawSha256": "FF9F1332C14CD47B6DACDE6504D367B14F9B42C5E88D70D3B6BE41B7EF7E4C14",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF",
           "CURRENT_HEAD_APPROVED_SCREEN_CONTEXT_AUTHORITY_ACCEPTANCE"
@@ -8579,16 +8739,16 @@
       },
       {
         "path": "web/src/panels/shared/TotpStepUpCard.jsx",
-        "bytes": 5946,
-        "rawSha256": "C195D1F98691EF9B47CE23D444F88CA759B4A876CFE04C24BA0355A981142461",
+        "bytes": 7629,
+        "rawSha256": "2F676FB8D1915FC5B18C617F4407672F550AAF2F8C5FDF3FAA7E943C5DCAB541",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
         "path": "web/src/panels/shared/TrustedDevicesPanel.jsx",
-        "bytes": 39724,
-        "rawSha256": "DC4E076D8E110845D749E42BB52345B633993BB2878C5C466C0C1DA3D8771CD3",
+        "bytes": 50771,
+        "rawSha256": "9A0F51EA22058CC258E307E10FFB22CBCC85839DC1ED0886E78949B887946CD6",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9323,8 +9483,8 @@
       },
       {
         "path": "web/src/trustedDevicesPanel.test.js",
-        "bytes": 2819,
-        "rawSha256": "D052616D5C371B470B031529B3DB88E4633FF575936E8C35051150F599B656CA",
+        "bytes": 5981,
+        "rawSha256": "318A84AF47B04BDE4171EDE1C16F147DA8FA8CE02318CC8117CDF765C9399065",
         "authority": [
           "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
@@ -9407,7 +9567,8 @@
         "bytes": 10972,
         "rawSha256": "890490BA76D2C7C734A908661201A50574D13EA31A1BB2EF2B6573187F2084A6",
         "authority": [
-          "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES"
+          "CURRENT_CLOSURE_PRODUCT_SOURCE_ENTRIES",
+          "CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF"
         ]
       },
       {
@@ -9626,8 +9787,8 @@
     "missingOrUnreadable": []
   },
   "committedHeadIdentity": {
-    "branch": "m19-copilot-natural-language-form-prep-01",
-    "head": "2cff9719f01e1b54bed0e956da6f0f4167ac99de",
+    "branch": "",
+    "head": "252080ac151da3baaf20733e4bb0e6a4dff19e7e",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },

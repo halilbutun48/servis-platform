@@ -1,6 +1,6 @@
 const CANONICAL_DEMO_DATABASE_NAME = "seferpakt_clean_demo";
 const CANONICAL_DEMO_SCHEMA = "public";
-const CANONICAL_DEMO_MIGRATION_COUNT = 68;
+const CANONICAL_DEMO_MIGRATION_COUNT = 75;
 const UNCONFIGURED_DATABASE_URL = "postgresql://unconfigured:unconfigured@127.0.0.1:1/UNCONFIGURED_DATABASE?schema=public";
 
 export const DATABASE_MODES = Object.freeze({

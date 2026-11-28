@@ -11,12 +11,13 @@ migration directories and 68 successful distinct migration names in
 `_prisma_migrations`, with matching checksums. That historical baseline is
 preserved and is not silently rewritten.
 
-At the current M19 source HEAD `b4043a22ff7bbdbe173035d475ef1ea7da9f53ca`,
-the verified source chain contains 74 directories. Six ordered M18 Passkey
-migrations were added after the 68-entry baseline: foundation, secure
-enrollment, step-up P3A, recovery state, initial enrollment request and owner
-bootstrap. Current-head isolated acceptance therefore expects 74; the older
-68 expectation remains historical #13 evidence only.
+At the current unified M18+M19 candidate HEAD
+`252080ac151da3baaf20733e4bb0e6a4dff19e7e`, the verified source chain contains
+75 directories. Seven ordered M18 Passkey migrations were added after the
+68-entry baseline: foundation, secure enrollment, step-up P3A, recovery state,
+initial enrollment request, owner bootstrap and cross-device enrollment.
+Current-head isolated acceptance therefore expects 75; the older 68 expectation
+remains historical #13 evidence only.
 
 Therefore the #13 live-adoption action is:
 
@@ -64,7 +65,7 @@ The application does not silently establish a baseline at startup.
 For the historical #13 state, step 5 was intentionally not executed because
 the metadata was already complete and the DB, corrected Prisma schema, and
 isolated 68-migration replay were semantically identical. A current-head
-isolated replay must use the 74-entry source chain and must not be written back
+isolated replay must use the 75-entry source chain and must not be written back
 as evidence for the historical 68-entry DB.
 
 ## Allowed and forbidden command boundaries

@@ -147,13 +147,24 @@ function classifyScript(file) {
     includesText(text, "page.goto(") ||
     includesText(text, "http://127.0.0.1") ||
     includesText(text, "http://localhost");
+  // Scripts that require a database URL or issue privilege/schema mutations
+  // are integration work.  They must never run from the static-only path:
+  // static verification is intentionally read-only and must not accidentally
+  // execute REVOKE/GRANT or other raw SQL against a live target.
+  const databaseMutationIntegration =
+    includesText(text, "PrismaClient") ||
+    includesText(text, "MIGRATION_DB_URL") ||
+    includesText(text, "$executeRawUnsafe") ||
+    includesText(text, "$queryRawUnsafe") ||
+    /\b(?:REVOKE|GRANT|ALTER\s+TABLE|CREATE\s+(?:ROLE|DATABASE|SCHEMA)|DROP\s+(?:TABLE|DATABASE|SCHEMA))\b/i.test(text);
   const integration =
     includesText(text, "process.env.API_URL") ||
     includesText(text, "BASE_URL") ||
     includesText(text, "socket.io-client") ||
     includesText(text, "_harness.js") ||
     (includesText(text, "http") && includesText(text, "https") && includesText(text, "request")) ||
-    browserOrNetworkIntegration;
+    browserOrNetworkIntegration ||
+    databaseMutationIntegration;
 
   return integration ? "integration" : "static";
 }

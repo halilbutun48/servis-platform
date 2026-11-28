@@ -5,7 +5,10 @@ import {
   mustDiffEmptyOrExactlyWithIdentity,
   mustNoDiff,
 } from "./guardGitScope.js";
-import { CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF } from "./currentHeadScopePolicy.js";
+import {
+  CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF,
+  CURRENT_HEAD_APPROVED_PRISMA_WORKTREE_ENTRIES,
+} from "./currentHeadScopePolicy.js";
 
 function must(condition, label) {
   if (!condition) {
@@ -48,6 +51,7 @@ export function mustCurrentHeadCommittedState({
   routeServicePaths = ["backend/src/routes", "backend/src/services", "backend/src/ai"],
   prismaPaths = ["backend/prisma", "prisma"],
   approvedConcurrentBackendDiff = CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF,
+  approvedPrismaWorktreeEntries = CURRENT_HEAD_APPROVED_PRISMA_WORKTREE_ENTRIES,
   label = "current head committed state",
 } = {}) {
   const scopedApprovedConcurrentBackendDiff = approvedConcurrentBackendDiff.filter(({ path }) =>
@@ -62,7 +66,15 @@ export function mustCurrentHeadCommittedState({
     scopedApprovedConcurrentBackendDiff,
     `${label} route/service status exact current head policy`
   );
-  mustNoDiff(prismaPaths, `${label} prisma diff empty`);
+  // A bounded current milestone may carry an exact, ownership-registered
+  // Prisma worktree change for an isolated DEMO/schema parity correction.
+  // Enforce the same path/status/hash contract as route/service changes;
+  // never turn this into a wildcard or a permission to mutate a database.
+  mustStatusSubsetWithIdentity(
+    prismaPaths,
+    approvedPrismaWorktreeEntries,
+    `${label} prisma status exact approved identity`
+  );
 
   const staged = gitCachedNames();
   must(staged.length === 0, "stage stays empty");

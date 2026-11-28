@@ -18,10 +18,10 @@ const REPO_ROOT = path.resolve(path.dirname(__filename), "../..");
 const PRISMA_CLI = path.join(BACKEND_ROOT, "node_modules", "prisma", "build", "index.js");
 const EVIDENCE_DIR = path.join(BACKEND_ROOT, "artifacts", "data-integrity", "DATABASE_MIGRATION_BASELINE_AND_LIVE_ADOPTION_01");
 const EVIDENCE_PATH = path.join(EVIDENCE_DIR, "ci.json");
-// Keep CI aligned with the current 74-entry source migration chain.  The
+// Keep CI aligned with the current 75-entry source migration chain.  The
 // historical #13 baseline was 68; the count stays explicit so missing or
 // unexpected migrations fail closed.
-const EXPECTED_MIGRATION_COUNT = 74;
+const EXPECTED_MIGRATION_COUNT = 75;
 const DEFAULT_DATABASE_URL = "postgresql://prisma_ci:prisma_ci@127.0.0.1:5432/prisma_ci?schema=public";
 
 function safeUrl(value) {

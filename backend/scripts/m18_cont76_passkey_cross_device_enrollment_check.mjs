@@ -28,7 +28,7 @@ function match(name, source, pattern) {
 match("schema_has_cross_device_action", schema, /enum PasskeyEnrollmentAction\s*\{[\s\S]*CROSS_DEVICE_ENROLLMENT/);
 match("schema_request_action_defaults_to_initial", schema, /model PasskeyEnrollmentRequest[\s\S]*action\s+PasskeyEnrollmentAction\s+@default\(INITIAL_ENROLLMENT\)/);
 match("schema_request_binds_session", schema, /model PasskeyEnrollmentRequest[\s\S]*sessionBindingHash\s+String\?/);
-match("schema_has_cross_device_indexes", schema, /@@index\(\[targetUserId, action, status, expiresAt\]\)[\s\S]*@@index\(\[sessionBindingHash, status, expiresAt\]\)/);
+match("schema_has_cross_device_indexes", schema, /@@index\(\[targetUserId, action, status, expiresAt\](?:,\s*map:\s*"[^"]+")?\)[\s\S]*@@index\(\[sessionBindingHash, status, expiresAt\](?:,\s*map:\s*"[^"]+")?\)/);
 
 match("migration_adds_enum_value", migration, /ALTER TYPE "PasskeyEnrollmentAction" ADD VALUE 'CROSS_DEVICE_ENROLLMENT'/);
 match("migration_adds_action_and_session_binding", migration, /ADD COLUMN "action" "PasskeyEnrollmentAction"[\s\S]*ADD COLUMN "sessionBindingHash" TEXT/);

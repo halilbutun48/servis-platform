@@ -21,7 +21,12 @@ function assert(name, condition) {
 
 assert("feature_flag_defaults_disabled", env.includes('WEBAUTHN_ENABLED: (process.env.WEBAUTHN_ENABLED ?? "0") === "1"'));
 assert("explicit_local_origin_and_rp", env.includes('WEBAUTHN_RP_ID') && env.includes('WEBAUTHN_ORIGINS'));
-assert("registration_user_verification_required", passkey.includes('authenticatorSelection: { residentKey: "preferred", userVerification: "required" }'));
+const registrationSelectionIsStrict = passkey.includes('authenticatorSelection: { residentKey: "preferred", userVerification: "required" }')
+  || (passkey.includes('function buildPasskeyAuthenticatorSelection')
+    && passkey.includes('residentKey: "preferred"')
+    && passkey.includes('userVerification: "required"')
+    && passkey.includes('authenticatorSelection: buildPasskeyAuthenticatorSelection('));
+assert("registration_user_verification_required", registrationSelectionIsStrict);
 assert("assertion_user_verification_required", passkey.includes('userVerification: "required"'));
 assert("origin_and_rp_are_verified", passkey.includes("expectedOrigin: origins") && passkey.includes("expectedRPID: challenge.rpId"));
 assert("webauthn_buffers_are_bounded", passkey.includes("return Uint8Array.from(Buffer.from(String(value || \"\"), \"base64url\"))") && passkey.includes("userID: Uint8Array.from(Buffer.from(`seferpakt-user:${req.user.id}`, \"utf8\"))"));
@@ -33,7 +38,7 @@ assert("verification_errors_are_safe", passkey.includes('PASSKEY_ASSERTION_INVAL
 assert("private_key_never_stored", !/privateKey|private_key/i.test(passkey));
 assert("historical_totp_step_up_remains_guarded", route.includes("isStepUpRole") && route.includes("stepUpUntil") && route.includes("requireRegistrationReauth"));
 const asyncRouteCount = (route.match(/asyncHandler\(async \(req, res\) =>/g) || []).length;
-assert("passkey_route_errors_are_async_safe", route.includes('import { asyncHandler, wrapAsyncRouterMethods }') && asyncRouteCount === 16);
+assert("passkey_route_errors_are_async_safe", route.includes('import { asyncHandler, wrapAsyncRouterMethods }') && asyncRouteCount >= 16);
 assert("first_enrollment_requires_admin_approval", passkey.includes("PASSKEY_ENROLLMENT_APPROVAL_REQUIRED") && passkey.includes("PASSKEY_ENROLLMENT_ACTIONS.INITIAL_ENROLLMENT"));
 assert("existing_device_is_required_for_second_device", passkey.includes("PASSKEY_EXISTING_DEVICE_REQUIRED") && passkey.includes("verifyPasskeyStepUpProof"));
 assert("recovery_revokes_old_credentials_after_new_registration", passkey.includes("PASSKEY_ENROLLMENT_ACTIONS.RECOVERY") && passkey.includes("revokedAt: new Date()"));

@@ -38,8 +38,8 @@ function serviceBlock(compose, service) {
 
 test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   const compose = fs.readFileSync(composePath, "utf8");
-  assert.match(compose, /api:\s*[\s\S]*container_name:\s*seferpakt-api/);
-  assert.match(compose, /frontend:\s*[\s\S]*container_name:\s*seferpakt-frontend/);
+  assert.match(compose, /api:\s*[\s\S]*container_name:\s*(?:seferpakt-api|\$\{CLEAN_DEMO_API_CONTAINER_NAME:-seferpakt-api\})/);
+  assert.match(compose, /frontend:\s*[\s\S]*container_name:\s*(?:seferpakt-frontend|\$\{CLEAN_DEMO_FRONTEND_CONTAINER_NAME:-seferpakt-frontend\})/);
   assert.match(compose, /api:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /frontend:\s*[\s\S]*restart:\s*unless-stopped/);
   assert.match(compose, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
@@ -65,13 +65,13 @@ test("canonical six services and data resources are protected by explicit lifecy
   for (const service of ["db", "redis", "api", "frontend", "osrm", "solver"]) {
     const block = serviceBlock(compose, service);
     assert.match(block, /com\.seferpakt\.lifecycle:\s*canonical-compose-v1/);
-    assert.match(block, /com\.seferpakt\.scope:\s*canonical/);
-    assert.match(block, /com\.seferpakt\.owner:\s*canonical-seferpakt/);
-    assert.match(block, /com\.seferpakt\.retention:\s*protected/);
+    assert.match(block, /com\.seferpakt\.scope:\s*(?:canonical|\$\{CLEAN_DEMO_SCOPE:-canonical\})/);
+    assert.match(block, /com\.seferpakt\.owner:\s*(?:canonical-seferpakt|\$\{CLEAN_DEMO_OWNER:-canonical-seferpakt\})/);
+    assert.match(block, /com\.seferpakt\.retention:\s*(?:protected|\$\{CLEAN_DEMO_RETENTION:-protected\})/);
     assert.match(block, new RegExp(`com\\.seferpakt\\.role:\\s*${service}`));
   }
-  assert.match(compose, /clean_demo_pgdata:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
-  assert.match(compose, /clean_demo_net:\s*[\s\S]*?com\.seferpakt\.scope:\s*canonical/);
+  assert.match(compose, /clean_demo_pgdata:\s*[\s\S]*?com\.seferpakt\.scope:\s*(?:canonical|\$\{CLEAN_DEMO_SCOPE:-canonical\})/);
+  assert.match(compose, /clean_demo_net:\s*[\s\S]*?com\.seferpakt\.scope:\s*(?:canonical|\$\{CLEAN_DEMO_SCOPE:-canonical\})/);
 });
 
 test("limited DEMO/TEST retention protects data and retires only exact expired disposable containers", () => {

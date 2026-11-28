@@ -249,6 +249,14 @@ function contextualPublicTypeDecision({ message, context } = {}) {
     return decision("SCREEN_PURPOSE", "explicit-current-screen-purpose", "SCREEN_CONTEXT");
   }
 
+  // “Bu ekranı anlat” is the concise Turkish form used by the live Sefer Abi
+  // chip. It is an explicit current-surface explanation request, not a
+  // demand-intake signal; keep it on the same screen-purpose contract as the
+  // longer “bu ekran ne işe yarıyor?” variants.
+  if (/(?:^|\b)(?:bu|su)\s+(?:ekran|sayfa|panel)\p{L}*\s+anlat\p{L}*\b/iu.test(text)) {
+    return decision("SCREEN_PURPOSE", "explicit-current-screen-explanation", "SCREEN_CONTEXT");
+  }
+
   // Usage/orientation questions are also about the active surface. Keep the
   // cue structural so inflected Turkish variants do not fall into clarification
   // merely because they use "nasıl kullanılır" instead of "ne işe yarar".
@@ -433,6 +441,10 @@ function buildContextualPublicTypeSemanticPlan({ role, text, canonicalShape, con
     comparison: null,
     taskVariant: decision.taskVariant,
     publicQuestionType: decision.publicQuestionType,
+    screenContextIntent: true,
+    screenDetailIntent: decision.publicQuestionType === "SCREEN_PURPOSE",
+    screenKnowledgeIntent: true,
+    screenKnowledgeKind: decision.publicQuestionType === "SCREEN_PURPOSE" ? "SCREEN_PURPOSE" : "SCREEN_FOCUS",
     guidedTaskMeta: decision.guidedTaskMeta || null,
     authorizationDecision: { status: "ALLOW", allowedDomains: requestedDomains, deniedDomains: [], conditionalDomains: [], reason: "AUTHORIZED_SEMANTIC_SURFACE_CONTEXT" },
     clarificationNeed: null,

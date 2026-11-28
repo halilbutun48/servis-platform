@@ -111,7 +111,7 @@ test("canonical runtime kimliği ve migration sayısı bağlantıdan doğrulanı
       calls.push(sql);
       return sql.includes("current_database")
         ? [{ database_name: "seferpakt_clean_demo", schema_name: "public", current_user: "app", server_version_num: "160000" }]
-        : [{ migration_count: 68 }];
+        : [{ migration_count: 75 }];
     },
   };
   const identity = await ensureCanonicalDatabaseReady({
@@ -119,6 +119,6 @@ test("canonical runtime kimliği ve migration sayısı bağlantıdan doğrulanı
     url: "postgresql://app:pw@db:5432/seferpakt_clean_demo?schema=public",
   });
   assert.equal(identity.databaseName, "seferpakt_clean_demo");
-  assert.equal(identity.migrationCount, 68);
+  assert.equal(identity.migrationCount, 75);
   assert.equal(calls.length, 3);
 });

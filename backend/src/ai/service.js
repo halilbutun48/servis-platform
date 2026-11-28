@@ -4690,9 +4690,12 @@ export async function runCopilotFoundation(args = {}) {
   }
   const createShiftTurn = rawPayload?.semanticPlan?.workflowIntent === "CREATE_SHIFT"
     || rawPayload?.semanticPlan?.continuationBasePlan?.workflowIntent === "CREATE_SHIFT";
+  const preWizardFormPrepTurn = rawPayload?.semanticPlan?.workflowEntryState === "PRE_WIZARD"
+    && rawPayload?.semanticPlan?.family === "COMPANY_DEMAND_FORM_PREP";
   if (!createCapabilityDenied
     && createShiftTurn
-    && ["UI_GUIDANCE", "CONTINUE_CURRENT_REASONING", "EXPLAIN_CURRENT_TARGET"].includes(rawPayload?.semanticPlan?.family)) {
+    && (preWizardFormPrepTurn
+      || ["UI_GUIDANCE", "CONTINUE_CURRENT_REASONING", "EXPLAIN_CURRENT_TARGET"].includes(rawPayload?.semanticPlan?.family))) {
     const workflowResponse = buildCreateShiftWorkflowResponse({
       user: args.user,
       entityType: args.entityType,
@@ -5086,15 +5089,29 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         conversationState,
         semanticPlan,
       });
-      if (companyBudgetFormPrepResponse) return companyBudgetFormPrepResponse;
-      const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
-        user,
-        screenContext,
-        message,
-        conversationState,
-        semanticPlan,
-      });
-      if (companyDemandFormPrepResponse) return companyDemandFormPrepResponse;
+      const financeQuestionUsesCostOwner = Array.isArray(semanticPlan?.requestedDomains)
+        && semanticPlan.requestedDomains.includes("FINANCE")
+        && /\b(?:maliyet|gider|fiyat|bedel|tutar|kazanc|karlilik|kar)\p{L}*\b/iu.test(String(message || ""));
+      // A concrete financial question must reach the canonical read-only cost
+      // owner below. The budget form-prep surface is draft-only, but it must
+      // not turn “maliyeti ne?” into a budget draft or hide the cost answer.
+      if (companyBudgetFormPrepResponse && !financeQuestionUsesCostOwner) return companyBudgetFormPrepResponse;
+      const createShiftWorkflowRequested = semanticPlan?.workflowIntent === "CREATE_SHIFT"
+        || semanticPlan?.canonicalRequest?.operation === "CREATE_SHIFT";
+      const explicitUiGuidanceRequest = semanticPlan?.explicitUiGuidance === true
+        || semanticPlan?.family === "UI_GUIDANCE";
+      const screenGuidanceContinuation = semanticPlan?.family === "CONTINUE_CURRENT_REASONING"
+        && semanticPlan?.continuationBasePlan?.typedRequest?.screenContextIntent === true;
+      if (!createShiftWorkflowRequested && !explicitUiGuidanceRequest && !screenGuidanceContinuation) {
+        const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({
+          user,
+          screenContext,
+          message,
+          conversationState,
+          semanticPlan,
+        });
+        if (companyDemandFormPrepResponse) return companyDemandFormPrepResponse;
+      }
     }
     if (canonicalAuthorization.status === "ALLOW"
       && !roleScopedTargetDenied
@@ -5913,6 +5930,8 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       || semanticPlan.continuationBasePlan?.family === "UI_GUIDANCE")
       && !domainScopedGuidance
       && !hasExplicitCandidateRecord;
+    const screenExplanationContinuation = semanticPlan.family === "CONTINUE_CURRENT_REASONING"
+      && semanticPlan.continuationBasePlan?.typedRequest?.screenContextIntent === true;
     // A resolved canonical VIEW request is already an authorized, read-only
     // request for the current product surface. Keep it on the surface-help
     // composition path even when the legacy planner classified the same
@@ -5982,6 +6001,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
           || semanticPlan.typedRequest?.screenContextIntent === true
           || semanticPlan.typedRequest?.taskType === "NEXT_ACTION"
         ))
+        || screenExplanationContinuation
       ),
     );
     const screenScopedNextAction = semanticPlan.family === "UI_GUIDANCE"

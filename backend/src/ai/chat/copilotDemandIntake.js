@@ -405,12 +405,17 @@ function normalizeTypedText(value) {
 
 function scoreDemandType(text, demandType) {
   const normalized = normalizeTypedText(text);
+  const normalizedTokens = new Set(normalized.split(/\s+/u).filter(Boolean));
   let score = 0;
   for (const keyword of demandType.keywords) {
     const needle = normalizeTypedText(keyword);
     if (!needle) continue;
     if (normalized.includes(needle)) score += 3;
-    else if (needle.split(' ').some((part) => part && normalized.includes(part))) score += 1;
+    // A short substring such as “ek” in “ekranı” must not classify a
+    // screen-help question as “ek hat / ek vardiya”. Partial matching is
+    // retained for meaningful keyword words, but only on whole normalized
+    // tokens so incidental fragments cannot create a demand draft.
+    else if (needle.split(' ').some((part) => part.length >= 3 && normalizedTokens.has(part))) score += 1;
   }
   if (normalized.includes(normalizeTypedText(demandType.id))) score += 2;
   return score;
