@@ -8,7 +8,7 @@ import { buildCopilotStarterChips, COPILOT_PERSONA } from "../../utils/copilotFa
 import { resolveCopilotScreenContext } from "../../copilot/screenRegistry";
 import { canUseRouteBoundCopilotContext, routeContextKey, useCopilotRouteContext } from "../../copilot/routeContext";
 import { planCenterOverlayLayerEventName, readPlanCenterOverlayLayer, setPlanCenterOverlayLayer } from "../../utils/planCenterOverlayLayer";
-import { compactCopilotMessages, copilotAuthScopeKey, copilotSharedStateEventName, readCopilotSharedState, writeCopilotSharedState } from "../../utils/copilotSharedState";
+import { compactCopilotMessages, copilotAuthScopeKey, copilotSharedStateEventName, readCopilotSharedState, redactCopilotText, writeCopilotSharedState } from "../../utils/copilotSharedState";
 import { captureCopilotUiSurface } from "./uiSurface";
 import { getGuidedTarget, setGuidedTarget, subscribeGuidedTarget } from "../../copilot/guidedTargetState";
 import SeferAbiAvatar from "./SeferAbiAvatar";
@@ -20,7 +20,7 @@ import { loadActionableEventsBundle, subscribeActionableEventsSnapshot } from ".
 import { resolveProactiveBubble } from "./seferAbiProactiveBubble";
 import { resizeDrawerFrame } from "./drawerGeometry";
 import { getChatScrollbarMetrics, scrollTopFromScrollbarPointer } from "./chatScrollbar";
-import { buildPeopleImportPreview, parsePeopleImportFile } from "../../panels/company/shiftPeopleTabUtils.js";
+import { buildPeopleImportPreview, parsePeopleImportFile, writePeopleImportHandoff } from "../../panels/company/shiftPeopleTabUtils.js";
 import InteractiveDraftCard from "./InteractiveDraftCard";
 import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
 
@@ -1699,7 +1699,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       window.localStorage.setItem(FULL_WORKSPACE_HANDOFF_KEY, JSON.stringify({
         scopeKey: authScopeKey,
         messages: compactCopilotMessages(messages),
-        draft: text,
+        draft: redactCopilotText(text),
       }));
     } catch { /* best effort: shared state remains the fallback */ }
     if (canUseRouteBoundContext && selection) setCopilotSelection(selection);
@@ -1838,6 +1838,12 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   function handoffPersonelImportToForm() {
     if (!personelImportPreview) return;
     try {
+      const handoffKey = writePeopleImportHandoff({
+        normalizedRows: personelImportPreview.normalizedRows,
+        mapped: personelImportPreview.mapped,
+        warnings: personelImportPreview.warnings,
+        summary: personelImportPreview.summary,
+      });
       sessionStorage.setItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY, JSON.stringify({
         version: 1,
         source: "SEFER_ABI",
@@ -1846,10 +1852,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         ownerUserId: String(me?.id ?? ""),
         fileName: personelImportPreview.fileName,
         shiftId: personelImportPreview.shiftId,
-        normalizedRows: personelImportPreview.normalizedRows,
-        mapped: personelImportPreview.mapped,
-        warnings: personelImportPreview.warnings,
-        summary: personelImportPreview.summary,
+        handoffKey,
         createdAt: Date.now(),
       }));
       setPersonelImportPreview(null);

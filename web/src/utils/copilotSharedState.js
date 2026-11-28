@@ -5,6 +5,17 @@ const MAX_MESSAGE_TEXT = 900;
 const MAX_SHARED_STATE_BYTES = 128 * 1024;
 let memoryState = null;
 
+const ADDRESS_TEXT_PATTERNS = [
+  /\b(?:adres(?:im)?|konum(?:um)?)\s*[:=]\s*[^.!?\n]{3,180}/giu,
+  /[^,\n]{2,100}\s+(?:mahallesi|mah\.?|sokak|sokağı|sk\.?|cadde|caddesi|cd\.?|bulvarı|bulvar|no\s*[:#-]?\s*\d+)[^.!?\n]{0,100}/giu,
+];
+
+export function redactCopilotText(value) {
+  let text = String(value ?? "");
+  for (const pattern of ADDRESS_TEXT_PATTERNS) text = text.replace(pattern, "Adres bilgisi gizlendi");
+  return text;
+}
+
 function stableHash(value) {
   let hash = 2166136261;
   for (const char of String(value || "")) {
@@ -28,15 +39,15 @@ export function copilotAuthScopeKey(token, me) {
 
 function compactMessage(message) {
   if (!message || typeof message !== "object") return null;
-  const text = String(message.text || "").trim().slice(0, MAX_MESSAGE_TEXT);
+  const text = redactCopilotText(String(message.text || "").trim()).slice(0, MAX_MESSAGE_TEXT);
   if (!text && message.role !== "system") return null;
   return {
     role: String(message.role || "assistant").slice(0, 16),
     text,
     ...(message.system ? { system: true } : {}),
-    ...(message.contextSummary ? { contextSummary: String(message.contextSummary).slice(0, 300) } : {}),
+    ...(message.contextSummary ? { contextSummary: redactCopilotText(String(message.contextSummary)).slice(0, 300) } : {}),
     ...(message.replyMode ? { replyMode: String(message.replyMode).slice(0, 40) } : {}),
-    ...(message.followUpPrompt ? { followUpPrompt: String(message.followUpPrompt).slice(0, 240) } : {}),
+    ...(message.followUpPrompt ? { followUpPrompt: redactCopilotText(String(message.followUpPrompt)).slice(0, 240) } : {}),
   };
 }
 
@@ -76,7 +87,7 @@ function nextOrPrevious(next, previous, key) {
 }
 
 function compactText(value, limit) {
-  return value == null ? null : String(value).slice(0, limit);
+  return value == null ? null : redactCopilotText(String(value)).slice(0, limit);
 }
 
 function normalizedRouteContextStatus(value, routeDenied) {

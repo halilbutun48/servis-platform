@@ -361,6 +361,8 @@ test("periodic lifecycle sweep is read-only by default and preserves inventory c
     assert.equal(result.eligibleCount, 0);
     assert.equal(result.results[0]?.status, "RETAIN_RECONCILED");
     assert.deepEqual(result.inventoryBefore, result.inventoryAfter);
+    assert.deepEqual(result.unexplainedGrowth, {});
+    assert.deepEqual(result.observedResourceFamilies, ["containers", "images", "volumes", "networks", "buildCache"]);
     assert.equal(result.volumesTouched, false);
     assert.equal(result.imagesTouched, false);
     assert.equal(result.databasesTouched, false);

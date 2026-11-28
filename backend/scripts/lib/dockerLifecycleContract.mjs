@@ -429,18 +429,54 @@ function dockerInventorySnapshot() {
       return null;
     }
   };
+
+  const buildCacheCount = () => {
+    try {
+      const output = execFileSync(dockerExecutable(), dockerExecutableArgs(["system", "df", "--format", "{{json .}}"]), {
+        encoding: "utf8",
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      });
+      const rows = output.split(/\r?\n/u).map((line) => {
+        try { return JSON.parse(line); } catch { return null; }
+      }).filter(Boolean);
+      const cache = rows.find((row) => /build\s*cache/iu.test(String(row.Type || "")));
+      const value = Number(cache?.TotalCount);
+      return Number.isFinite(value) ? value : null;
+    } catch {
+      return null;
+    }
+  };
+
   return {
     containers: count("ps", ["-a"]),
     images: count("images"),
     volumes: count("volume", ["ls"]),
+    networks: count("network", ["ls"]),
+    buildCache: buildCacheCount(),
   };
+}
+
+function inventoryDelta(before, after) {
+  const delta = {};
+  for (const key of ["containers", "images", "volumes", "networks", "buildCache"]) {
+    if (Number.isFinite(before?.[key]) && Number.isFinite(after?.[key])) {
+      delta[key] = after[key] - before[key];
+    }
+  }
+  return delta;
+}
+
+function unexplainedInventoryGrowth(delta) {
+  return Object.fromEntries(Object.entries(delta).filter(([, value]) => value > 0));
 }
 
 // This is the bounded periodic entrypoint for deployment-owned scheduling. It
 // defaults to an inventory/read-only sweep; --apply delegates to the exact
 // orphan recovery function above and therefore inherits every fail-closed
-// owner, retention, mount and rollback guard. It never operates on images,
-// volumes, networks or databases.
+// owner, retention, mount and rollback guard. It observes all Docker resource
+// families but only retires exact owned disposable containers. Images, volumes,
+// networks, build cache and databases remain preserve/review-only here.
 export function runDockerLifecyclePeriodicSweep({
   registryDir: requestedRegistryDir = registryDir(),
   repoRoot = repoRootFromThisModule(),
@@ -465,6 +501,8 @@ export function runDockerLifecyclePeriodicSweep({
         }
       }
     }
+    const inventoryAfter = dockerInventorySnapshot();
+    const resourceDelta = inventoryDelta(before, inventoryAfter);
     return {
       status: recovery.every((item) => ["PASS", "RETAIN", "RETAIN_ACTIVE", "RETAIN_TERMINAL"].includes(item.status))
         && terminalRetry.every((item) => ["PASS", "RETAIN", "NOT_PROVEN"].includes(item.status)) ? "PASS" : "BLOCKED",
@@ -473,8 +511,11 @@ export function runDockerLifecyclePeriodicSweep({
       inventoryBefore: before,
       recovery,
       terminalRetry,
-      inventoryAfter: dockerInventorySnapshot(),
+      inventoryAfter,
+      resourceDelta,
+      unexplainedGrowth: unexplainedInventoryGrowth(resourceDelta),
       containersOnly: true,
+      observedResourceFamilies: ["containers", "images", "volumes", "networks", "buildCache"],
       volumesTouched: false,
       imagesTouched: false,
       networksTouched: false,
@@ -521,15 +562,20 @@ export function runDockerLifecyclePeriodicSweep({
       }
     }
   }
+  const inventoryAfter = dockerInventorySnapshot();
+  const resourceDelta = inventoryDelta(before, inventoryAfter);
   return {
     status: "PASS",
     mode: "dry-run",
     retentionPolicy: DEMO_TEST_RETENTION_POLICY.id,
     inventoryBefore: before,
-    inventoryAfter: dockerInventorySnapshot(),
+    inventoryAfter,
+    resourceDelta,
+    unexplainedGrowth: unexplainedInventoryGrowth(resourceDelta),
     results,
     eligibleCount: results.filter((item) => item.status === "ELIGIBLE_FOR_EXACT_RECOVERY").length,
     containersOnly: true,
+    observedResourceFamilies: ["containers", "images", "volumes", "networks", "buildCache"],
     volumesTouched: false,
     imagesTouched: false,
     networksTouched: false,

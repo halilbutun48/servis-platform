@@ -33,6 +33,7 @@ import {
   buildStopSummary,
   readPeopleFromStorage,
   writePeopleToStorage,
+  readPeopleImportHandoff,
   peopleSnapshot,
   shouldPersistPeopleSnapshot,
   loadPeopleFromBackend as loadPeopleFromBackendApi,
@@ -212,14 +213,16 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
         && draft?.role === "COMPANY"
         && draftCompanyKey === companyKey
         && draftOwnerUserId === String(me?.id ?? "")
-        && draftShiftId === Number(selectedShiftId)
-        && Array.isArray(draft?.normalizedRows)) {
-        const preview = buildPeopleImportPreview(draft.normalizedRows);
-        if (preview.mapped.length) {
+        && draftShiftId === Number(selectedShiftId)) {
+        const handoff = draft.handoffKey ? readPeopleImportHandoff(draft.handoffKey) : null;
+        const preview = handoff?.normalizedRows ? buildPeopleImportPreview(handoff.normalizedRows) : null;
+        if (preview?.mapped?.length) {
           setPendingImport({ fileName: String(draft.fileName || "dosya"), ...preview });
           setImportWarnings(preview.warnings);
           setImportSummary(preview.summary);
           setInfo("Sefer Abi önizlemesi forma alındı. İş verisine yazılmadı; satırları kontrol edip açıkça onayla.");
+        } else if (draft?.normalizedRows) {
+          setErr("Eski dosya önizlemesi güvenli geçici bellekte bulunamadı; dosyayı yeniden seç.");
         }
         sessionStorage.removeItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY);
       }

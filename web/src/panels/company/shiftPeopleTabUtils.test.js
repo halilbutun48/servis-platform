@@ -11,6 +11,8 @@ import {
   normalizeCoord,
   parseCsv,
   parseSheetRowsToPeople,
+  readPeopleFromStorage,
+  writePeopleToStorage,
 } from "./shiftPeopleTabUtils.js";
 
 test("blank guided coordinates stay missing instead of becoming zero", () => {
@@ -89,6 +91,7 @@ test("personel Excel önizlemesi açık onaydan önce yalnızca taslak ve uyarı
   assert.equal(preview.summary.updatedPersonels, 0);
   assert.equal(preview.warnings[0].code, "GEO_NEEDS_REVIEW");
   assert.equal(preview.warnings[1].code, "MISSING_NAME");
+  assert.equal(preview.summary.locationReadyRows, 0);
   assert.equal(preview.mapped[0].name, "Ayşe Demir");
 });
 
@@ -118,4 +121,58 @@ test("yetkili kayıtlı personel seçimi mevcut kişi snapshot'ına idempotent e
   assert.equal(once[0].personelId, 41);
   assert.equal(once[1].geoStatus, "NEEDS_REVIEW");
   assert.equal(twice.length, 2);
+});
+
+test("CSV quoted commas stay inside the address column", () => {
+  const rows = parseCsv([
+    "Ad Soyad,Adres,Enlem,Boylam",
+    'Ayşe Demir,"Gebze, Organize Sanayi",41.028,28.995',
+  ].join("\n"));
+
+  assert.equal(rows[0].address, "Gebze, Organize Sanayi");
+  assert.equal(rows[0].lat, 41.028);
+  assert.equal(rows[0].lng, 28.995);
+});
+
+test("CSV missing optional columns do not fall back to the first column", () => {
+  const rows = parseCsv([
+    "Ad Soyad,Telefon",
+    "Ayşe Demir,05550000000",
+  ].join("\n"));
+
+  assert.deepEqual(rows[0], {
+    name: "Ayşe Demir",
+    phone: "",
+    address: "",
+    lat: null,
+    lng: null,
+  });
+});
+
+test("personel preview reports duplicate rows without hiding them", () => {
+  const preview = buildPeopleImportPreview([
+    { name: "Ayşe Demir", address: "Gebze Organize Sanayi", lat: 41.028, lng: 28.995 },
+    { name: "Ayşe Demir", address: "Gebze Organize Sanayi", lat: 41.028, lng: 28.995 },
+  ]);
+
+  assert.equal(preview.summary.duplicateRows, 1);
+  assert.equal(preview.warnings.at(-1).code, "DUPLICATE_PERSON");
+  assert.equal(preview.mapped.length, 2);
+});
+
+test("local fallback never persists raw addresses but keeps the current session usable", () => {
+  const previous = globalThis.localStorage;
+  const values = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key),
+  };
+  try {
+    writePeopleToStorage("people-key", [{ id: "p1", name: "Ayşe Demir", address: "Gebze, gizli adres 12", lat: 41.028, lng: 28.995 }]);
+    assert.doesNotMatch(values.get("people-key"), /Gebze|gizli adres/u);
+    assert.equal(readPeopleFromStorage("people-key")[0].address, "Gebze, gizli adres 12");
+  } finally {
+    globalThis.localStorage = previous;
+  }
 });

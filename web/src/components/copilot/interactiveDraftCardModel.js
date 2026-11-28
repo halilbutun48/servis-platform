@@ -33,6 +33,13 @@ function safeText(value) {
   return String(value ?? "").trim();
 }
 
+function redactAddressText(value) {
+  const text = safeText(value);
+  if (!text) return "";
+  const addressLike = /(?:\badres\b|\bmah(?:allesi)?\.?\b|\bsok(?:ak|ağı)?\.?\b|\bcad(?:de|desi)?\.?\b|\bbulvar(?:ı)?\.?\b|\bno\s*[:#-]?\s*\d+)/iu;
+  return addressLike.test(text) ? "Konum ayrıntısı gizlendi" : text;
+}
+
 function sourceLabel(source) {
   const key = safeText(source).toLowerCase();
   return SOURCE_LABELS[key] || "Hazırlanan değer";
@@ -60,8 +67,9 @@ function sanitizeFields(input) {
     }
     const item = valueAndSource(raw, key);
     if (isObject(item.value) || Array.isArray(item.value)) return;
-    const value = safeText(item.value);
+    const value = key === "location" ? redactAddressText(item.value) : safeText(item.value);
     if (!value) return;
+    if (key === "location" && value === "Konum ayrıntısı gizlendi") stripped = true;
     fields.push({
       key,
       label: safeText(item.label) || key,
@@ -100,7 +108,10 @@ function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
   const transferred = lifecycle === "TRANSFERRED" || draft.transferred === true;
   const saved = lifecycle === "SAVED" || draft.saved === true || draft.readbackVerified === true;
   const preparing = lifecycle === "PREPARING" || lifecycle === "DRAFTING";
-  const status = cancelled ? "CANCELLED" : saved ? "SAVED" : transferred ? "TRANSFERRED" : missing.length ? "MISSING" : preparing ? "PREPARING" : "READY";
+  const requiresAuthorizedHandoff = draft.draftOnly !== false || draft.noWriteAction !== false;
+  const handoffMissing = !preparing && requiresAuthorizedHandoff && !handoff?.available && !transferred && !saved;
+  const effectiveMissing = handoffMissing ? [...missing, "yetkili form aktarımı"] : missing;
+  const status = cancelled ? "CANCELLED" : saved ? "SAVED" : transferred ? "TRANSFERRED" : effectiveMissing.length ? "MISSING" : preparing ? "PREPARING" : "READY";
   const statusLabel = {
     CANCELLED: "İptal edildi",
     SAVED: "Form kaydı okundu",
@@ -117,15 +128,15 @@ function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
     statusLabel,
     scope: isObject(scope) ? scope : null,
     fields: sanitized.fields,
-    missing,
+    missing: effectiveMissing,
     warnings: [...(Array.isArray(warnings) ? warnings : []), ...(Array.isArray(draft.warnings) ? draft.warnings : [])].map(safeText).filter(Boolean),
-    summary: safeText(draft.draftSummary || draft.nextSafeStep || "Taslak mevcut form sahibinin kontrolüne hazır."),
+    summary: redactAddressText(draft.draftSummary || draft.nextSafeStep || "Taslak mevcut form sahibinin kontrolüne hazır."),
     handoff: isObject(handoff) ? handoff : null,
     draftOnly: draft.draftOnly !== false && draft.noWriteAction !== false,
     noWriteAction: draft.noWriteAction !== false,
     lifecycle: lifecycle || "PREPARING",
     rawAddressPresent: false,
-    rawAddressStripped: sanitized.stripped,
+    rawAddressStripped: sanitized.stripped || handoffMissing,
   };
 }
 
@@ -179,22 +190,48 @@ export function buildInteractiveDraftCardModel(input, context = {}) {
   if (source.personelImportPreview) {
     const preview = source.personelImportPreview;
     const summary = preview.summary || {};
+    const totalRows = Number(summary.totalRows || 0);
+    const acceptedRows = Number(summary.acceptedRows || 0);
+    const skippedRows = Number(summary.skippedRows || Math.max(0, totalRows - acceptedRows));
+    const needsReviewRows = Number(summary.needsReviewRows || 0);
+    const failedRows = Number(summary.failedRows || skippedRows);
+    const duplicateRows = Number(summary.duplicateRows || 0);
+    const locationReadyRows = Number(summary.locationReadyRows || Math.max(0, acceptedRows - needsReviewRows));
+    const missingFields = [
+      ...(acceptedRows < totalRows ? ["personel düzeltmesi"] : []),
+      ...(needsReviewRows > 0 ? ["konum doğrulaması"] : []),
+      ...(duplicateRows > 0 ? ["mükerrer satır kontrolü"] : []),
+    ];
     return modelForDraft({
       draft: {
         draftOnly: true,
         noWriteAction: true,
-        missingFields: Number(summary.acceptedRows || 0) < Number(summary.totalRows || 0) ? ["personel düzeltmesi"] : [],
-        draftSummary: `${Number(summary.acceptedRows || 0)}/${Number(summary.totalRows || 0)} satır önizlemede hazır.`,
+        missingFields,
+        draftSummary: `${acceptedRows}/${totalRows} satır önizlemede hazır.`,
         fields: {
           dosya: { value: preview.fileName, source: "user", label: "Dosya" },
-          hazırSatır: { value: `${Number(summary.acceptedRows || 0)}`, source: "extracted", label: "Hazır satır" },
-          toplamSatır: { value: `${Number(summary.totalRows || 0)}`, source: "extracted", label: "Toplam satır" },
+          preparedRows: { value: `${acceptedRows}`, source: "extracted", label: "Hazır personel" },
+          totalRows: { value: `${totalRows}`, source: "extracted", label: "Toplam personel" },
+          locationReadyRows: { value: `${locationReadyRows}`, source: "extracted", label: "Konumu hazır personel" },
+          ...(skippedRows > 0 ? { missingRows: { value: `${skippedRows}`, source: "extracted", label: "Eksik / atlanan satır" } } : {}),
+          ...(needsReviewRows > 0 ? { locationReviewRows: { value: `${needsReviewRows}`, source: "extracted", label: "Konum incelemesi" } } : {}),
+          ...(failedRows > 0 ? { invalidRows: { value: `${failedRows}`, source: "extracted", label: "Geçersiz satır" } } : {}),
+          ...(duplicateRows > 0 ? { duplicateRows: { value: `${duplicateRows}`, source: "extracted", label: "Mükerrer satır" } } : {}),
         },
       },
       type: "PERSONEL_IMPORT",
       title: "Personel dosyası hazırlığı",
       scope: context.scope,
-      handoff: preview.formHandoff || null,
+      // The preview card is the user-controlled handoff boundary.  It must be
+      // able to offer "Forma aktar" after validation, before the transient
+      // handoff is written.  The drawer still performs the actual guarded,
+      // draft-only handoff on that action; this marker does not write data.
+      handoff: preview.formHandoff || {
+        available: true,
+        actionKind: "PERSONEL_IMPORT_TO_EXISTING_FORM",
+        draftOnly: true,
+        noWriteAction: true,
+      },
       warnings: Array.isArray(preview.warnings) ? preview.warnings.map((item) => item?.message || item) : [],
     });
   }
@@ -257,7 +294,7 @@ export function draftCardEditPrompt(model, values) {
   if (!entries.length) return "";
   const fragments = entries.map(([key, value]) => {
     if (key === "headcount") return `${value} kişi olsun`;
-    if (key === "location") return `Konum: ${value}`;
+    if (key === "location") return `Konum: ${redactAddressText(value)}`;
     if (key === "consentSignal") return /^kvkk\b/iu.test(value) ? value : `KVKK ${value}`;
     if (key === "direction") {
       const normalized = value.toLowerCase();

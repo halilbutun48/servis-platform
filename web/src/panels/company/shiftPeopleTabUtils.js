@@ -1,4 +1,13 @@
 const GUIDED_RESUME_KEY = "psv1:guidedResume:v1";
+const transientPeopleByStorageKey = new Map();
+const transientPeopleImportHandoffs = new Map();
+
+function transientKey(prefix) {
+  const random = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(16).slice(2)}`;
+  return `${prefix}-${random}`;
+}
 
 export function peopleSnapshot(value) {
   return JSON.stringify(Array.isArray(value) ? value : []);
@@ -17,6 +26,20 @@ export function writeGuidedResume(payload) {
   } catch {
     // ignore
   }
+}
+
+export function writePeopleImportHandoff(payload) {
+  const key = transientKey("m19-personel-handoff");
+  transientPeopleImportHandoffs.set(key, payload && typeof payload === "object" ? payload : null);
+  return key;
+}
+
+export function readPeopleImportHandoff(key) {
+  const safeKey = String(key || "");
+  if (!safeKey) return null;
+  const value = transientPeopleImportHandoffs.get(safeKey) || null;
+  transientPeopleImportHandoffs.delete(safeKey);
+  return value;
 }
 
 function haversineM(a, b) {
@@ -88,21 +111,12 @@ export function sanitizeAddress(input) {
 }
 
 export function parseCsv(text) {
-  // MVP parser: virgül ayracı, ilk satır header olabilir.
+  // Canonical parser: virgül ayracı, quoted alanlar ve escaped quotes desteklenir.
   // Beklenen kolonlar (case-insensitive): name, address, lat, lng (phone varsa yok sayılır)
-  const lines = String(text || "")
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const rows = parseCsvRows(text);
+  if (!rows.length) return [];
 
-  if (!lines.length) return [];
-
-  const split = (line) => {
-    // basit split: quoted alan yok (MVP)
-    return line.split(",").map((x) => x.trim());
-  };
-
-  const head = split(lines[0]).map(normalizeHeader);
+  const head = rows[0].map(normalizeHeader);
   const hasHeader =
     head.some((h) => ["name", "ad", "ad soyad", "adsoyad", "full name", "fullname"].includes(h)) ||
     head.some((h) => ["phone", "telefon", "tel"].includes(h)) ||
@@ -115,26 +129,67 @@ export function parseCsv(text) {
 
   if (hasHeader) {
     idx = {
-      name: Math.max(0, headerIndex(head, ["name", "ad", "ad soyad", "adsoyad", "full name", "fullname"])),
-      phone: Math.max(0, headerIndex(head, ["phone", "telefon", "tel"])),
-      address: Math.max(0, headerIndex(head, ["address", "adres"])),
-      lat: Math.max(0, headerIndex(head, ["lat", "enlem", "latitude"])),
-      lng: Math.max(0, headerIndex(head, ["lng", "lon", "boylam", "longitude", "long"])),
+      name: headerIndex(head, ["name", "ad", "ad soyad", "adsoyad", "full name", "fullname"]),
+      phone: headerIndex(head, ["phone", "telefon", "tel"]),
+      address: headerIndex(head, ["address", "adres"]),
+      lat: headerIndex(head, ["lat", "enlem", "latitude"]),
+      lng: headerIndex(head, ["lng", "lon", "boylam", "longitude", "long"]),
     };
     startIdx = 1;
   }
 
   const out = [];
-  for (let i = startIdx; i < lines.length; i++) {
-    const row = split(lines[i]);
-    const name = row[idx.name] ?? "";
-    const address = row[idx.address] ?? "";
-    const lat = normalizeCoord(row[idx.lat], "lat");
-    const lng = normalizeCoord(row[idx.lng], "lng");
+  for (let i = startIdx; i < rows.length; i++) {
+    const row = rows[i];
+    const name = cellAt(row, idx.name);
+    const address = cellAt(row, idx.address);
+    const lat = normalizeCoord(cellAt(row, idx.lat), "lat");
+    const lng = normalizeCoord(cellAt(row, idx.lng), "lng");
 
     out.push({ name, phone: "", address, lat, lng });
   }
   return out;
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  const source = String(text || "");
+  for (let i = 0; i < source.length; i += 1) {
+    const char = source[i];
+    if (quoted) {
+      if (char === '"' && source[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"' && cell.trim() === "") {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell.trim());
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && source[i + 1] === "\n") i += 1;
+      row.push(cell.trim());
+      if (row.some((item) => item !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some((item) => item !== "")) rows.push(row);
+  return rows;
+}
+
+function cellAt(row, index) {
+  return index >= 0 ? String(row?.[index] ?? "").trim() : "";
 }
 
 function normalizeHeader(h) {
@@ -175,10 +230,10 @@ export function parseSheetRowsToPeople(rows2d) {
 
   if (hasHeader) {
     idx = {
-      name: Math.max(0, headerIndex(head, ["name", "ad", "ad soyad", "adsoyad", "full name", "fullname"])),
-      address: Math.max(0, headerIndex(head, ["address", "adres"])),
-      lat: Math.max(0, headerIndex(head, ["lat", "enlem", "latitude"])),
-      lng: Math.max(0, headerIndex(head, ["lng", "lon", "boylam", "longitude", "long"])),
+      name: headerIndex(head, ["name", "ad", "ad soyad", "adsoyad", "full name", "fullname"]),
+      address: headerIndex(head, ["address", "adres"]),
+      lat: headerIndex(head, ["lat", "enlem", "latitude"]),
+      lng: headerIndex(head, ["lng", "lon", "boylam", "longitude", "long"]),
     };
     startIdx = 1;
   }
@@ -186,10 +241,10 @@ export function parseSheetRowsToPeople(rows2d) {
   const out = [];
   for (let i = startIdx; i < rows.length; i++) {
     const row = rows[i] || [];
-    const name = row[idx.name] ?? "";
-    const address = row[idx.address] ?? "";
-    const lat = normalizeCoord(row[idx.lat], "lat");
-    const lng = normalizeCoord(row[idx.lng], "lng");
+    const name = cellAt(row, idx.name);
+    const address = cellAt(row, idx.address);
+    const lat = normalizeCoord(cellAt(row, idx.lat), "lat");
+    const lng = normalizeCoord(cellAt(row, idx.lng), "lng");
     out.push({ name, phone: "", address, lat, lng });
   }
   return out;
@@ -244,6 +299,20 @@ export function buildPeopleImportPreview(rows) {
     }
   });
 
+  const seen = new Set();
+  let duplicateRows = 0;
+  normalizedRows.forEach((row, index) => {
+    if (!row.fullName) return;
+    const locationKey = row.address || `${row.lat ?? ""},${row.lng ?? ""}`;
+    const key = `${row.fullName.toLocaleLowerCase("tr-TR")}|${locationKey.toLocaleLowerCase("tr-TR")}`;
+    if (seen.has(key)) {
+      duplicateRows += 1;
+      warnings.push({ rowNo: index + 1, code: "DUPLICATE_PERSON", message: "Aynı kişi ve konum satırı tekrar ediyor; aktarım öncesi kontrol gerekli.", level: "warning" });
+    } else {
+      seen.add(key);
+    }
+  });
+
   return {
     normalizedRows,
     mapped,
@@ -256,6 +325,8 @@ export function buildPeopleImportPreview(rows) {
       linkedToShift: mapped.length,
       skippedRows: Math.max(0, normalizedRows.length - mapped.length),
       needsReviewRows: mapped.filter((row) => row.geoStatus === "NEEDS_REVIEW").length,
+      locationReadyRows: mapped.filter((row) => row.geoStatus === "OK").length,
+      duplicateRows,
       failedRows: Math.max(0, normalizedRows.length - mapped.length),
     },
   };
@@ -331,10 +402,22 @@ export function mapUiPeopleToBackend(list) {
 
 export function readPeopleFromStorage(storageKey) {
   try {
+    if (transientPeopleByStorageKey.has(storageKey)) return transientPeopleByStorageKey.get(storageKey);
     const raw = localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return mapStoragePeopleToUi(parsed);
+    // Legacy localStorage may contain raw addresses from older builds. Remove
+    // the persisted copy and return only the redacted fallback representation.
+    localStorage.removeItem(storageKey);
+    return mapStoragePeopleToUi(parsed).map((person) => ({
+      ...person,
+      address: "",
+      lat: null,
+      lng: null,
+      geoStatus: person.geoStatus || "NEEDS_REVIEW",
+      geoReason: "SESSION_ONLY_LOCATION",
+      geoReasonText: "Konum ayrıntısı bu cihazda kalıcı tutulmaz",
+    }));
   } catch {
     return [];
   }
@@ -342,7 +425,21 @@ export function readPeopleFromStorage(storageKey) {
 
 export function writePeopleToStorage(storageKey, list) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(Array.isArray(list) ? list : []));
+    const current = Array.isArray(list) ? list : [];
+    transientPeopleByStorageKey.set(storageKey, current);
+    const safe = current.map((person) => ({
+      id: person?.id,
+      personelId: person?.personelId,
+      name: person?.name,
+      phone: person?.phone || null,
+      address: null,
+      lat: null,
+      lng: null,
+      geoStatus: person?.geoStatus || "NEEDS_REVIEW",
+      geoReason: person?.geoReason || "SESSION_ONLY_LOCATION",
+      geoReasonText: "Konum ayrıntısı bu cihazda kalıcı tutulmaz",
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(safe));
   } catch {
     // ignore
   }

@@ -69,6 +69,71 @@ function Get-ContainerNames {
   return @($names | Where-Object { $_ })
 }
 
+function Get-DockerResourceInventory {
+  if ($DryRun) {
+    return [ordered]@{
+      containers = $null
+      images = $null
+      volumes = $null
+      networks = $null
+      buildCache = $null
+      mode = "dry-run"
+    }
+  }
+
+  function Get-Count {
+    param([Parameter(Mandatory)][string[]]$Arguments)
+    $items = @(& docker @Arguments 2>$null)
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return @($items | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) }).Count
+  }
+
+  $buildCache = $null
+  try {
+    $rows = @(& docker system df --format "{{json .}}" 2>$null)
+    if ($LASTEXITCODE -eq 0) {
+      $cache = @($rows | ForEach-Object {
+        try { $_ | ConvertFrom-Json } catch { $null }
+      } | Where-Object { $_ -and [string]$_.Type -match "Build Cache" })
+      if ($cache.Count -eq 1) { $buildCache = [int]$cache[0].TotalCount }
+    }
+  } catch {
+    $buildCache = $null
+  }
+
+  return [ordered]@{
+    containers = Get-Count @("ps", "-aq")
+    images = Get-Count @("images", "-q")
+    volumes = Get-Count @("volume", "ls", "-q")
+    networks = Get-Count @("network", "ls", "-q")
+    buildCache = $buildCache
+    mode = "read-only"
+  }
+}
+
+function Get-DockerInventoryDelta {
+  param(
+    [Parameter(Mandatory)]$Before,
+    [Parameter(Mandatory)]$After
+  )
+  $delta = [ordered]@{}
+  foreach ($key in @("containers", "images", "volumes", "networks", "buildCache")) {
+    if ($null -ne $Before[$key] -and $null -ne $After[$key]) {
+      $delta[$key] = [int]$After[$key] - [int]$Before[$key]
+    }
+  }
+  return $delta
+}
+
+function Get-PositiveDockerInventoryGrowth {
+  param([Parameter(Mandatory)]$Delta)
+  $growth = [ordered]@{}
+  foreach ($entry in $Delta.GetEnumerator()) {
+    if ([int]$entry.Value -gt 0) { $growth[$entry.Key] = [int]$entry.Value }
+  }
+  return $growth
+}
+
 function Get-ContainerInspection {
   param([Parameter(Mandatory)][string]$Name)
   if ($DryRun) { return $null }
@@ -350,6 +415,10 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sourceHead)) {
   throw "Current source HEAD could not be resolved; refusing deployment."
 }
 $env:CLEAN_DEMO_SOURCE_HEAD = $sourceHead
+$resourceInventoryBefore = Get-DockerResourceInventory
+$resourceInventoryAfter = $null
+$resourceInventoryDelta = [ordered]@{}
+$unexplainedResourceGrowth = [ordered]@{}
 
 $mutex = [Threading.Mutex]::new($false, "Global\SeferPaktCanonicalComposeDeploy")
 if (-not $mutex.WaitOne(0)) { throw "Another canonical API/frontend deployment is already running." }
@@ -433,6 +502,13 @@ try {
     throw "Frontend asset graph mismatch: local=$($localAssetGraph.entry)/$($localAssetGraph.dynamicAssetCount), public=$($publicAssetGraph.entry)/$($publicAssetGraph.dynamicAssetCount)"
   }
 
+  $resourceInventoryAfter = Get-DockerResourceInventory
+  $resourceInventoryDelta = Get-DockerInventoryDelta -Before $resourceInventoryBefore -After $resourceInventoryAfter
+  $unexplainedResourceGrowth = Get-PositiveDockerInventoryGrowth -Delta $resourceInventoryDelta
+  if ($unexplainedResourceGrowth.Count -gt 0) {
+    throw "Unexplained Docker resource growth detected: $($unexplainedResourceGrowth | ConvertTo-Json -Compress)"
+  }
+
   $deploymentSucceeded = $true
   $summary = [ordered]@{
     project = $projectName
@@ -451,6 +527,11 @@ try {
       public = $publicAssetGraph
       pass = $localAssetGraph.pass -and $publicAssetGraph.pass -and $localAssetGraph.dynamicAssetCount -eq $publicAssetGraph.dynamicAssetCount
     }
+    resourceInventoryBefore = $resourceInventoryBefore
+    resourceInventoryAfter = $resourceInventoryAfter
+    resourceInventoryDelta = $resourceInventoryDelta
+    unexplainedResourceGrowth = $unexplainedResourceGrowth
+    resourceGrowthStatus = if ($unexplainedResourceGrowth.Count -eq 0) { "PASS" } else { "NOT_PROVEN" }
     roleAccess = if ($RoleAccessVerified) { "VERIFIED_BY_CALLER" } else { "REQUIRES_REAL_CHROMIUM_SMOKE_BEFORE_FINALIZE" }
     previousContainersRetained = @($oldApiContainers + $oldFrontendContainers)
     canonicalContainers = Get-CanonicalContainerSummary
@@ -492,6 +573,21 @@ try {
     } catch {
       Write-Error "Rollback attempt also failed: $($_.Exception.Message); original deployment failure: $deploymentFailure"
     }
+  }
+  try {
+    $resourceInventoryAfter = Get-DockerResourceInventory
+    $resourceInventoryDelta = Get-DockerInventoryDelta -Before $resourceInventoryBefore -After $resourceInventoryAfter
+    $unexplainedResourceGrowth = Get-PositiveDockerInventoryGrowth -Delta $resourceInventoryDelta
+    [ordered]@{
+      deployment = "FAILED"
+      failure = $deploymentFailure
+      resourceInventoryBefore = $resourceInventoryBefore
+      resourceInventoryAfter = $resourceInventoryAfter
+      resourceInventoryDelta = $resourceInventoryDelta
+      unexplainedResourceGrowth = $unexplainedResourceGrowth
+    } | ConvertTo-Json -Depth 8
+  } catch {
+    Write-Error "Unable to record deployment resource inventory: $($_.Exception.Message)"
   }
   throw
 } finally {

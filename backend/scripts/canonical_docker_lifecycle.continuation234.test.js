@@ -46,6 +46,14 @@ test("clean-demo API ve frontend kararlı Compose sahipliğine sahip", () => {
   assert.match(compose, /com\.seferpakt\.source-head:\s*\$\{CLEAN_DEMO_SOURCE_HEAD:-unrecorded\}/);
 });
 
+test("canonical deployment reports bounded before/after resource inventory", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.match(deploy, /resourceInventoryBefore/u);
+  assert.match(deploy, /resourceInventoryAfter/u);
+  assert.match(deploy, /unexplainedResourceGrowth/u);
+  assert.doesNotMatch(deploy, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans/i);
+});
+
 test("API healthcheck HTTPS guard ile proxy başlık sözleşmesini korur", () => {
   const compose = fs.readFileSync(composePath, "utf8");
   const dockerfile = fs.readFileSync(backendDockerfilePath, "utf8");

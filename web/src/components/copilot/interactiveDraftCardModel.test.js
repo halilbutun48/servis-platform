@@ -74,7 +74,8 @@ test("projects the existing guided shift workflow without pretending a redirect 
   });
   assert.equal(model.type, "CREATE_SHIFT");
   assert.equal(model.title, "Vardiya planı taslağı");
-  assert.equal(model.status, "READY");
+  assert.equal(model.status, "MISSING");
+  assert.match(model.missing.join(" "), /yetkili form aktarımı/u);
   assert.equal(model.handoff, null);
   assert.equal(model.noWriteAction, true);
 });
@@ -116,4 +117,80 @@ test("keeps an explicitly preparing draft truthful", () => {
 
   assert.equal(model.status, "PREPARING");
   assert.equal(model.statusLabel, "Hazırlanıyor");
+});
+
+test("personnel card exposes real preparation and location review counts", () => {
+  const model = buildInteractiveDraftCardModel({
+    personelImportPreview: {
+      fileName: "personel.csv",
+      summary: {
+        totalRows: 35,
+        acceptedRows: 30,
+        skippedRows: 5,
+        needsReviewRows: 3,
+        failedRows: 2,
+        duplicateRows: 1,
+        locationReadyRows: 27,
+      },
+      warnings: [],
+      formHandoff: null,
+    },
+  });
+
+  const values = Object.fromEntries(model.fields.map((field) => [field.key, field.value]));
+  assert.equal(values.preparedRows, "30");
+  assert.equal(values.totalRows, "35");
+  assert.equal(values.locationReadyRows, "27");
+  assert.equal(values.missingRows, "5");
+  assert.equal(values.locationReviewRows, "3");
+  assert.equal(values.invalidRows, "2");
+  assert.equal(values.duplicateRows, "1");
+});
+
+test("personnel card stays missing until location review is resolved", () => {
+  const model = buildInteractiveDraftCardModel({
+    personelImportPreview: {
+      fileName: "personel.csv",
+      summary: {
+        totalRows: 1,
+        acceptedRows: 1,
+        skippedRows: 0,
+        needsReviewRows: 1,
+        locationReadyRows: 0,
+        failedRows: 0,
+        duplicateRows: 0,
+      },
+      warnings: ["Adres var, koordinat yok"],
+      formHandoff: { available: true },
+    },
+  });
+
+  assert.equal(model.status, "MISSING");
+  assert.ok(model.missing.includes("konum doğrulaması"));
+  assert.equal(model.fields.find((field) => field.key === "locationReadyRows")?.value, "0");
+});
+
+test("personnel card exposes guarded form handoff after a complete preview", () => {
+  const model = buildInteractiveDraftCardModel({
+    personelImportPreview: {
+      fileName: "personel.xlsx",
+      summary: {
+        totalRows: 2,
+        acceptedRows: 2,
+        skippedRows: 0,
+        needsReviewRows: 0,
+        locationReadyRows: 2,
+        failedRows: 0,
+        duplicateRows: 0,
+      },
+      warnings: [],
+      formHandoff: null,
+    },
+  });
+
+  assert.equal(model.status, "READY");
+  assert.equal(model.missing.length, 0);
+  assert.equal(model.handoff?.available, true);
+  assert.equal(model.handoff?.draftOnly, true);
+  assert.equal(model.handoff?.noWriteAction, true);
 });
