@@ -5,6 +5,7 @@ import {
   isRoomCostScenarioSurfaceQuestion,
   isCompanyBudgetDraftEvidenceFollowUp,
   isExplicitRoomQuoteFloorFormRequest,
+  hasSelectedFinancialMetricQuestion,
 } from "./service.js";
 
 const summaryPlan = {
@@ -90,5 +91,31 @@ test("ROOM açık teklif tabanı form isteği risk sınıfından bağımsız ola
     user: { role: "ROOM", roomId: 1 },
     screenContext: { path: "/room/offers" },
     message: "Teklif tabanını göster; açıkça forma aktar.",
+  }), false);
+});
+
+test("ROOM seçili teklif üzerindeki açık teklif tabanı sorusu risk değerlendirmesine düşmez", () => {
+  assert.equal(hasSelectedFinancialMetricQuestion({
+    screenContext: {
+      path: "/room/offers",
+      role: "ROOM",
+      selectedEntityType: "offer",
+      selectedEntityId: 18,
+      selectedRelatedEntityType: "shift",
+      selectedRelatedEntityId: 13,
+    },
+    message: "Bu servis için teklif tabanım kaç TL ve hangi maliyetlere dayanıyor?",
+  }), true);
+});
+
+test("ROOM seçili teklif üzerindeki açık risk sorusu teklif tabanı yoluna taşınmaz", () => {
+  assert.equal(hasSelectedFinancialMetricQuestion({
+    screenContext: {
+      path: "/room/offers",
+      role: "ROOM",
+      selectedEntityType: "offer",
+      selectedEntityId: 18,
+    },
+    message: "Bu teklifin riskleri neler?",
   }), false);
 });

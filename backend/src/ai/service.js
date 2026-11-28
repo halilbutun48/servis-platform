@@ -1075,7 +1075,14 @@ function hasCanonicalCostIntent(semanticPlan) {
 
 export function hasSelectedFinancialMetricQuestion({ message = "", screenContext = null } = {}) {
   const path = String(screenContext?.path || "").split("?")[0];
-  if (!/^\/(?:room|company|school|organization)\/financial-operations$/iu.test(path)) return false;
+  const selectedEntityType = String(screenContext?.selectedEntityType || "").trim().toLowerCase();
+  const selectedEntityId = Number(screenContext?.selectedEntityId || screenContext?.selectedRecordId || 0) || 0;
+  const selectedRoomOfferQuoteFloor = /^\/room\/offers$/iu.test(path)
+    && String(screenContext?.role || "").toUpperCase() === "ROOM"
+    && selectedEntityType === "offer"
+    && selectedEntityId > 0;
+  if (!/^\/(?:room|company|school|organization)\/financial-operations$/iu.test(path)
+    && !selectedRoomOfferQuoteFloor) return false;
   const financeView = String(screenContext?.structuredFacts?.financeView || screenContext?.structuredFacts?.activeTab || "").trim().toLowerCase();
   const companyFinanceOverview = String(screenContext?.structuredFacts?.screenType || "").toUpperCase() === "COMPANY_FINANCIAL_OPERATIONS"
     && String(screenContext?.role || "").toUpperCase() === "COMPANY";
@@ -1095,6 +1102,10 @@ export function hasSelectedFinancialMetricQuestion({ message = "", screenContext
   ) || 0;
   if (selectedId <= 0) return false;
   const value = String(message || "");
+  const explicitRoomOfferQuoteFloorQuestion = selectedRoomOfferQuoteFloor
+    && /teklif\s+taban\p{L}*/iu.test(value)
+    && /(?:kaç\s+tl|kac\s+tl|maliyet|gider|dayan)/iu.test(value);
+  if (selectedRoomOfferQuoteFloor) return explicitRoomOfferQuoteFloorQuestion;
   const visibleSuggestions = Array.isArray(screenContext?.uiHints?.visibleSuggestions)
     ? screenContext.uiHints.visibleSuggestions.map((item) => String(item || "").trim()).filter(Boolean)
     : [];
