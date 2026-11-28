@@ -3,7 +3,10 @@ import test from "node:test";
 
 import { resolveCanonicalConversationRequest } from "./canonicalSemanticRequest.js";
 import { resolveSemanticIntent } from "./semanticIntentPlanner.js";
-import { isCompanyOfferCollectionReadPlan } from "../../services/authorizedProductAwareness.js";
+import {
+  isAuthorizedAgreementCollectionReadPlan,
+  isCompanyOfferCollectionReadPlan,
+} from "../../services/authorizedProductAwareness.js";
 
 const companyUser = {
   id: 2,
@@ -57,5 +60,35 @@ test("COMPANY offer follow-up selects the authorized offer collection instead of
   assert.equal(isCompanyOfferCollectionReadPlan({
     role: companyUser.role,
     semanticPlan: { ...semanticPlan, entity: { type: "offer", id: 20 } },
+  }), false);
+});
+
+test("COMPANY agreement follow-up selects the authorized agreement collection instead of stale shift guidance", () => {
+  const message = "Sözleşmeleri görmek istiyorum";
+  const conversationState = {
+    lastScreenPath: "/company",
+    lastScreenLabel: "Planlama Merkezi",
+    recentMessages: [{ role: "user", text: "Vardiya oluşturmak istiyorum" }],
+  };
+  const canonicalRequest = resolveCanonicalConversationRequest({
+    message,
+    user: companyUser,
+    screenContext: { ...operationsScreen, path: "/company", label: "Planlama Merkezi" },
+    conversationState,
+  });
+  const semanticPlan = resolveSemanticIntent({
+    message,
+    user: companyUser,
+    screenContext: { ...operationsScreen, path: "/company", label: "Planlama Merkezi" },
+    conversationState,
+    canonicalRequest,
+  });
+
+  assert.equal(semanticPlan.workflowIntent, "OPEN_AGREEMENTS_SURFACE");
+  assert.deepEqual(semanticPlan.requestedDomains, ["AGREEMENTS"]);
+  assert.equal(isAuthorizedAgreementCollectionReadPlan({ role: companyUser.role, semanticPlan }), true);
+  assert.equal(isAuthorizedAgreementCollectionReadPlan({
+    role: companyUser.role,
+    semanticPlan: { ...semanticPlan, entity: { type: "agreement", id: 20 } },
   }), false);
 });

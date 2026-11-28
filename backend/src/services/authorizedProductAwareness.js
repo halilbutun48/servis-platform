@@ -803,6 +803,16 @@ export function isCompanyOfferCollectionReadPlan({ role, semanticPlan } = {}) {
     && !(Array.isArray(semanticPlan?.entities) && semanticPlan.entities.length);
 }
 
+export function isAuthorizedAgreementCollectionReadPlan({ role, semanticPlan } = {}) {
+  const typedTaskType = String(semanticPlan?.typedRequest?.taskType || semanticPlan?.taskType || "").toUpperCase();
+  return ["ROOM", "COMPANY", "SUPER_ADMIN"].includes(String(role || "").toUpperCase())
+    && semanticPlan?.requestedDomains?.includes("AGREEMENTS")
+    && ["OPEN_AGREEMENTS_SURFACE", "VIEW_AGREEMENTS_SURFACE"].includes(String(semanticPlan?.workflowIntent || ""))
+    && ["SCREEN_CONTEXT", "OPEN_SURFACE", "VIEW", "COUNT"].includes(typedTaskType)
+    && !semanticPlan?.entity
+    && !(Array.isArray(semanticPlan?.entities) && semanticPlan.entities.length);
+}
+
 export function isSuperAdminFieldAcceptanceReadPlan({ role, message, screenContext } = {}) {
   if (String(role || "").toUpperCase() !== "SUPER_ADMIN") return false;
   if (normalizeScreenPath(screenContext?.path) !== "/superadmin/acceptance") return false;
@@ -4813,6 +4823,39 @@ export async function buildAuthorizedProductAwarenessAnswer({ user, message, scr
       priority: hasOffers ? "Bekleyen teklif koleksiyonu" : "İzleme",
       semanticPlan,
       discourseEntities: authorizedDiscourseEntities({ domain: "OFFERS", facts: offerResult?.facts }),
+    };
+  }
+  // An explicit agreement collection request is a live, authorized read even
+  // when the previous turn was a guided SHIFT conversation. Keep the answer
+  // on the agreement owner instead of returning stale planning-screen prose.
+  if (isAuthorizedAgreementCollectionReadPlan({ role, semanticPlan })) {
+    const agreementResult = await readAgreements(user, role, semanticPlan);
+    const hasAgreements = Number(agreementResult?.count || 0) > 0;
+    const recordsText = Array.isArray(agreementResult?.records) && agreementResult.records.length
+      ? ` ${agreementResult.records.join(" ")}`
+      : "";
+    const agreementSurface = authorizedGuidanceSurface(user, "AGREEMENTS");
+    return {
+      role,
+      domain: "AGREEMENTS",
+      authorizationBoundary: false,
+      authorizedDomainMap: resolveAuthorizedProductDomains(user).domains,
+      count: Number(agreementResult?.count || 0),
+      records: Array.isArray(agreementResult?.records) ? agreementResult.records : [],
+      reply: `${hasAgreements
+        ? `${agreementResult.count} yetkili sözleşme kaydı bulundu.`
+        : "Yetkili güncel kayıtlarda sözleşme görünmüyor."}${recordsText} ${agreementResult?.nextAction || "Sözleşmeler ekranındaki yetkili kayıtları kontrol et."}`.trim(),
+      nextAction: agreementResult?.nextAction || "Sözleşmeler ekranındaki yetkili kayıtları kontrol et.",
+      source: "authorized-product-read-v1",
+      navigationTarget: agreementSurface || null,
+      dataSources: ["Yetkili sözleşme kayıtları", "rol/company-kind/tenant kapsamı"],
+      retrievedFacts: Array.isArray(agreementResult?.records) ? agreementResult.records : [],
+      reasoning: hasAgreements
+        ? `${agreementResult.count} yetkili sözleşme kaydı, açık sözleşme koleksiyonu isteği için salt okunur olarak okundu.`
+        : "Mevcut tenant kapsamında yetkili sözleşme kaydı bulunmadı.",
+      priority: hasAgreements ? "Yetkili sözleşme koleksiyonu" : "İzleme",
+      semanticPlan,
+      discourseEntities: authorizedDiscourseEntities({ domain: "AGREEMENTS", facts: agreementResult?.facts }),
     };
   }
   const explicitRecordNavigationTarget = explicitOfferRecordNavigationTarget(user, semanticPlan, authorizationDecision)
