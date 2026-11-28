@@ -1695,6 +1695,18 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   function openPath(path) { if (!path) return; setGuidedTarget(null); navigate(path); setOpen(false); }
 
   function openFullWorkspace() {
+    const routeFinancialFacts = canUseRouteBoundContext
+      ? resolveRouteBoundFinancialSelection({ path: currentPath })
+      : null;
+    const handoffSelection = canUseRouteBoundContext && selection && routeFinancialFacts
+      ? {
+        ...selection,
+        facts: {
+          ...(selection.facts && typeof selection.facts === "object" ? selection.facts : {}),
+          ...routeFinancialFacts,
+        },
+      }
+      : selection;
     try {
       window.localStorage.setItem(FULL_WORKSPACE_HANDOFF_KEY, JSON.stringify({
         scopeKey: authScopeKey,
@@ -1702,28 +1714,28 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         draft: redactCopilotText(text),
       }));
     } catch { /* best effort: shared state remains the fallback */ }
-    if (canUseRouteBoundContext && selection) setCopilotSelection(selection);
+    if (canUseRouteBoundContext && handoffSelection) setCopilotSelection(handoffSelection);
     writeCopilotSharedState({
       scopeKey: authScopeKey,
       messages,
       draft: text,
       screenPath: canUseRouteBoundContext ? screenContext.path : null,
-      sourceScreenPath: canUseRouteBoundContext ? String(selection?.scopeKey || "").split("?", 1)[0] || null : null,
+      sourceScreenPath: canUseRouteBoundContext ? String(handoffSelection?.scopeKey || "").split("?", 1)[0] || null : null,
       screenLabel: canUseRouteBoundContext ? screenContext.label : null,
       role: me?.role || "",
       companyKind: me?.companyKind || "",
-      selection: canUseRouteBoundContext ? selection : null,
-      selectedContext: canUseRouteBoundContext ? selection : null,
+      selection: canUseRouteBoundContext ? handoffSelection : null,
+      selectedContext: canUseRouteBoundContext ? handoffSelection : null,
       routeContextStatus: routeContext.status,
       metadataStatus: screenContext.metadataStatus,
     });
     const destination = fullWorkspacePath(me);
-    const handoff = canUseRouteBoundContext && selection
+    const handoff = canUseRouteBoundContext && handoffSelection
       ? new URLSearchParams({
-        copilotScope: String(selection.scopeKey || ""),
-        copilotEntityType: String(selection.entityType || selection.selectedRecordType || ""),
-        copilotEntityId: String(selection.entityId || selection.selectedRecordId || ""),
-        ...(selection.label ? { copilotLabel: String(selection.label).slice(0, 180) } : {}),
+        copilotScope: String(handoffSelection.scopeKey || ""),
+        copilotEntityType: String(handoffSelection.entityType || handoffSelection.selectedRecordType || ""),
+        copilotEntityId: String(handoffSelection.entityId || handoffSelection.selectedRecordId || ""),
+        ...(handoffSelection.label ? { copilotLabel: String(handoffSelection.label).slice(0, 180) } : {}),
       }).toString()
       : "";
     openPath(handoff ? `${destination}?${handoff}` : destination);

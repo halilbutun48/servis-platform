@@ -133,13 +133,15 @@ export function resolveRouteBoundFinancialSelection({ path = "", hash = "" } = {
   };
   const selectedShiftId = positiveId(params.get("focusShiftId"));
   const selectedVehicleId = positiveId(params.get("focusVehicleId"));
+  const selectedAgreementId = positiveId(params.get("focusAgreementId"));
+  const selectedOfferId = positiveId(params.get("focusOfferId"));
   const periodStart = String(params.get("focusPeriodStart") || "").slice(0, 10) || null;
   const periodEnd = String(params.get("focusPeriodEnd") || "").slice(0, 10) || null;
   const financeView = String(params.get("view") || "").trim() || null;
-  if (!selectedShiftId && !selectedVehicleId && !periodStart && !periodEnd && !financeView) return null;
-  return {
-    selectedEntityType: selectedShiftId ? "shift" : "screen",
-    selectedEntityId: selectedShiftId,
+  if (!selectedShiftId && !selectedVehicleId && !selectedAgreementId && !selectedOfferId && !periodStart && !periodEnd && !financeView) return null;
+  const selection = {
+    selectedEntityType: selectedShiftId ? "shift" : selectedAgreementId ? "agreement" : selectedOfferId ? "offer" : "screen",
+    selectedEntityId: selectedShiftId || selectedAgreementId || selectedOfferId || null,
     selectedShiftId,
     selectedVehicleId,
     periodStart,
@@ -148,6 +150,9 @@ export function resolveRouteBoundFinancialSelection({ path = "", hash = "" } = {
     activeTab: financeView,
     screenType: "ROOM_FINANCIAL_OPERATIONS",
   };
+  if (selectedAgreementId) selection.selectedAgreementId = selectedAgreementId;
+  if (selectedOfferId) selection.selectedOfferId = selectedOfferId;
+  return selection;
 }
 
 export function setCopilotSelection(detail) {

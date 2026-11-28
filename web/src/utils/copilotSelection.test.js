@@ -58,6 +58,27 @@ test("room finance route focus becomes a bounded copilot selection hint", () => 
   );
 });
 
+test("room finance full-screen handoff keeps agreement and offer context", () => {
+  assert.deepEqual(
+    resolveRouteBoundFinancialSelection({
+      path: "/room/financial-operations?view=service-cost&focusAgreementId=1&focusOfferId=18&focusPeriodStart=2026-09-01&focusPeriodEnd=2026-09-30",
+    }),
+    {
+      selectedEntityType: "agreement",
+      selectedEntityId: 1,
+      selectedAgreementId: 1,
+      selectedOfferId: 18,
+      selectedShiftId: null,
+      selectedVehicleId: null,
+      periodStart: "2026-09-01",
+      periodEnd: "2026-09-30",
+      financeView: "service-cost",
+      activeTab: "service-cost",
+      screenType: "ROOM_FINANCIAL_OPERATIONS",
+    },
+  );
+});
+
 test("dedicated copilot route reads only a minimal authenticated record handoff", () => {
   const previousWindow = globalThis.window;
   globalThis.window = {
