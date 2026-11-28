@@ -458,8 +458,12 @@ async function runWorkflowStateAcceptance(page) {
   await captureCorrectiveScreenshot(page, 'company-prewizard-workflow-entry');
   const recovery = await askForTarget(page, 'Rehberi başlatamıyorum');
   assertNoOffTopic(recovery, 'Rehberi başlatamıyorum');
-  const recoveryTargetKey = String(availability?.state || '').toUpperCase() === 'SAVED_DRAFT_CHOOSER'
-    && Number(availability?.count || 0) > 0
+  const liveAvailability = await page.locator('[data-copilot-guided-draft-state]').first().evaluate((node) => ({
+    state: node.getAttribute('data-copilot-guided-draft-state') || 'UNKNOWN',
+    count: Number(node.getAttribute('data-copilot-guided-draft-count') || 0) || 0,
+  })).catch(() => ({ state: 'UNKNOWN', count: 0 }));
+  const recoveryTargetKey = String(liveAvailability?.state || '').toUpperCase() === 'SAVED_DRAFT_CHOOSER'
+    && Number(liveAvailability?.count || 0) > 0
     ? 'company:guided-draft-resume'
     : 'company:guided-plan-start';
   assertPreWizardWorkflowResponse(recovery, 'Rehberi başlatamıyorum', recoveryTargetKey);

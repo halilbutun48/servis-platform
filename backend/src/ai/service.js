@@ -3084,8 +3084,18 @@ function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenCo
     const canonicalEntryTarget = semanticPlan?.workflowEntryTarget
       || semanticPlan?.continuationBasePlan?.workflowEntryTarget
       || null;
-    const nextState = String(semanticPlan?.workflowNextState || "").toUpperCase();
-    const draftAvailability = semanticPlan?.workflowDraftAvailability || null;
+    const semanticNextState = String(semanticPlan?.workflowNextState || "").toUpperCase();
+    const semanticDraftAvailability = semanticPlan?.workflowDraftAvailability || null;
+    const liveDraftAvailability = screenContext?.uiHints?.guidedDraftAvailability && typeof screenContext.uiHints.guidedDraftAvailability === 'object'
+      ? screenContext.uiHints.guidedDraftAvailability
+      : null;
+    const draftAvailability = semanticDraftAvailability?.state
+      && String(semanticDraftAvailability.state).toUpperCase() !== 'UNKNOWN'
+      ? semanticDraftAvailability
+      : liveDraftAvailability;
+    const nextState = semanticNextState && semanticNextState !== 'UNKNOWN_ENTRY_NEXT_STATE'
+      ? semanticNextState
+      : String(draftAvailability?.state || '').toUpperCase();
     const hasKnownDraftChooser = nextState === "SAVED_DRAFT_CHOOSER" && Number(draftAvailability?.count || 0) > 0;
     // A disclosure can be a safe reveal step, but it is not the requested
     // guided-entry control. Use a resolved target only when it proves the
