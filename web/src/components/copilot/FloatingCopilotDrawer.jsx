@@ -32,6 +32,8 @@ const LAUNCHER_PLACEMENT_VERSION = 1;
 const LAUNCHER_DRAG_THRESHOLD_PX = 7;
 const PROACTIVE_DISMISSED_KEY = "psv1:copilot:proactive-actionable-event:v1";
 const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
+const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
+const ROOM_COST_FORM_PREP_STORAGE_PREFIX = "psv1:roomCostFormPrep:v1";
 
 function readProactiveDismissedKey(scopeKey) {
   try {
@@ -477,7 +479,6 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   const [guidedRecoveryMessage, setGuidedRecoveryMessage] = useState("");
   const [guidedTargetActive, setGuidedTargetActive] = useState(false);
   const [readingIndex, setReadingIndex] = useState(-1);
-  const [inputFocused, setInputFocused] = useState(false);
   const [launcherInteraction, setLauncherInteraction] = useState("idle");
   const [launcherPlacement, setLauncherPlacement] = useState(() => readLauncherPlacement());
   const [dragPreview, setDragPreview] = useState(null);
@@ -583,7 +584,9 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
   }), [actionableEventsSnapshot, isRoleTaskHome, proactiveDismissedKey]);
   const drawerAvatarState = resolveSeferAbiWidgetState({
     busy,
-    listening: inputFocused,
+    // The composer is text-only. Focus is not microphone capture and must not
+    // expose the misleading "Seni dinliyorum" state.
+    listening: false,
     error: Boolean(err) || selectionNeedsAttention(selection) || contextCue?.tone === "warning" || Boolean(proactiveBubble),
     approvalRequired: selectionNeedsApproval(selection),
     responding: responsePhase === "responding",
@@ -1598,7 +1601,6 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
     const q = String(text || "").trim();
     if (!q || busy) return;
     setText("");
-    setInputFocused(false);
     ask(q);
   }
 
@@ -1813,6 +1815,50 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       navigate(`/room/financial-operations?${params.toString()}`);
       return true;
     }
+    if (actionKind === "OPEN_ROOM_COST_FORM") {
+      if (String(me?.role || "").toUpperCase() !== "ROOM" || !authScopeKey || Number(me?.roomId || 0) <= 0) {
+        setErr("Bu gider formu yalnızca yetkili ROOM oturumunda açılabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const amountMinorValue = Number(prefill.amountMinor);
+      const amountMinor = Number.isSafeInteger(amountMinorValue) && amountMinorValue > 0 && amountMinorValue <= 1e15
+        ? amountMinorValue
+        : null;
+      const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || "").trim()) ? String(value).trim() : "";
+      const safeId = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
+      const payload = {
+        version: "M19-ROOM-COST-FORM-PREP-01",
+        roomId: Number(me.roomId),
+        createdAt: Date.now(),
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: {
+          categoryKey: String(prefill.categoryKey || "").trim().toUpperCase().slice(0, 64),
+          amountMinor,
+          currencyCode: String(prefill.currencyCode || "").trim().toUpperCase().match(/^[A-Z]{3}$/u)?.[0] || "TRY",
+          occurrenceKind: String(prefill.occurrenceKind || "").toUpperCase() === "PERIODIC" ? "PERIODIC" : "ONE_OFF",
+          periodStart: dateValue(prefill.periodStart),
+          periodEnd: dateValue(prefill.periodEnd),
+          vehicleId: safeId(prefill.vehicleId),
+          driverId: safeId(prefill.driverId),
+          evidenceRef: String(prefill.evidenceRef || "").trim().slice(0, 180),
+          description: String(prefill.description || "Sefer Abi maliyet taslağı").trim().slice(0, 180),
+        },
+      };
+      if (!payload.prefill.categoryKey && !payload.prefill.amountMinor && !payload.prefill.vehicleId && !payload.prefill.driverId) {
+        setErr("Gider taslağında aktarılabilir doğrulanmış alan bulunamadı.");
+        return true;
+      }
+      try {
+        window.sessionStorage.setItem(`${ROOM_COST_FORM_PREP_STORAGE_PREFIX}:${Number(me.roomId)}`, JSON.stringify(payload));
+      } catch {
+        setErr("Gider taslağı bu oturumda hazırlanamadı.");
+        return true;
+      }
+      navigate("/room/financial-operations?view=expenses");
+      return true;
+    }
     if (actionKind === "OPEN_COMPANY_DEMAND_FORM") {
       if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) {
         setErr("Bu form yalnızca yetkili COMPANY oturumunda açılabilir.");
@@ -1853,6 +1899,50 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         detail: { step: 0, launchContext: payload, source: "copilot-demand-form-prep" },
       }));
       navigate(normalizeCompanyPath(me, "/company"));
+      return true;
+    }
+    if (actionKind === "OPEN_COMPANY_BUDGET_FORM") {
+      if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) {
+        setErr("Bu bütçe formu yalnızca yetkili COMPANY oturumunda açılabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const budgetAmountMinorValue = Number(prefill.budgetAmountMinor);
+      const budgetAmountMinor = Number.isSafeInteger(budgetAmountMinorValue) && budgetAmountMinorValue >= 0 && budgetAmountMinorValue <= 1e15
+        ? String(budgetAmountMinorValue)
+        : "";
+      const periodValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || "").trim()) ? String(value).trim() : "";
+      const currencyCode = String(prefill.currencyCode || "").trim().toUpperCase() === "TRY" ? "TRY" : "";
+      const warningThresholdValue = Number(prefill.warningThresholdBps);
+      const warningThresholdBps = Number.isSafeInteger(warningThresholdValue) && warningThresholdValue >= 0 && warningThresholdValue <= 10000
+        ? String(warningThresholdValue)
+        : "";
+      const payload = {
+        version: "M19-COMPANY-BUDGET-FORM-PREP-01",
+        scopeKey: authScopeKey,
+        createdAt: new Date().toISOString(),
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: {
+          budgetAmountMinor,
+          periodStart: periodValue(prefill.periodStart),
+          periodEnd: periodValue(prefill.periodEnd),
+          currencyCode,
+          description: String(prefill.description || "").trim().slice(0, 240),
+          warningThresholdBps,
+        },
+      };
+      if (!payload.prefill.budgetAmountMinor && !payload.prefill.periodStart && !payload.prefill.periodEnd && !payload.prefill.description) {
+        setErr("Bütçe taslağında aktarılabilir doğrulanmış alan bulunamadı.");
+        return true;
+      }
+      try {
+        window.sessionStorage.setItem(`${COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX}:${authScopeKey}`, JSON.stringify(payload));
+      } catch {
+        setErr("Bütçe taslağı bu oturumda hazırlanamadı.");
+        return true;
+      }
+      navigate(normalizeCompanyPath(me, "/company/financial-operations"));
       return true;
     }
     return false;
@@ -2649,7 +2739,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h14M9 7V5h6v2m-8 0 1 12h6l1-12M10 10v6m4-6v6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           ) : null}
-          <textarea ref={composerTextareaRef} value={text} onChange={(e) => setText(e.target.value)} onInput={(e) => resizeComposerInput(e.currentTarget)} onFocus={() => setInputFocused(true)} onBlur={() => setInputFocused(false)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSubmit(e); } }} aria-label="Sefer Abi'ye soru yaz" placeholder="Sefer Abi’ye sor..." rows={2} />
+          <textarea ref={composerTextareaRef} value={text} onChange={(e) => setText(e.target.value)} onInput={(e) => resizeComposerInput(e.currentTarget)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSubmit(e); } }} aria-label="Sefer Abi'ye soru yaz" placeholder="Sefer Abi’ye sor..." rows={2} />
           <button type="button" className="copilotComposerIconBtn copilotComposerFutureBtn" disabled title="Sesli soru yakında etkinleşecek" aria-label="Sesli soru yakında etkinleşecek">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.5" y="3.5" width="7" height="11" rx="3.5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>

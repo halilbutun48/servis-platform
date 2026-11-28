@@ -7,7 +7,8 @@ import { PrismaClient } from "@prisma/client";
 let chromium;
 
 const SOURCE_HEAD = String(process.env.M19_SOURCE_HEAD || "").trim();
-const WEB_BASE_URL = String(process.env.WEB_BASE_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
+const ACCEPTANCE_PROFILE = String(process.env.M19_ACCEPTANCE_PROFILE || "ISOLATED_M19").trim().toUpperCase();
+const WEB_BASE_URL = String(process.env.WEB_BASE_URL || (ACCEPTANCE_PROFILE === "CANONICAL_DEMO" ? "http://127.0.0.1:55473" : "http://127.0.0.1:5173")).replace(/\/$/, "");
 const DATABASE_URL = String(process.env.DATABASE_URL || "").trim();
 const API_DATABASE_URL = String(process.env.M19_API_DATABASE_URL || "").trim();
 const WORKER_DATABASE_URL = String(process.env.M19_WORKER_DATABASE_URL || "").trim();
@@ -20,7 +21,12 @@ const EXPECTED_SNAPSHOT_ROLE = String(process.env.M19_EXPECTED_SNAPSHOT_ROLE || 
 const MIGRATION_BACKUP_ID = String(process.env.MIGRATION_BACKUP_ID || "").trim();
 const MIGRATION_BACKUP_MANIFEST = String(process.env.MIGRATION_BACKUP_MANIFEST || "").trim();
 const MIGRATION_BACKUP_ARCHIVE = String(process.env.MIGRATION_BACKUP_ARCHIVE || "").trim();
-const M19_TARGET = Object.freeze({ host: "127.0.0.1", port: "55463", database: "m19_copilot", schema: "public" });
+const M19_TARGET = Object.freeze(ACCEPTANCE_PROFILE === "CANONICAL_DEMO"
+  ? { host: "127.0.0.1", port: "55471", database: "seferpakt_clean_demo", schema: "public" }
+  : { host: "127.0.0.1", port: "55463", database: "m19_copilot", schema: "public" });
+const ACCEPTANCE_TARGET_LABEL = ACCEPTANCE_PROFILE === "CANONICAL_DEMO"
+  ? "127.0.0.1:55471/seferpakt_clean_demo"
+  : "127.0.0.1:55463/m19_copilot";
 const OUTPUT_ROOT = path.resolve(process.env.M19_FORM_TRANSFER_OUTPUT || "backend/artifacts/browser-smoke/m19-form-transfer");
 const PASSWORD = process.env.M19_DEMO_PASSWORD || "demo123";
 const VIEWPORTS = [
@@ -63,6 +69,7 @@ const report = {
     sourceHead: SOURCE_HEAD,
     localDiffIdentity: LOCAL_DIFF_IDENTITY,
     acceptanceTarget: ACCEPTANCE_TARGET || null,
+    acceptanceProfile: ACCEPTANCE_PROFILE,
     databaseConnections: null,
   },
   blockers: [],
@@ -139,22 +146,24 @@ function isM19Target(target) {
 function assertAllowedDbTarget(target, label = "DATABASE_URL") {
   if (!target) return;
   if (isM19Target(target)) {
-    if (ACCEPTANCE_TARGET !== "127.0.0.1:55463/m19_copilot") {
-      fail(`${label} M19 hedefi için M19_ACCEPTANCE_TARGET=127.0.0.1:55463/m19_copilot gerekli`);
+    if (ACCEPTANCE_TARGET !== ACCEPTANCE_TARGET_LABEL) {
+      fail(`${label} için M19_ACCEPTANCE_TARGET=${ACCEPTANCE_TARGET_LABEL} gerekli`);
     }
-    if (process.env.MIGRATION_APPROVAL !== "APPROVED") {
-      fail("M19 hedefi için MIGRATION_APPROVAL=APPROVED gerekli");
-    }
-    if (!String(process.env.MIGRATION_CHANGE_CONTROL_ID || "").trim()) {
-      fail("M19 hedefi için gerçek MIGRATION_CHANGE_CONTROL_ID gerekli");
-    }
-    if (!MIGRATION_BACKUP_ID) {
-      fail("M19 hedefi için gerçek MIGRATION_BACKUP_ID gerekli");
+    if (ACCEPTANCE_PROFILE === "ISOLATED_M19") {
+      if (process.env.MIGRATION_APPROVAL !== "APPROVED") {
+        fail("M19 izole hedefi için MIGRATION_APPROVAL=APPROVED gerekli");
+      }
+      if (!String(process.env.MIGRATION_CHANGE_CONTROL_ID || "").trim()) {
+        fail("M19 izole hedefi için gerçek MIGRATION_CHANGE_CONTROL_ID gerekli");
+      }
+      if (!MIGRATION_BACKUP_ID) {
+        fail("M19 izole hedefi için gerçek MIGRATION_BACKUP_ID gerekli");
+      }
     }
     return;
   }
   if (String(target.port) === M19_TARGET.port || target.database === M19_TARGET.database) {
-    fail(`${label} 55463/m19_copilot dışı hedef olmalı veya açık M19 hedef doğrulaması sağlamalı`);
+    fail(`${label} ${ACCEPTANCE_TARGET_LABEL} dışı hedef olmalı veya açık M19 hedef doğrulaması sağlamalı`);
   }
 }
 
@@ -223,7 +232,7 @@ async function inspectDatabaseConnection(label, rawUrl, expectedRole) {
 }
 
 async function verifyM19DatabaseConnections() {
-  if (ACCEPTANCE_TARGET !== "127.0.0.1:55463/m19_copilot") return null;
+  if (!(ACCEPTANCE_PROFILE === "ISOLATED_M19" || ACCEPTANCE_PROFILE === "CANONICAL_DEMO")) return null;
   if (!API_DATABASE_URL || !WORKER_DATABASE_URL || !SNAPSHOT_DATABASE_URL) {
     fail("M19 API, WORKER ve SNAPSHOT bağlantılarının üçü de gerekli");
   }
@@ -257,7 +266,7 @@ function isAllowedNonBusinessRequest(request) {
 
 async function installStorageProbe(context) {
   await context.addInitScript(() => {
-    const keyPattern = /companyDemandFormPrep|roomCostFormPrep/iu;
+    const keyPattern = /companyDemandFormPrep|companyBudgetFormPrep|roomCostFormPrep/iu;
     const trace = () => {
       window.__m19FormTransferTrace = window.__m19FormTransferTrace || { writes: [], reads: [] };
       return window.__m19FormTransferTrace;
@@ -506,6 +515,9 @@ async function probeWebRuntime() {
 
 let browser;
 try {
+  if (!(ACCEPTANCE_PROFILE === "ISOLATED_M19" || ACCEPTANCE_PROFILE === "CANONICAL_DEMO")) {
+    fail("M19_ACCEPTANCE_PROFILE ISOLATED_M19 veya CANONICAL_DEMO olmalı");
+  }
   await verifyBackupEvidence();
   const dbTarget = normalizeDbTarget(SNAPSHOT_DATABASE_URL);
   assertAllowedDbTarget(dbTarget, "SNAPSHOT_DATABASE_URL");

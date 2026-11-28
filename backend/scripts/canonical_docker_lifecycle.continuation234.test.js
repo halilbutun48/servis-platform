@@ -207,3 +207,12 @@ test("canonical deployment yalnız API/frontend'i no-deps ile günceller ve yık
   assert.match(deploy, /localPublicAssetParity|public.*asset|asset.*public/i);
   assert.doesNotMatch(deploy, /docker\s+system\s+prune|volume\s+prune|compose\s+down|--remove-orphans/i);
 });
+
+test("canonical deployment eski DB veya geçici public adresine fail-closed kalır", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.doesNotMatch(deploy, /plenty-rss-scenario-connected\.trycloudflare\.com/u);
+  assert.match(deploy, /SEFERPAKT_DATABASE_MODE/u);
+  assert.match(deploy, /canonical_demo/u);
+  assert.match(deploy, /seferpakt_clean_demo/u);
+  assert.match(deploy, /AbsolutePath\.Trim\("\/"\)/u);
+});

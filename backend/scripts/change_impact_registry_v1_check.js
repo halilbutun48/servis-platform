@@ -25,6 +25,7 @@ import {
 import { buildPremiumSmokeEvidenceSourceFiles } from "./lib/guardSmokeEvidence.js";
 import {
   CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF,
+  CURRENT_HEAD_COMMERCIAL_SPLIT_ROUTE_IDENTITY,
   CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS,
 } from "./lib/currentHeadScopePolicy.js";
 import { getCanonicalProvenanceRecord } from "./lib/canonicalProvenanceRegistry.js";
@@ -40,10 +41,16 @@ const SMOKE_RUNNER_PATHS = Object.freeze({
 });
 
 const CURRENT_HEAD_APPROVED_PATH_SET = new Set(
-  CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS.map((relPath) => normalizePath(relPath)),
+  [
+    ...CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS,
+    ...CURRENT_HEAD_COMMERCIAL_SPLIT_ROUTE_IDENTITY.map(({ path: relPath }) => relPath),
+  ].map((relPath) => normalizePath(relPath)),
 );
 const CURRENT_HEAD_APPROVED_DIFF_MAP = new Map(
-  CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF.map((entry) => [
+  [
+    ...CURRENT_HEAD_COMMERCIAL_SPLIT_ROUTE_IDENTITY,
+    ...CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF,
+  ].map((entry) => [
     normalizePath(entry.path),
     String(entry.sha256 || "").trim().toUpperCase(),
   ]),
@@ -119,10 +126,17 @@ function assertCurrentHeadState(record) {
       `${record.sourcePath} is present in current-head approved diff`,
     );
   } else {
-    must(
-      !CURRENT_HEAD_APPROVED_PATH_SET.has(record.sourcePath),
-      `${record.sourcePath} is absent from current-head approved path set`,
-    );
+    if (record.identityOwnerCategory === "ROLE_TENANT_SECURITY_OWNED") {
+      must(
+        CURRENT_HEAD_APPROVED_PATH_SET.has(record.sourcePath),
+        `${record.sourcePath} remains covered by the role/tenant milestone owner`,
+      );
+    } else {
+      must(
+        !CURRENT_HEAD_APPROVED_PATH_SET.has(record.sourcePath),
+        `${record.sourcePath} is absent from current-head approved path set`,
+      );
+    }
   }
 }
 
@@ -303,7 +317,7 @@ function assertPilotRow(record, runnerTexts, premiumSmokeSourceFiles) {
   } else if (record.sourcePath === "backend/src/lib/requestUrl.js") {
     assertCanonicalProvenanceOwner(record);
   } else if (record.sourcePath === "backend/src/ai/service.js") {
-    assertMissingOwner(record);
+    assertCurrentHeadApprovedOwner(record);
   }
 
   assertSmokeCoverage(record, runnerTexts, premiumSmokeSourceFiles);
@@ -388,17 +402,17 @@ function assertNegativeSensitivity(registryRecords) {
 function assertSummary(summary) {
   must(summary.version === PILOT_VERSION, "registry version is step-1a-hot-identity-pilot");
   must(summary.count === 8, "pilot registry has exactly 8 rows");
-  must(summary.resolvedOwnerCount === 7, "resolved owner count is 7");
-  must(summary.missingOwnerCount === 1, "missing owner count is 1");
-  must(summary.fullReleaseCount === 3, "full release count is 3");
+  must(summary.resolvedOwnerCount === 8, "resolved owner count is 8");
+  must(summary.missingOwnerCount === 0, "missing owner count is 0");
+  must(summary.fullReleaseCount === 4, "full release count is 4");
   must(summary.identityOwnerCategoryCounts.ROLE_TENANT_SECURITY_OWNED === 1, "role/tenant owner count is 1");
-  must(summary.identityOwnerCategoryCounts.CURRENT_HEAD_APPROVED_DIFF === 5, "current-head owner count is 5");
+  must(summary.identityOwnerCategoryCounts.CURRENT_HEAD_APPROVED_DIFF === 6, "current-head owner count is 6");
   must(summary.identityOwnerCategoryCounts.CANONICAL_PROVENANCE_OWNED === 1, "canonical provenance owner count is 1");
-  must(summary.identityOwnerCategoryCounts.IDENTITY_OWNER_MISSING === 1, "missing owner count by category is 1");
+  must(summary.identityOwnerCategoryCounts.IDENTITY_OWNER_MISSING === undefined, "missing owner category is absent");
   must(summary.currentHeadPolicyCounts.APPROVED === 6, "current-head APPROVED count is 6");
   must(summary.currentHeadPolicyCounts.ABSENT === 2, "current-head ABSENT count is 2");
-  must(summary.impactLevelCounts["2"] === 5, "impact level 2 count is 5");
-  must(summary.impactLevelCounts["3"] === 3, "impact level 3 count is 3");
+  must(summary.impactLevelCounts["2"] === 4, "impact level 2 count is 4");
+  must(summary.impactLevelCounts["3"] === 4, "impact level 3 count is 4");
   must(summary.smokeSuiteCounts.MOBILE_ALL_ROLES === 1, "MOBILE_ALL_ROLES smoke count is 1");
   must(summary.smokeSuiteCounts.ALL_PANELS === 1, "ALL_PANELS smoke count is 1");
   must(summary.smokeSuiteCounts.PREMIUM === 2, "PREMIUM smoke count is 2");
@@ -452,11 +466,11 @@ function main() {
     "pilot registry path order is stable",
   );
   must(
-    new Set(CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS).size === CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS.length,
+    new Set(CURRENT_HEAD_APPROVED_PATH_SET).size === CURRENT_HEAD_APPROVED_PATH_SET.size,
     "current-head approved path list is unique",
   );
   must(
-    CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_PATHS.length === CURRENT_HEAD_APPROVED_CONCURRENT_BACKEND_DIFF.length,
+    CURRENT_HEAD_APPROVED_PATH_SET.size === CURRENT_HEAD_APPROVED_DIFF_MAP.size,
     "current-head approved path/diff cardinality matches",
   );
 

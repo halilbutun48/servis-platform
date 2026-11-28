@@ -3,7 +3,7 @@ param(
   [string]$ApiImage,
   [string]$FrontendImage,
   [string]$EnvFile,
-  [string]$PublicBaseUrl = "https://plenty-rss-scenario-connected.trycloudflare.com",
+  [string]$PublicBaseUrl = "",
   [int]$HealthTimeoutSec = 120,
   [switch]$DryRun,
   [switch]$FinalizePreviousContainers,
@@ -191,8 +191,26 @@ function Get-CanonicalContainerSummary {
   })
 }
 
+function Assert-CanonicalDatabaseConfig {
+  param([Parameter(Mandatory)][hashtable]$RuntimeEnv)
+  if ([string]$RuntimeEnv["SEFERPAKT_DATABASE_MODE"] -ne "canonical_demo") {
+    throw "Canonical runtime database mode is not canonical_demo; refusing deployment."
+  }
+  foreach ($key in @("DATABASE_URL", "WORKER_DATABASE_URL")) {
+    $value = [string]$RuntimeEnv[$key]
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "Canonical runtime is missing $key; refusing deployment." }
+    try { $uri = [Uri]$value } catch { throw "Canonical runtime $key is not a valid database URL; refusing deployment." }
+    if ($uri.AbsolutePath.Trim("/") -ne "seferpakt_clean_demo") {
+      throw "Canonical runtime $key does not target seferpakt_clean_demo; refusing deployment."
+    }
+  }
+}
+
 if (-not (Test-Path -LiteralPath $composePath)) { throw "Canonical Compose file not found: $composePath" }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw "docker is required" }
+if ([string]::IsNullOrWhiteSpace($PublicBaseUrl)) {
+  throw "PublicBaseUrl is required for canonical replacement; no historical public tunnel default is permitted."
+}
 
 if ([string]::IsNullOrWhiteSpace($EnvFile)) {
   $dbInspection = Get-ContainerByExactName -Name "seferpakt-db-1"
@@ -204,6 +222,13 @@ $resolvedEnvFile = $null
 if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
   $resolvedEnvFile = if ([IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $repoRoot $EnvFile }
   if (-not (Test-Path -LiteralPath $resolvedEnvFile)) { throw "Canonical Compose environment file not found: $resolvedEnvFile" }
+  $runtimeEnv = @{}
+  foreach ($line in Get-Content -LiteralPath $resolvedEnvFile) {
+    if ($line -match '^\s*(DATABASE_URL|WORKER_DATABASE_URL|SEFERPAKT_DATABASE_MODE)\s*=\s*(.*?)\s*$') {
+      $runtimeEnv[$Matches[1]] = $Matches[2].Trim().Trim('"')
+    }
+  }
+  Assert-CanonicalDatabaseConfig -RuntimeEnv $runtimeEnv
 } else {
   # Existing canonical containers may have been created from process-injected secrets
   # rather than a persisted env file. Reuse only those exact runtime values in memory.
@@ -226,6 +251,7 @@ if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
   if (-not $runtimeEnv.DATABASE_URL -or -not $runtimeEnv.WORKER_DATABASE_URL) {
     throw "Canonical API container did not expose both required database runtime values; refusing deployment."
   }
+  Assert-CanonicalDatabaseConfig -RuntimeEnv $runtimeEnv
   $env:CLEAN_DEMO_APP_DATABASE_URL = $runtimeEnv.DATABASE_URL
   $env:CLEAN_DEMO_WORKER_DATABASE_URL = $runtimeEnv.WORKER_DATABASE_URL
 }

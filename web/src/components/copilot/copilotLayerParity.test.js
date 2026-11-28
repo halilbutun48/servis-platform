@@ -20,6 +20,11 @@ test("shared Sefer Abi drawer stays interactive above route guidance", () => {
   assert.match(drawer, /guidedModalOpen[\s\S]*guidedModalDrawerPlacement/);
   assert.match(drawer, /function openFormPrepAction\(action\)/u);
   assert.match(drawer, /OPEN_ROOM_QUOTE_FLOOR_FORM/u);
+  assert.match(drawer, /OPEN_ROOM_COST_FORM/u);
   assert.match(drawer, /OPEN_COMPANY_DEMAND_FORM/u);
+  assert.match(drawer, /OPEN_COMPANY_BUDGET_FORM/u);
+  assert.match(drawer, /psv1:roomCostFormPrep:v1/u);
+  assert.match(drawer, /psv1:companyBudgetFormPrep:v1/u);
   assert.match(drawer, /psv1:planning-flow-open/u);
+  assert.match(drawer, /listening:\s*false/u);
 });
