@@ -1325,7 +1325,11 @@ async function main() {
     message: 'İnceleme bekleyen sözleşmem var mı?',
     authSessionId: staleTargetServiceSession,
   });
-  assert(/\b1\s+(?:yetkili\s+)?sözleşme kaydı/iu.test(String(staleTargetServiceIndependent?.reply || '')), 'service found-to-null regression preserves the independent agreement answer');
+  // The canonical DEMO may legitimately have zero or more currently pending
+  // agreements.  This regression is about preserving the independent
+  // agreement answer and clearing the previous guided target, not about
+  // pinning a historical fixture count into the checker.
+  assert(/\b\d+\s+(?:yetkili\s+)?sözleşme kaydı/iu.test(String(staleTargetServiceIndependent?.reply || '')), 'service found-to-null regression preserves the independent agreement answer');
   assert(!staleTargetServiceIndependent?.guidedTarget, 'service found-to-null regression clears the independent response target');
   assert(staleTargetServiceIndependent?.conversationState?.guidedTarget === null, 'service found-to-null regression clears the returned conversation target');
   const staleTargetServiceState = getCanonicalConversationState({ user: staleTargetServiceUser, screenContext: staleTargetServiceScreen, authSessionId: staleTargetServiceSession });
