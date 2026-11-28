@@ -192,6 +192,25 @@ test("ORGANIZATION named agreements request with bul navigates to the authorized
   assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
 });
 
+test("COMPANY vardiyalar ekranını görüntüle keeps surface navigation", () => {
+  const result = resolveCanonicalConversationRequest({
+    message: "Vardiyalar ekranını görüntüle",
+    user: { id: 24, role: "COMPANY", companyId: 1 },
+    screenContext: {
+      path: "/company/planning-center",
+      label: "Planlama Merkezi",
+      role: "COMPANY",
+      surfaceRole: "COMPANY",
+    },
+  });
+
+  assert.equal(result.request.operation, "VIEW_AUTHORIZED_SURFACE");
+  assert.equal(result.request.semanticAction.actionClass, "VIEW");
+  assert.equal(result.request.semanticAction.objectClass, "SHIFT");
+  assert.equal(result.canonicalShape.workflowIntent, "OPEN_SHIFT_SURFACE");
+  assert.equal(result.request.safety.writeBoundary, "NO_BUSINESS_WRITE");
+});
+
 test("selected agreement does not demote deictic current-screen help to field lookup", () => {
   const result = resolveCanonicalConversationRequest({
     message: "burda naparım",

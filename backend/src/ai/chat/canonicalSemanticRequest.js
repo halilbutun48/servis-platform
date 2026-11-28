@@ -2046,7 +2046,7 @@ function hasExplicitSurfaceNavigationVerb(text) {
     // for the named product surface, not for a generic explanation of the
     // current screen. Keep the cue at the shared surface-navigation seam so
     // all role-owned catalogs can authorize the actual route downstream.
-    || /\b(?:nerede|nerde|nereden|nerden|nereye|bul\p{L}*|ac(?!ik)\p{L}*|goster\p{L}*|incele\p{L}*)\b/iu.test(value);
+    || /\b(?:nerede|nerde|nereden|nerden|nereye|bul\p{L}*|ac(?!ik)\p{L}*|goster\p{L}*|goruntule\p{L}*|incele\p{L}*)\b/iu.test(value);
 }
 
 // An agreement's operation bridge is a selected-record surface, not the

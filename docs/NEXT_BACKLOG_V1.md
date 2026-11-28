@@ -1,5 +1,41 @@
 # NEXT BACKLOG V1
 
+## Active continuation checkpoint (2026-11-29)
+
+The current bounded M19 interactive-draft continuation is based on source
+`a841eebfdabf636e98388f4f88f5ff2ed8a36281` and the protected canonical
+runtime `seferpakt-unified-252080ac` (`seferpakt_clean_demo`, PostgreSQL
+55471, API 55472, frontend 55473, migrations 75/75). The API and frontend
+images were rebuilt from this source and applied in place; health, asset
+parity and resource-growth checks passed without creating a second stack.
+
+- Natural Turkish shift-preparation wording now recognizes “hazırlamak
+  istiyorum” at the canonical semantic owner. Targeted semantic tests are
+  `20/20 PASS`, the positive same-build Chromium flow shows the existing
+  draft-only card and the missing-company-location next step, and the
+  negative explanation path remains in place.
+- The existing #19 draft was continued through the canonical Planning Center
+  step 3 without creating a duplicate. Same-build Chromium showed the three
+  supported personnel methods (authorized saved personnel, manual entry and
+  Excel/CSV), actual DEMO-derived personnel status counts (`5` total, `4`
+  ready, `1` requiring review), and a missing-location lock before route
+  preparation. Existing Excel/CSV evidence remains preserved.
+- ROOM quote-floor card evidence from `6d0e6f38` and the prior interactive
+  draft evidence remain valid; no closed M18/M19 acceptance was reopened.
+- Protected dirty WIP remains untouched:
+  `backend/artifacts/repo-audit/m18-ownership-evidence-reconciliation-20261009.json`,
+  `docs/LOCKED_INVARIANT_VIOLATION_LEDGER_V1.json`, and
+  `docs/LOCKED_INVARIANT_VIOLATION_LEDGER_V1.md`.
+- `#35/#36/#38` remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`.
+  `verify:final` remains blocked/not proven until the existing role report is
+  current for this source and an authorized `DRIVER_DEMO_PIN` fixture is
+  supplied; no provenance or security bypass is allowed. Structured
+  report/filter preparation remains separate from screen guidance unless its
+  canonical form owner is proven.
+
+This checkpoint does not authorize migration, seed, restore, cutover,
+Cloudflare change, Docker cleanup, VHDX maintenance, merge or push.
+
 ## Current canonical mainline handoff (2026-11-27)
 
 The active development model is one living `seferpakt_clean_demo` target under the protected `seferpakt` Compose project: PostgreSQL, Redis, API, Frontend, OSRM and Solver, with Worker only when a proven workload requires it. No milestone may create another permanent stack, database, volume or acceptance owner.
