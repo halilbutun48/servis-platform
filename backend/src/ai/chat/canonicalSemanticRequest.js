@@ -3433,7 +3433,7 @@ function hasWorkflowGuidanceCue(text) {
   // teklifleri" must not be consumed as the imperative "aç". Keep the
   // workflow lane for real open/create guidance while leaving current-screen
   // offer explanations in their own read-only semantic lane.
-  const guidanceVerb = /\b(?:olustur|oluştur|ac(?!ik(?:\b|la))|aç(?!ık(?:\b|la))|ekle|goster|göster|got|göt|gotur|götür|bulamad|bulamiyor|bulamıyo|nereden)\p{L}*\b/iu.test(text);
+  const guidanceVerb = /\b(?:olustur|oluştur|ac(?!ik(?:\b|la))|aç(?!ık(?:\b|la))|hazirla|hazırla|ekle|goster|göster|got|göt|gotur|götür|bulamad|bulamiyor|bulamıyo|nereden)\p{L}*\b/iu.test(text);
   if (!guidanceVerb) return false;
   // Existing-record questions remain data lookups.  Creation/location verbs
   // without a concrete record/status keep the request in the UI workflow lane.

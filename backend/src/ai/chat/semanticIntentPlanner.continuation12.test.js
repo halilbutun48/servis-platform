@@ -28,6 +28,40 @@ test("vardiya oluşturma yerini bulamadım sorusu gerçek yönlendirme akışın
   assert.equal(plan.typedRequest?.explicitTaskIntent, true);
 });
 
+test("vardiya planını hazırlamak istiyorum doğal dili gerçek yönlendirme akışında kalır", () => {
+  const plan = resolveSemanticIntent({
+    message: "Yeni vardiya planını hazırlamak istiyorum",
+    user: { role: "COMPANY", companyId: 10 },
+    screenContext: {
+      path: "/company/shifts",
+      label: "Vardiyalar",
+      role: "COMPANY",
+    },
+    conversationState: null,
+  });
+
+  assert.equal(plan.family, "UI_GUIDANCE");
+  assert.equal(plan.workflowIntent, "CREATE_SHIFT");
+  assert.equal(plan.typedRequest?.explicitTaskIntent, true);
+});
+
+test("vardiya hazırlama açıklaması mevcut kayıt sorgusunu yeni akışa taşımaz", () => {
+  const plan = resolveSemanticIntent({
+    message: "Mevcut vardiyanın hazırlık bilgilerini göster",
+    user: { role: "COMPANY", companyId: 10 },
+    screenContext: {
+      path: "/company/shifts",
+      label: "Vardiyalar",
+      role: "COMPANY",
+      selectedEntityType: "shift",
+      selectedId: 57,
+    },
+    conversationState: null,
+  });
+
+  assert.notEqual(plan.workflowIntent, "CREATE_SHIFT");
+});
+
 test("aktif yönlendirme bağlamında adım adım anlat devam konuşması olarak kalır", () => {
   const plan = resolveSemanticIntent({
     message: "Adım adım anlat",
