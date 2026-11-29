@@ -2,7 +2,7 @@
   "matrixContract": "M18_OWNERSHIP_EVIDENCE_RECONCILIATION_V1",
   "matrixProducer": "backend/scripts/package_ownership_delta_01_check.js",
   "candidatePopulationContract": "PRE_18_VERIFY_CHAIN_PACKAGE_OWNERSHIP_DELTA_GATE_01",
-  "sourceHead": "5d17fc8a47f470f624d0d32a431d8de7006192bf",
+  "sourceHead": "a279cc066f8d3bafe638a039449de80425e4d6f6",
   "activeManifestSha256": "B3AC46FD86D79460158E2D405C251CE5F40552807F9C59BDA92B7DF612F3F9DA",
   "candidatePopulationBaselineCount": 30,
   "reconciledPathCount": 30,

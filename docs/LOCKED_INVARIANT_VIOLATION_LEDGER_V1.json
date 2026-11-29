@@ -1,7 +1,7 @@
 {
   "ledgerId": "LOCKED_INVARIANT_VIOLATION_LEDGER_V1",
-  "generatedAt": "2026-11-29T12:27:38.544Z",
-  "runtimeBuildIdentity": "branch=;head=5d17fc8a47f470f624d0d32a431d8de7006192bf;phase=M18_PRODUCT_ACCEPTANCE",
+  "generatedAt": "2026-11-29T13:13:24.179Z",
+  "runtimeBuildIdentity": "branch=;head=a279cc066f8d3bafe638a039449de80425e4d6f6;phase=M18_PRODUCT_ACCEPTANCE",
   "currentSourceIdentity": {
     "authority": "existing current-head/current-closure identity owners",
     "algorithm": "RAW_SHA256_PER_FILE",
@@ -9876,7 +9876,7 @@
   },
   "committedHeadIdentity": {
     "branch": "",
-    "head": "5d17fc8a47f470f624d0d32a431d8de7006192bf",
+    "head": "a279cc066f8d3bafe638a039449de80425e4d6f6",
     "closureChecksRemainMandatory": true,
     "note": "Current-source proof records deterministic working-tree identities; committed-head/tag/push/remote-parity checks remain separate closure phases."
   },
