@@ -3552,9 +3552,9 @@ function hasAuditPanelSurfaceNavigationCue(text) {
 
 function hasReportFilterGuidanceCue(text) {
   const value = normalize(text);
-  return /\b(?:rapor|report)\p{L}*\b/iu.test(value)
+  return /\b(?:rapor|report|vardiya|sürücü|surucu|araç|arac|durak)\p{L}*\b/iu.test(value)
     && /\b(?:filtre|suz|süz|tarih|donem|dönem|liste|satir|satır)\p{L}*\b/iu.test(value)
-    && /\b(?:nasil|nasıl|nereden|nerede|kullan|uygula|goster|göster|bak)\p{L}*\b/iu.test(value);
+    && /\b(?:nasil|nasıl|nereden|nerede|kullan|uygula|filtrele|goster|göster|bak|ara)\p{L}*\b/iu.test(value);
 }
 
 function hasSelectedRecordStatusLookupCue(text, ui = {}) {
@@ -3580,13 +3580,15 @@ function hasPassengerLiveLinkStatusCue(text, ui = {}) {
 function hasReportStatusGuidanceCue(text, ui = {}) {
   const value = normalize(text);
   if (hasSelectedRecordStatusLookupCue(value, ui)) return false;
+  const unscopedPluralStatusQuestion = /\b(?:vardiya|sefer)\p{L}*\s+(?:durum|sorun|problem)\p{L}*\s+(?:nasil|nasıl|ne\s+durumda|ozet|özet)\b/iu.test(value);
   return /\b(?:vardiya|sefer)\p{L}*\b/iu.test(value)
     && /\b(?:tamamlan|bit|sorun|problem|durum)\p{L}*\b/iu.test(value)
     // `var\p{L}*` also matches the noun `vardiya`; keep the availability
     // cue token-bounded so a concrete status field question is not promoted
     // to the report-status surface.
     && (/\b(?:hangi|goster|göster|rapor|bak)\p{L}*\b/iu.test(value)
-      || /\bvar\b/iu.test(value));
+      || /\bvar\b/iu.test(value)
+      || unscopedPluralStatusQuestion);
 }
 
 // COMPANY has no canonical settings or user-permission surface in the
@@ -6198,6 +6200,7 @@ export function inferCanonicalSemanticRequest({ message, user, screenContext, co
     : agreementCollectionViewProposal;
   const requestedOwnershipScope = inferRequestedOwnershipScope(text);
   const schoolOperationalPlanningQuestion = isSchoolOperationalPlanningQuestion(text, ui);
+  const schoolOperationsStatusRequest = hasSchoolOperationsStatusCue(text, screenContext);
   const companyOfferCollectionCompareIntent = String(user?.role || '').toUpperCase() === 'COMPANY'
     && /\bteklif\p{L}*\b/iu.test(text)
     && /\b(?:karsilastir|karşılaştır|kiyasla|kıyasla|fark|hangisi|bul|listele)\p{L}*\b/iu.test(text)
@@ -6226,6 +6229,21 @@ export function inferCanonicalSemanticRequest({ message, user, screenContext, co
       workflowIntent: "OPEN_SHIFT_SURFACE",
       scopeTarget: "CURRENT_SCREEN",
       suppressSelectedEntityContext: true,
+    }
+    : schoolOperationsStatusRequest
+    ? {
+      taskType: "FIELD_LOOKUP",
+      confidence: 0.96,
+      domain: "OPERATIONS",
+      targetEntityType: null,
+      requestedTasks: ["FIELD_LOOKUP"],
+      requestedFields: [{ key: "SERVICE_STATUS", domain: "OPERATIONS" }],
+      requestedFieldsAuthoritative: true,
+      requiredOutputSlots: ["CURRENT_STATUS", "SAFE_NEXT_STEP"],
+      screenContextIntent: false,
+      explicitTaskIntent: true,
+      explicitUserTarget: true,
+      schoolOperationsStatusIntent: true,
     }
     : schoolOperationalPlanningQuestion
     ? {

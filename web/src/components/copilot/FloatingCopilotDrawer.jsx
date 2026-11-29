@@ -27,6 +27,7 @@ import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interac
 const STORAGE_KEY = "psv1:copilot:drawer:v4";
 const HISTORY_KEY = "psv1:copilot:drawer:history:v4";
 const FULL_WORKSPACE_HANDOFF_KEY = "psv1:copilot:full-workspace-handoff:v1";
+const REPORT_FILTER_HANDOFF_PREFIX = "seferpakt:copilot:report-filter-handoff";
 const SIZE_PRESETS = { S: { width: 440, height: 560 }, M: { width: 560, height: 700 }, L: { width: 700, height: 860 } };
 const DEFAULT_DRAWER_SIZE = "S";
 const RESULT_READY_DISPLAY_MS = 1400;
@@ -1576,6 +1577,7 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         budgetDraft: payload?.budgetDraft || null,
         roomCostConversationState: payload?.roomCostConversationState || null,
         formHandoff: payload?.formHandoff || null,
+        structuredDraft: payload?.structuredDraft || null,
         conversationRoute: payload?.conversationRoute || payload?.semanticPlan?.conversationRoute || null,
         dialogueTopic: payload?.dialogueTopic || payload?.semanticPlan?.dialogueTopic || null,
         guidedTarget: payload?.guidedTarget || null,
@@ -2037,6 +2039,44 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         return true;
       }
       navigate(normalizeCompanyPath(me, "/company/financial-operations"));
+      return true;
+    }
+    if (actionKind === "APPLY_REPORT_FILTER") {
+      if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) {
+        setErr("Rapor filtresi yalnızca yetkili COMPANY oturumunda uygulanabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const reportTabs = new Set(["shifts", "drivers", "vehicles", "stops"]);
+      const reportTab = reportTabs.has(String(prefill.reportTab || "")) ? String(prefill.reportTab) : "shifts";
+      const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || "").trim()) ? String(value).trim() : "";
+      const periodStart = dateValue(prefill.periodStart);
+      const periodEnd = dateValue(prefill.periodEnd);
+      if (periodStart && periodEnd && periodStart > periodEnd) {
+        setErr("Rapor tarih aralığı geçersiz; başlangıç tarihi bitiş tarihinden sonra olamaz.");
+        return true;
+      }
+      const payload = {
+        role: "COMPANY",
+        companyId: Number(me?.companyId || 0) || null,
+        prefill: {
+          reportTab,
+          filterValue: String(prefill.filterValue || "").trim().slice(0, 120),
+          reportStatus: String(prefill.reportStatus || "").trim().slice(0, 40),
+          periodStart,
+          periodEnd,
+        },
+        draftOnly: true,
+        noWriteAction: true,
+      };
+      try {
+        window.sessionStorage.setItem(`${REPORT_FILTER_HANDOFF_PREFIX}:${String(me?.id || "")}:${String(me?.companyId || "")}`, JSON.stringify(payload));
+      } catch {
+        setErr("Rapor filtresi bu oturumda hazırlanamadı.");
+        return true;
+      }
+      window.dispatchEvent(new CustomEvent("psv1:reports-filter-apply", { detail: payload }));
+      navigate(normalizeCompanyPath(me, "/company/reports"));
       return true;
     }
     return false;

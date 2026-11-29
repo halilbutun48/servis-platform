@@ -220,3 +220,51 @@ test("personnel card exposes guarded form handoff after a complete preview", () 
   assert.equal(model.handoff?.draftOnly, true);
   assert.equal(model.handoff?.noWriteAction, true);
 });
+
+test("normalizes canonical structured drafts for shift, agreement and report owners", () => {
+  const model = buildInteractiveDraftCardModel({
+    structuredDraft: {
+      type: "SHIFT",
+      title: "Vardiya planı taslağı",
+      lifecycle: "READY",
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+      fields: {
+        headcount: { value: "35", source: "user" },
+        startTime: { value: "08:00", source: "extracted", label: "Başlangıç saati" },
+        existingContractRef: { value: "207", source: "form" },
+      },
+      missingFields: [],
+      formHandoff: { available: true, draftOnly: true, noWriteAction: true },
+    },
+  });
+
+  assert.equal(model.type, "SHIFT");
+  assert.equal(model.status, "READY");
+  assert.equal(model.scope?.companyId, 7);
+  assert.equal(model.fields.find((field) => field.key === "existingContractRef")?.sourceLabel, "Mevcut formdan");
+  assert.equal(model.handoff?.available, true);
+});
+
+test("structured draft redacts raw location data and keeps missing report filters truthful", () => {
+  const model = buildInteractiveDraftCardModel({
+    structuredDraft: {
+      type: "REPORT_FILTER",
+      title: "Rapor filtresi taslağı",
+      lifecycle: "PREPARING",
+      fields: {
+        reportTab: { value: "Vardiyalar", source: "form" },
+        rawAddress: { value: "gizli adres", source: "user" },
+      },
+      missingFields: ["filterValue"],
+      warnings: ["Filtre değeri seçilmedi"],
+      draftOnly: true,
+      noWriteAction: true,
+    },
+  });
+
+  assert.equal(model.type, "REPORT_FILTER");
+  assert.equal(model.status, "MISSING");
+  assert.deepEqual(model.missing, ["filterValue"]);
+  assert.equal(model.fields.some((field) => /address/i.test(field.key)), false);
+  assert.equal(model.rawAddressPresent, false);
+});

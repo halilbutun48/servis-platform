@@ -561,6 +561,7 @@ Compatibility aliases for legacy checks:
 ## safe closure / final hygiene checklist
 - Kanonik final doğrulama girişi: `npm run verify:final`.
 - `verify:final`, önce `verify:repo` zincirini çalıştırır; sonra fiziksel snapshot soft gate raporunu yeniler.
+- `verify:final` fiziksel `dist` kaldırma işlemi yapmaz; `backend/scripts/clean_snapshot_artifacts.js` varsayılan olarak `REPORT_ONLY` çalışır. Yalnız açık ve ayrı fiziksel bakım kararıyla `node backend/scripts/clean_snapshot_artifacts.js --apply` kullanılabilir.
 - Bu komut web lint kanıtını `artifacts/lint/web_lint_latest.txt` dosyasına ve snapshot raporunu `artifacts/repo-audit/physical_snapshot_hygiene_latest.json` dosyasına yazar.
 - Windows tarafında export/hijyen komutlarında tercih edilen kabuk: `pwsh`.
 - Final closure sırası: `npm run verify:final` -> `pwsh -ExecutionPolicy Bypass -File .\tools\pack_m90_c7_export_package_hygiene.ps1 -RepoRoot D:\servis-platform` -> `pwsh -ExecutionPolicy Bypass -File .\tools\export_shareable_repo_bundle.ps1 -RepoRoot D:\servis-platform` -> `git status --short`.

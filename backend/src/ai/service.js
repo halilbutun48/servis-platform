@@ -50,7 +50,7 @@ import { listPublicLeadReviewQueue } from "../services/publicLeadService.js";
 import { getRegionCapacitySnapshot } from "../ops/regionCapacity.js";
 import { buildRegionCapacityReply, resolveSuperAdminRegionCapacityRequest } from "./regionCapacitySemantic.js";
 import { buildSchoolParentAccessHistoryResponse } from "./chat/schoolParentAccessContext.js";
-import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep, buildRoomCostFormHandoff } from "./chat/copilotDemandIntake.js";
+import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep, buildInteractiveShiftDraftFromDemandPrep, buildRoomCostFormHandoff } from "./chat/copilotDemandIntake.js";
 
 const INDEPENDENT_ROOM_FINANCE_VIEWS = new Set(["overview", "expenses"]);
 
@@ -58,6 +58,7 @@ function buildCompanyBudgetFormPrepResponse({ user, screenContext, message, conv
   if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
   const screenPath = String(screenContext?.path || "").split("?")[0];
   if (!screenPath.startsWith("/company")) return null;
+  if (screenPath === "/company/reports") return null;
 
   const prep = buildCompanyBudgetFormPrep({
     user,
@@ -139,6 +140,7 @@ function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conv
   if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
   const screenPath = String(screenContext?.path || "").split("?")[0];
   if (!screenPath.startsWith("/company")) return null;
+  if (screenPath === "/company/reports") return null;
 
   const prep = buildCompanyDemandFormPrep({
     user,
@@ -218,6 +220,104 @@ function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conv
       intentFamily: "COMPANY_DEMAND_FORM_PREP",
       authorizationDecision: { status: "ALLOW", authorizationStatus: "AUTHORIZED_COMPANY_SCOPE" },
     },
+  };
+}
+
+const COMPANY_REPORT_TABS = Object.freeze([
+  { key: "shifts", label: "Vardiyalar", words: ["vardiya", "vardiyalar"] },
+  { key: "drivers", label: "Sürücüler", words: ["sürücü", "sürücüler"] },
+  { key: "vehicles", label: "Araçlar", words: ["araç", "araçlar"] },
+  { key: "stops", label: "Duraklar", words: ["durak", "duraklar"] },
+]);
+
+function safeReportDate(value) {
+  const raw = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/u.test(raw)) return raw;
+  const match = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/u);
+  if (!match) return "";
+  const day = String(match[1]).padStart(2, "0");
+  const month = String(match[2]).padStart(2, "0");
+  return `${match[3]}-${month}-${day}`;
+}
+
+function buildCompanyReportFilterDraft({ user, screenContext, message, semanticPlan } = {}) {
+  if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
+  const path = String(screenContext?.path || "").split("?")[0];
+  if (!path.startsWith("/company")) return null;
+
+  const text = String(message || "").trim();
+  const normalized = text.toLocaleLowerCase("tr-TR");
+  const activeTabs = Array.isArray(screenContext?.uiHints?.activeTabs)
+    ? screenContext.uiHints.activeTabs.map((value) => String(value || "").toLocaleLowerCase("tr-TR"))
+    : [];
+  const activeFilter = Array.isArray(screenContext?.uiHints?.filterStates)
+    ? screenContext.uiHints.filterStates.find((row) => String(row?.scope || "").toLowerCase() === "reports")
+    : null;
+  const tab = COMPANY_REPORT_TABS.find((candidate) => candidate.words.some((word) => normalized.includes(word)))
+    || COMPANY_REPORT_TABS.find((candidate) => activeTabs.some((value) => candidate.words.some((word) => value.includes(word))))
+    || COMPANY_REPORT_TABS[0];
+
+  const explicitApply = /\b(?:filtrele|filtreyi\s+uygula|uygula|göster|goster|ara|raporla)\b/iu.test(normalized);
+  const currentFilter = String(activeFilter?.value || "").trim().slice(0, 120);
+  const quotedFilter = text.match(/(?:satır içinde ara|satir icinde ara|filtre(?:le|si)?|içeren|iceren|göre|gore)\s*[:=]?\s*["“”']?([^"“”'\n.!?]{1,120})["“”']?/iu)?.[1]?.trim() || "";
+  const idFilter = text.match(/#(\d{1,8})/u)?.[1] || "";
+  const filterValue = (idFilter || currentFilter || quotedFilter).slice(0, 120);
+  const dateValues = Array.from(text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})\b/gu))
+    .map((match) => safeReportDate(match[0]))
+    .filter(Boolean)
+    .slice(0, 2);
+  const reportStatus = /\btamamlanan\b/iu.test(normalized)
+    ? "DONE"
+    : /\bonaylanan|onaylı\b/iu.test(normalized)
+      ? "APPROVED"
+      : /\btaslak\b/iu.test(normalized)
+        ? "DRAFT"
+        : "";
+  const missingFields = filterValue ? [] : ["filterValue"];
+  const handoffAvailable = explicitApply && missingFields.length === 0;
+  const prefill = {
+    reportTab: tab.key,
+    filterValue,
+    reportStatus,
+    periodStart: dateValues[0] || "",
+    periodEnd: dateValues[1] || dateValues[0] || "",
+  };
+  const draftSummary = filterValue
+    ? `${tab.label} sekmesinde “${filterValue}” filtresi için yazmasız bir rapor taslağı hazırlandı.`
+    : `${tab.label} sekmesi seçildi; filtre değeri netleşince rapor yüzeyine yazmasız olarak uygulanabilir.`;
+  return {
+    type: "REPORT_FILTER",
+    title: "Rapor filtresi taslağı",
+    lifecycle: handoffAvailable ? "READY" : "DRAFTING",
+    authorizedScope: {
+      role: "COMPANY",
+      companyId: user?.companyId ?? null,
+      summary: "Yalnızca sunucu oturumundaki yetkili COMPANY rapor kapsamı kullanıldı.",
+    },
+    fields: {
+      reportTab: { value: tab.label, source: activeTabs.length ? "form" : "extracted", label: "Rapor sekmesi" },
+      ...(filterValue ? { filterValue: { value: filterValue, source: activeFilter?.value ? "form" : "extracted", label: "Filtre değeri" } } : {}),
+      ...(reportStatus ? { reportStatus: { value: reportStatus, source: "extracted", label: "Rapor durumu" } } : {}),
+      ...(prefill.periodStart ? { periodStart: { value: prefill.periodStart, source: "extracted", label: "Başlangıç tarihi" } } : {}),
+      ...(prefill.periodEnd && prefill.periodEnd !== prefill.periodStart ? { periodEnd: { value: prefill.periodEnd, source: "extracted", label: "Bitiş tarihi" } } : {}),
+    },
+    missingFields,
+    warnings: ["Bu taslak yalnız rapor görünümünü ve filtreleri değiştirir; iş verisi oluşturmaz."],
+    draftSummary,
+    draftOnly: true,
+    noWriteAction: true,
+    formHandoff: {
+      available: handoffAvailable,
+      actionKind: "APPLY_REPORT_FILTER",
+      label: "Rapor filtresini uygula",
+      routeKey: "COMPANY_REPORTS",
+      path: "/company/reports",
+      draftOnly: true,
+      noWriteAction: true,
+      criticalActionExecution: false,
+      prefill,
+    },
+    semanticPlan,
   };
 }
 
@@ -2839,6 +2939,7 @@ function buildProductAwarenessResponse({ awareness, user, entityType, entityId, 
     authorizedDomain: awareness.domain,
     authorizedDomainMap: authorized.domains,
     authorizedRecords: awareness.records,
+    structuredDraft: awareness.structuredDraft || null,
     discourseEntities: awareness.discourseEntities || [],
     authorizedRecordCount: awareness.count,
     assistantIntent: `AUTHORIZED_DOMAIN_${awareness.domain}`,
@@ -3116,7 +3217,7 @@ function createShiftWorkflowStepForPlan(semanticPlan, conversationState = null) 
   };
 }
 
-function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenContext, semanticPlan, conversationState, guidedTarget = null } = {}) {
+function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenContext, semanticPlan, conversationState, guidedTarget = null, message = "" } = {}) {
   const { model, step, entry, nextStep } = createShiftWorkflowStepForPlan(semanticPlan, conversationState);
   if (!model) return null;
   if (entry) {
@@ -3171,6 +3272,12 @@ function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenCo
       ? ` Bu hedefte takıldığını anlıyorum. “${targetLabel}” düğmesine yeniden dokun; açılmazsa düğmenin görünür ve etkin durumunu birlikte kontrol edelim. Akış açılmadan sonraki adıma geçtiğini varsaymıyorum.`
       : "";
     const reply = `Yeni vardiya planını bu ekrandan başlatabilirsin. Rehberli akış şu anda açık değil; mevcut güvenli hedef “${targetLabel}”. ${nextStateLine} ${nextLabel} adımının kontrolleri, akış gerçekten açıldıktan sonra görünür ve o zaman mevcut adım olarak açıklanır. ${capabilityEntryHint}${recovery} Sefer Abi yalnızca görünür hedefi gösterir; iş kaydı oluşturmaz veya ilerletmez.`;
+    const structuredDraft = buildInteractiveShiftDraftFromDemandPrep({
+      user,
+      text: message,
+      priorMessages: conversationState?.recentMessages,
+      screenContext,
+    });
     const currentTarget = entryTarget?.status === "FOUND"
       ? {
         targetKind: entryTarget.targetKind || "CONTROL",
@@ -3261,6 +3368,8 @@ function buildCreateShiftWorkflowResponse({ user, entityType, entityId, screenCo
       recoveryAction: semanticPlan?.continuationAction === "RECOVER"
         ? { type: "RECHECK_CANONICAL_TARGET", targetKey: currentTarget?.targetKey || null, label: targetLabel }
         : null,
+      structuredDraft,
+      formHandoff: structuredDraft?.formHandoff || null,
     };
   }
   if (!step) return null;
@@ -4800,6 +4909,7 @@ export async function runCopilotFoundation(args = {}) {
       semanticPlan: rawPayload.semanticPlan,
       conversationState: canonicalState,
       guidedTarget,
+      message: args.message,
     });
     if (workflowResponse) {
       rawPayload.reply = workflowResponse.reply;
@@ -4817,6 +4927,8 @@ export async function runCopilotFoundation(args = {}) {
       rawPayload.workflowStepReference = workflowResponse.workflowStepReference;
       rawPayload.workflowStepOrdinal = workflowResponse.workflowStepOrdinal;
       rawPayload.taskState = workflowResponse.taskState;
+      rawPayload.structuredDraft = workflowResponse.structuredDraft || null;
+      rawPayload.formHandoff = workflowResponse.formHandoff || null;
       if (guidedTarget) rawPayload.guidedTarget = guidedTarget;
     }
   }
@@ -5453,6 +5565,12 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
       && String(user?.role || "").toUpperCase() === "COMPANY") {
       const currentPath = String(screenContext?.path || "").split("?")[0];
       const onReportsSurface = currentPath === "/company/reports";
+      const reportFilterDraft = buildCompanyReportFilterDraft({
+        user,
+        screenContext,
+        message,
+        semanticPlan,
+      });
       const reportNavigationTarget = onReportsSurface
         ? null
         : { path: "/company/reports", label: "Raporlar", recordType: "SURFACE" };
@@ -5483,8 +5601,20 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         entityType,
         entityId,
         screenContext,
+        message,
       });
-      if (reportFilterResponse) return applyRequestedStyleToAnswer(reportFilterResponse);
+      if (reportFilterResponse) {
+        return applyRequestedStyleToAnswer({
+          ...reportFilterResponse,
+          structuredDraft: reportFilterDraft,
+          formHandoff: reportFilterDraft?.formHandoff || null,
+          draftOnly: true,
+          noWriteAction: true,
+          quickActions: reportFilterDraft?.formHandoff?.available
+            ? [reportFilterDraft.formHandoff]
+            : reportFilterResponse.quickActions,
+        });
+      }
     }
     if (semanticPlan.workflowIntent === "REPORT_STATUS_GUIDANCE"
       && String(user?.role || "").toUpperCase() === "COMPANY") {
@@ -6351,6 +6481,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
           semanticPlan,
           conversationState,
           guidedTarget: workflowTarget,
+          message,
         });
         if (workflowResponse) return workflowResponse;
       }
@@ -6394,6 +6525,7 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
         semanticPlan,
         conversationState,
         guidedTarget: workflowTarget,
+        message,
       });
       if (workflowResponse) return workflowResponse;
     }

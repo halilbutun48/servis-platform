@@ -32,10 +32,21 @@ const FIELD_LABELS = Object.freeze({
   existingContractRef: "Mevcut sözleşme",
   effectiveDate: "Yürürlük tarihi",
   description: "Açıklama",
+  reportTab: "Rapor sekmesi",
+  filterValue: "Filtre değeri",
+  reportStatus: "Rapor durumu",
+  selectedRecord: "Seçili kayıt",
+  shiftCount: "Vardiya sayısı",
+  stopCount: "Durak sayısı",
+  personnelCount: "Personel sayısı",
+  startTime: "Başlangıç saati",
+  endTime: "Bitiş saati",
+  route: "Rota",
+  capacity: "Kapasite",
+  notes: "Not",
   requesterRole: "Talebi hazırlayan",
   organization: "Yetkili kuruluş",
   serviceType: "Hizmet türü",
-  notes: "Not",
 });
 
 const VALUE_LABELS = Object.freeze({
@@ -58,7 +69,8 @@ const EDITABLE_KEYS = new Set([
   "targetContributionBps", "riskReserveBps", "periodStart", "periodEnd", "currencyCode", "periodHint",
   "dateOrFrequency", "headcount", "direction", "location", "category", "amountMinor",
   "demandTypeLabel", "description", "consentSignal", "existingContractRef", "effectiveDate",
-  "warningThresholdBps",
+  "warningThresholdBps", "reportTab", "filterValue", "reportStatus", "selectedRecord",
+  "shiftCount", "stopCount", "personnelCount", "startTime", "endTime", "route", "capacity", "notes",
 ]);
 
 function labelFor(field) {

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   buildCompanyDemandFormPrep,
+  buildInteractiveShiftDraftFromDemandPrep,
   buildRoomCostFormHandoff,
   buildRoomQuoteFloorFormHandoff,
 } from './copilotDemandIntake.js';
@@ -234,6 +235,37 @@ test('COMPANY rapor filtre rehberliği mevcut rapor yüzeyinde yazmasız kalır'
   assert.equal(result.request.safety.writeBoundary, 'NO_BUSINESS_WRITE');
 });
 
+test('COMPANY rapor filtresi doğal isteği ortak taslak ve yazmasız mevcut yüzey handoffu üretir', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9010, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company/reports',
+      label: 'Raporlar',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+      uiHints: {
+        activeTabs: ['Vardiyalar'],
+        filterStates: [{ scope: 'reports', value: '', clearTargetKey: 'company:reports:filter-clear' }],
+      },
+    },
+    authSessionId: 'company-report-filter-draft-test',
+    message: 'Vardiyalar sekmesinde #22 olanları filtrele.',
+  });
+
+  assert.equal(payload?.structuredDraft?.type, 'REPORT_FILTER');
+  assert.equal(payload?.structuredDraft?.fields?.filterValue?.value, '22');
+  assert.equal(payload?.structuredDraft?.missingFields?.length, 0);
+  assert.equal(payload?.structuredDraft?.formHandoff?.actionKind, 'APPLY_REPORT_FILTER');
+  assert.equal(payload?.structuredDraft?.formHandoff?.available, true);
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
+  assert.equal(payload?.quickActions?.[0]?.actionKind, 'APPLY_REPORT_FILTER');
+});
+
 test('COMPANY personel servis hazırlığı seçili vardiyanın stale bağlamına düşmez', () => {
   const result = resolveCanonicalConversationRequest({
     message: 'Çalışan servis talebi hazırlamak istiyorum.',
@@ -295,6 +327,39 @@ test('COMPANY doğal servis saatlerinde sabah ve akşam ifadelerini ayrı bağla
 
   assert.deepEqual(result?.formHandoff?.prefill?.clocks, ['08:00', '17:00']);
   assert.match(result?.collectedFields?.dateOrFrequency || '', /08:00 \/ 17:00/u);
+});
+
+test('vardiya isteği ortak taslak kartına aynı Planlama Merkezi handoff sözleşmesiyle bağlanır', () => {
+  const draft = buildInteractiveShiftDraftFromDemandPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: '35 personelim için hafta içi sabah 8, akşam 5 servis istiyorum.',
+  });
+
+  assert.equal(draft?.type, 'SHIFT');
+  assert.equal(draft?.draftOnly, true);
+  assert.equal(draft?.noWriteAction, true);
+  assert.equal(draft?.collectedFields?.headcount, '35');
+  assert.equal(draft?.collectedFields?.startTime, '08:00');
+  assert.equal(draft?.collectedFields?.endTime, '17:00');
+  assert.deepEqual(draft?.formHandoff?.prefill?.clocks, ['08:00', '17:00']);
+  assert.equal(draft?.formHandoff?.actionKind, 'OPEN_COMPANY_DEMAND_FORM');
+  assert.equal(draft?.formHandoff?.available, false);
+  assert.ok(draft?.missingFields.includes('location'));
+  assert.ok(draft?.missingFields.includes('consentSignal'));
+});
+
+test('vardiya taslağı açık forma aktarım isteğiyle hazır olduğunda iş kaydı yazmaz', () => {
+  const draft = buildInteractiveShiftDraftFromDemandPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: '35 personelim için hafta içi sabah 8, akşam 5 servis istiyorum. Konum: Merkez tesis. KVKK onayı mevcut. Mevcut forma aktar.',
+  });
+
+  assert.equal(draft?.type, 'SHIFT');
+  assert.equal(draft?.lifecycle, 'READY');
+  assert.equal(draft?.missingFields.length, 0);
+  assert.equal(draft?.formHandoff?.available, true);
+  assert.equal(draft?.formHandoff?.draftOnly, true);
+  assert.equal(draft?.formHandoff?.noWriteAction, true);
 });
 
 test('COMPANY aktif talep taslağı karttan iptal edilince draft-only kapanır', async () => {

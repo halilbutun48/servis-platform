@@ -248,6 +248,7 @@ Close a milestone only when its actual scope is complete and its applicable evid
 - Resmi kapanış: `npm run verify:final`
 - CI girişi: `npm run verify:ci`
 - Compatibility / geniş prova: `tools\pack_living.ps1`
+- `verify:final` fiziksel snapshot temizliği uygulamaz; `backend/scripts/clean_snapshot_artifacts.js` varsayılan olarak yalnız raporlar. Yalnız bu üç üretilmiş `dist` yolu için açık bakım kararı verildiğinde `node backend/scripts/clean_snapshot_artifacts.js --apply` çalıştırılabilir.
 
 ## Global locked invariant gate
 - Before starting or closing any bounded product package, read and use

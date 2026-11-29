@@ -798,6 +798,43 @@ export function buildCompanyDemandFormPrep({
   });
 }
 
+// CREATE_SHIFT is owned by the existing Planlama Merkezi/GuidedPlanModal
+// flow.  Reuse the demand-preparation contract here so a natural-language
+// shift request can be shown in the shared draft card and handed off to that
+// owner without introducing another draft store or write path.
+export function buildInteractiveShiftDraftFromDemandPrep({
+  user = null,
+  text = '',
+  priorMessages = [],
+  screenContext = null,
+} = {}) {
+  const prep = buildCompanyDemandFormPrep({ user, text, priorMessages, screenContext });
+  if (!prep || prep.cancelled) return null;
+
+  const readyForHandoff = prep.formHandoff?.available === true && prep.missingFields.length === 0;
+  const clocks = Array.isArray(prep.formHandoff?.prefill?.clocks)
+    ? prep.formHandoff.prefill.clocks.slice(0, 2)
+    : [];
+  const collectedFields = Object.freeze({
+    ...(prep.collectedFields || {}),
+    ...(clocks[0] ? { startTime: clocks[0] } : {}),
+    ...(clocks[1] ? { endTime: clocks[1] } : {}),
+  });
+  return Object.freeze({
+    type: 'SHIFT',
+    title: 'Vardiya planı taslağı',
+    lifecycle: readyForHandoff ? 'READY' : 'DRAFTING',
+    draftOnly: true,
+    noWriteAction: true,
+    authorizedScope: prep.authorizedScope,
+    collectedFields,
+    missingFields: prep.missingFields,
+    warnings: prep.safetyNotes,
+    draftSummary: prep.draftSummary,
+    formHandoff: prep.formHandoff,
+  });
+}
+
 export const COMPANY_BUDGET_FORM_PREP_VERSION = 'M19-COMPANY-BUDGET-FORM-PREP-01';
 
 const COMPANY_BUDGET_FORM_PREP_SAFETY_NOTES = Object.freeze([

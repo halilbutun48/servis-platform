@@ -17,6 +17,13 @@ const TABS = [
   ["stops", "Duraklar"],
 ];
 
+const REPORT_FILTER_HANDOFF_PREFIX = "seferpakt:copilot:report-filter-handoff";
+
+function safeReportDate(value) {
+  const raw = String(value || "").trim();
+  return /^\d{4}-\d{2}-\d{2}$/u.test(raw) ? raw : "";
+}
+
 const EMPTY_FILTERS = {
   shifts: {},
   drivers: {},
@@ -199,6 +206,7 @@ export default function ReportsPanel() {
       : me?.companyKind === "ORGANIZATION"
         ? "/organization"
         : "/company";
+  const reportFilterClearTargetKey = `${me?.role === "ROOM" ? "room" : String(me?.companyKind || "COMPANY").toLowerCase()}:reports:filter-clear`;
 
   const filteredRows = useMemo(() => rows.filter((row, idx) => {
     if (!includesFilter([
@@ -257,6 +265,51 @@ export default function ReportsPanel() {
   }
 
   useEffect(() => {
+    const storageKey = `${REPORT_FILTER_HANDOFF_PREFIX}:${String(me?.id || "")}:${String(me?.companyId || "")}`;
+    const applyHandoff = (rawDetail) => {
+      const detail = rawDetail && typeof rawDetail === "object" ? rawDetail : {};
+      if (String(detail.role || "COMPANY").toUpperCase() !== "COMPANY") return;
+      if (detail.companyId != null && Number(detail.companyId) !== Number(me?.companyId)) return;
+      const prefill = detail.prefill && typeof detail.prefill === "object" ? detail.prefill : detail;
+      const nextTab = TABS.some(([key]) => String(prefill.reportTab || "") === key)
+        ? String(prefill.reportTab)
+        : "";
+      const nextFrom = safeReportDate(prefill.periodStart);
+      const nextTo = safeReportDate(prefill.periodEnd);
+      if (nextFrom && nextTo && nextFrom > nextTo) {
+        setErr("Rapor tarih aralığı geçersiz; başlangıç tarihi bitiş tarihinden sonra olamaz.");
+        return;
+      }
+      if (nextTab) setTab(nextTab);
+      if (nextFrom) setFrom(nextFrom);
+      if (nextTo) setTo(nextTo);
+      if (Object.prototype.hasOwnProperty.call(prefill, "filterValue")) setFilterQ(String(prefill.filterValue || "").slice(0, 120));
+      const status = String(prefill.reportStatus || "").trim().slice(0, 40);
+      if (status && nextTab) {
+        setColumnFiltersByTab((prev) => ({
+          ...prev,
+          [nextTab]: { ...(prev?.[nextTab] || {}), status },
+        }));
+      }
+      setSelectedRowKey("");
+      setErr("");
+    };
+    let stored = null;
+    try {
+      stored = sessionStorage.getItem(storageKey);
+      if (stored) sessionStorage.removeItem(storageKey);
+    } catch {
+      stored = null;
+    }
+    if (stored) {
+      try { applyHandoff(JSON.parse(stored)); } catch { /* ignore malformed transient handoff */ }
+    }
+    const onHandoff = (event) => applyHandoff(event?.detail);
+    window.addEventListener("psv1:reports-filter-apply", onHandoff);
+    return () => window.removeEventListener("psv1:reports-filter-apply", onHandoff);
+  }, [me?.companyId, me?.id]);
+
+  useEffect(() => {
     const scopeKey = `${base}/reports`;
     if (!selectedRow) {
       clearCopilotSelection(scopeKey);
@@ -307,6 +360,11 @@ export default function ReportsPanel() {
       data-copilot-target={me?.role === "ROOM" ? "room:reports" : `${String(me?.companyKind || "COMPANY").toLowerCase() === "school" ? "school" : String(me?.companyKind || "COMPANY").toLowerCase() === "organization" ? "organization" : "company"}:reports`}
       data-copilot-label="Raporlar"
       data-copilot-semantic-id="product:reports"
+      data-copilot-filter-scope="reports"
+      data-copilot-filter-value={filterQ}
+      data-copilot-filter-visible-count={filteredRows.length}
+      data-copilot-filter-total-count={Number(data?.[tab]?.total || rows.length || 0)}
+      data-copilot-filter-clear-target={reportFilterClearTargetKey}
     >
       <PanelChrome
         title="Raporlar"
@@ -319,6 +377,8 @@ export default function ReportsPanel() {
                 key={k}
                 type="button"
                 className={tab === k ? "btn primary" : "btn"}
+                role="tab"
+                aria-selected={tab === k}
                 onClick={() => {
                   setTab(k);
                   setSelectedRowKey("");
@@ -363,6 +423,7 @@ export default function ReportsPanel() {
           totalCount={Number(data?.[tab]?.total || rows.length || 0)}
           filterValue={filterQ}
           onClearFilter={() => setFilterQ("")}
+          clearFilterTargetKey={reportFilterClearTargetKey}
           helper={hasColumnFilter ? "Genel filtreye ek olarak sütun filtreleri de aktif." : "Sefer Abi seçili rapor satırını kullanır."}
         />
       </div>

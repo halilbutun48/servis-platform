@@ -30,6 +30,18 @@ const EDITABLE_LABELS = Object.freeze({
   existingContractRef: "Mevcut sözleşme",
   effectiveDate: "Yürürlük tarihi",
   warningThresholdBps: "Uyarı eşiği",
+  reportTab: "Rapor sekmesi",
+  filterValue: "Filtre değeri",
+  reportStatus: "Rapor durumu",
+  selectedRecord: "Seçili kayıt",
+  shiftCount: "Vardiya sayısı",
+  stopCount: "Durak sayısı",
+  personnelCount: "Personel sayısı",
+  startTime: "Başlangıç saati",
+  endTime: "Bitiş saati",
+  route: "Rota",
+  capacity: "Kapasite",
+  notes: "Not",
 });
 
 const EDITABLE_KEYS = new Set(Object.keys(EDITABLE_LABELS));
@@ -89,6 +101,15 @@ function sanitizeFields(input) {
 function fieldMapFromDraft(draft) {
   if (isObject(draft?.collectedFields)) return draft.collectedFields;
   if (isObject(draft?.fields)) return draft.fields;
+  if (Array.isArray(draft?.fields)) {
+    return Object.fromEntries(draft.fields
+      .filter((field) => safeText(field?.key))
+      .map((field) => [field.key, {
+        value: field.value,
+        source: field.source || field.origin || "extracted",
+        label: field.label || field.key,
+      }]));
+  }
   const map = {};
   [
     "budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor",
@@ -149,6 +170,18 @@ function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
 export function buildInteractiveDraftCardModel(input, context = {}) {
   const source = input && input.draftCard ? input.draftCard : input;
   if (!isObject(source)) return null;
+
+  if (source.structuredDraft) {
+    const draft = source.structuredDraft;
+    return modelForDraft({
+      draft,
+      type: safeText(draft.type || draft.kind || "STRUCTURED_DRAFT").toUpperCase(),
+      title: draft.title || "Sefer Abi taslağı",
+      scope: draft.authorizedScope || source.scope || context.scope,
+      handoff: draft.formHandoff || source.formHandoff,
+      warnings: draft.warnings,
+    });
+  }
 
   if (source.demandDraft) {
     const draft = source.demandDraft;

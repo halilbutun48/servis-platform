@@ -102,6 +102,10 @@ const INTERNAL_IDENTITY_KEYS = new Set([
   "effectiveRole", "mode", "provider", "providerSummary", "questionType", "assistantIntent", "intent", "intentLabel", "interactionIntentFamily",
   "lastReasoningAssistantRole", "lastReasoningAssistantMode", "lastReasoningAssistantFingerprint",
   "safeOnly", "workflowIntent", "workflowId", "ordinal", "completedThroughOrdinal", "currentTargetKey",
+  // Form/report handoffs are transport contracts consumed by the existing
+  // authorized UI owner. Keep machine values such as reportTab and dates
+  // intact; their user-facing labels are carried beside them.
+  "prefill",
 ]);
 
 function normalizeTurkishComposition(value, renderState = null) {

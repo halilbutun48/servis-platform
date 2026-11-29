@@ -54,6 +54,7 @@ const FULL_WORKSPACE_HANDOFF_KEY = "psv1:copilot:full-workspace-handoff:v1";
 const COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX = "psv1:companyDemandFormPrep:v1";
 const COMPANY_BUDGET_FORM_PREP_STORAGE_PREFIX = "psv1:companyBudgetFormPrep:v1";
 const ROOM_COST_FORM_PREP_STORAGE_PREFIX = "psv1:roomCostFormPrep:v1";
+const REPORT_FILTER_HANDOFF_PREFIX = "seferpakt:copilot:report-filter-handoff";
 
 function readFullWorkspaceHandoff(scopeKey = "") {
   if (!scopeKey || typeof window === "undefined") return null;
@@ -765,6 +766,7 @@ export default function CopilotPanel() {
         budgetDraft: payload?.budgetDraft || null,
         roomCostConversationState: payload?.roomCostConversationState || null,
         formHandoff: payload?.formHandoff || null,
+        structuredDraft: payload?.structuredDraft || null,
       }]);
       markResponseReady();
     } catch (e2) {
@@ -1076,6 +1078,47 @@ export default function CopilotPanel() {
         return;
       }
       navigate(normalizeCompanyPath(me, '/company/financial-operations'));
+      return;
+    }
+    if (String(action?.actionKind || '').toUpperCase() === 'APPLY_REPORT_FILTER') {
+      if (String(me?.role || '').toUpperCase() !== 'COMPANY' || !authScopeKey) {
+        setCopyMsg('Rapor filtresi yalnızca yetkili COMPANY oturumunda uygulanabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const reportTabs = new Set(['shifts', 'drivers', 'vehicles', 'stops']);
+      const reportTab = reportTabs.has(String(prefill.reportTab || '')) ? String(prefill.reportTab) : 'shifts';
+      const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/u.test(String(value || '').trim()) ? String(value).trim() : '';
+      const periodStart = dateValue(prefill.periodStart);
+      const periodEnd = dateValue(prefill.periodEnd);
+      if (periodStart && periodEnd && periodStart > periodEnd) {
+        setCopyMsg('Rapor tarih aralığı geçersiz; başlangıç tarihi bitiş tarihinden sonra olamaz.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const payload = {
+        role: 'COMPANY',
+        companyId: Number(me?.companyId || 0) || null,
+        prefill: {
+          reportTab,
+          filterValue: String(prefill.filterValue || '').trim().slice(0, 120),
+          reportStatus: String(prefill.reportStatus || '').trim().slice(0, 40),
+          periodStart,
+          periodEnd,
+        },
+        draftOnly: true,
+        noWriteAction: true,
+      };
+      try {
+        window.sessionStorage.setItem(`${REPORT_FILTER_HANDOFF_PREFIX}:${String(me?.id || '')}:${String(me?.companyId || '')}`, JSON.stringify(payload));
+      } catch {
+        setCopyMsg('Rapor filtresi bu oturumda hazırlanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('psv1:reports-filter-apply', { detail: payload }));
+      navigate(normalizeCompanyPath(me, '/company/reports'));
       return;
     }
     if (String(action?.actionKind || '').toUpperCase() === 'CLEAR_FILTER') {

@@ -1,5 +1,192 @@
 # NEXT BACKLOG V1
 
+## Post-overnight independent closure — 2026-11-29
+
+This bounded continuation preserves the completed commercial chain and the
+historical finance readback above. The time-dependent operation/hakediş gate
+remains an open backlog item; no clock, operation state, audit event or
+financial record was manufactured and no previous finance evidence was
+reopened.
+
+### M19 interactive draft corrective
+
+- The shared `InteractiveDraftCard` remains the only card owner. The
+  canonical `buildCompanyDemandFormPrep` contract is now also used by the
+  existing `CREATE_SHIFT` response, so a natural-language shift request can
+  produce a `SHIFT` draft with extracted values (including the 08:00 / 17:00
+  clock fields), truthful missing fields and
+  the existing `OPEN_COMPANY_DEMAND_FORM` handoff. No second draft store,
+  parser, form engine or business-write path was added.
+- A request without location/KVKK confirmation stays draft-only and its form
+  handoff remains unavailable. Only an explicit handoff request with all
+  required fields produces an enabled handoff; the existing Planning Center
+  owner still requires the user's visible review and submission.
+- Pure helper verification showed `35` personnel and `08:00 / 17:00` are
+  extracted into the shared card, missing `location` and `consentSignal` stay visible, and the
+  completed case is `READY` with `draftOnly=true` and `noWriteAction=true`.
+  Source checks: `node --check backend/src/ai/service.js`,
+  `node --check backend/src/ai/chat/copilotDemandIntake.js`,
+  `node --test backend/src/ai/chat/copilotDemandIntake.roomCostFormPrep.test.js` `18/18 PASS`,
+  and `npm run check:copilotdemandintake01` PASS. A production-path regression
+  in `runCopilotFoundation` was corrected so the existing CREATE_SHIFT owner
+  receives `args.message`; the shared card also had a duplicate `notes` label
+  removed. Web lint is now `0 errors / 9 existing warnings`, and the ownership
+  manifest records both real source hashes. The existing browser/runtime is
+  older than this dirty source, so same-build Chromium acceptance of this
+  corrective remains `NOT_PROVEN` until the canonical runtime is updated by
+  an authorized deployment step.
+- Existing `interactiveDraftCardModel.test.js` remains `12/12 PASS`. The
+  service-import tests execute after the local Prisma client was generated;
+  no database migration or seed was run.
+- The remaining COMPANY report/filter draft now uses the existing
+  `REPORT_FILTER_GUIDANCE` semantic owner, the shared `InteractiveDraftCard`,
+  and the existing `ReportsPanel` filter state. A request such as
+  “Vardiyalar sekmesinde #22 olanları filtrele” produces a truthful
+  `REPORT_FILTER` draft and an `APPLY_REPORT_FILTER` handoff; the handoff is
+  role/tenant checked, transient session-scoped, and read-only. ReportsPanel
+  applies tab, filter, safe date and status values without a business write;
+  malformed or reversed date ranges fail closed. Machine values in handoff
+  `prefill` are preserved by the user-facing normalizer. Targeted evidence:
+  `copilotDemandIntake.roomCostFormPrep.test.js` `19/19 PASS`,
+  `userFacingLanguageNormalizer.test.js` `2/2 PASS`,
+  `interactiveDraftCardModel.test.js` `12/12 PASS`, ownership
+  `1668/1668 PASS`, and web lint `0 errors / 9 existing warnings`.
+  Same-build Chromium/readback remains `NOT_PROVEN` because the protected
+  55472/55473 runtime still serves the older source identity.
+
+### M18 semantic and lifecycle closure status
+
+- The SCHOOL operations-status semantic regression was corrected at the
+  canonical semantic owner: a status question now resolves to the existing
+  `ENTITY_LOOKUP` / `FIELD_LOOKUP` product-read lane. Focused test:
+  `backend/src/ai/chat/canonicalSemanticRequest.schoolOperations.test.js` →
+  `1/1 PASS`.
+- Existing Docker lifecycle and producer checks remain green: `check:docker-
+  lifecycle` `10/10 PASS` and `check:docker-lifecycle-producer` PASS. No
+  physical cleanup, prune, volume deletion or runtime restart was performed.
+- DRIVER static flow remains PASS. Current `verify:final` is not claimed:
+  the role/browser proof still requires a current authorized DRIVER fixture.
+  `check:package-ownership-delta`
+  is PASS with `UNOWNED_DELTA=0` and `UNEXPLAINED_DELTA=0`; `verify:repo`
+  now reaches the backup-retention gate with `35 PASS / 1 FAIL`. The sole
+  remaining repository failure is the existing #12 canonical acceptance
+  provenance mismatch described below; no gate bypass was used.
+- Backup #12 remains protected historical evidence. The preserved external
+  acceptance record is `bkp_8106dfcc-e551-48d2-85c4-9fd7b40a474f`, source
+  `252080ac151da3baaf20733e4bb0e6a4dff19e7e`, with `173/173` restore parity
+  and zero temporary-record leak. Its provenance digest is
+  `d351fd615a1246d86fafa5068274acfd7c351b259f2bb328da3c4b8ece15c104`.
+  The current source-provenance digest is
+  `401a83bbf1cc0c1491ab9944eeb800e98f7c8157df36bebca45ccee980f52360` and
+  the current checkout has no canonical `acceptance.json`; therefore the
+  current backup checker remains `19/24 BLOCKED`, not silently re-bound to a
+  different backup.
+
+### Runtime and scope boundary
+
+- Current source checkpoint remains
+  `5d17fc8a47f470f624d0d32a431d8de7006192bf` with protected dirty WIP. The
+  live health response is `ok=true, dbOk=true`, but reports `version=dev` and
+  no source/database/migration identity fields; same-build parity is therefore
+  `NOT_PROVEN`.
+- The protected runtime remains `seferpakt-unified-252080ac` on
+  `seferpakt_clean_demo.public` (55471/55472/55473, migration 75/75, six core
+  services). #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and
+  `SAFE_TO_PROMOTE=false`.
+- No migration, seed, restore, cutover, Cloudflare change, Docker cleanup,
+  VHDX operation, commit, tag or push was performed in this continuation.
+
+## Bounded commercial-chain acceptance — 2026-11-29
+
+This entry records the completed commercial-chain evidence in the existing
+active-frontier owner. It does not reopen closed M18/M19 evidence, alter
+historical receipts, or create a parallel acceptance ledger.
+
+### Canonical context and preserved chain
+
+- Target: the verified DEMO runtime `seferpakt-unified-252080ac`, database
+  `seferpakt_clean_demo.public`, PostgreSQL `55471`, API `55472`, frontend
+  `55473`, migration `75/75`.
+- Source checkpoint: `5d17fc8a47f470f624d0d32a431d8de7006192bf` with the
+  protected dirty WIP preserved. The running canonical runtime identity is
+  recorded separately; exact same-build parity for the uncommitted WIP is not
+  claimed here.
+- Contract `#9` was created once from Company shift `#19` after the existing
+  form's date, time, amount, supplier and direction were verified. The
+  current COMPANY readback shows `200.000,00 TL`, `02.12.2026`, `09:00–11:00`,
+  `DemoCompany` and `DemoRoom`.
+- ROOM approved contract `#9` once with the existing vehicle/driver binding.
+  The canonical approval response was `PUT /api/agreements/9/approve` →
+  `200` and `status=APPROVED`.
+- The approved contract produced operation shift `#22` once through the
+  canonical bridge. The response was
+  `POST /api/agreements/9/operation-shifts/sync` → `200`,
+  `createdShiftIds=[22]`, `existingShiftIds=[]`, `idempotent=false`.
+  The ROOM readback shows four stops, five personnel, `445 km`, `298 min`,
+  vehicle `34ABC123` and `Driver One`.
+- Evidence paths: `.playwright-cli/page-2026-11-29T10-35-20-098Z.png`,
+  `.playwright-cli/page-2026-11-29T10-36-57-882Z.png`, and the bounded
+  finance readback `.playwright-cli/page-2026-11-29T10-38-31-269Z.png`.
+
+### Planlama Merkezi seven-stage commercial flow
+
+The previously completed Planlama Merkezi commercial journey is preserved as
+one bounded chain, using the existing guided-flow, shift-to-agreement and
+cross-role owners:
+
+1. Konum ve veri hazırlığını kontrol et; `NEEDS_REVIEW` kayıtlarını ayır.
+2. `Rehberi Başlat` ile yetkili plan akışını aç.
+3. Paket, gün, tarih ve saat kapsamını belirle.
+4. Personel ve durak listesini doğrula; eksik veya geçersiz kaydı tamamla.
+5. Matris/rota, kapasite ve teklif önizlemesini birlikte kontrol et.
+6. Yetkili ticari çıktıyı mevcut vardiya → sözleşme akışına aktar ve karşı
+   rolün kabul/readback sonucunu al.
+7. Operasyon takibini Vardiyalar ekranına devret; planlanan operasyonu,
+   gerçekleşmiş operasyonla karıştırmadan sonraki durumu göster.
+
+Status: `PASS_WITH_SCOPE` for the preserved completed journey and its
+cross-role evidence. The current runtime does not permit claiming that the
+future `#22` operation has already happened, and this entry does not claim a
+new same-build proof for the protected dirty WIP.
+
+### Historical finance readback and open acceptance
+
+Existing, past-dated DEMO records were read through the canonical ROOM
+surfaces without creating new financial records:
+
+- Historical contract `#1` is shown as `Tamamlandı`, linked to shift `#3`,
+  with period `01.09.2026–30.09.2026`; the UI readback shows invoice `#3` at
+  `140.000,00 TL`, prior manual collection `80.000,00 TL`, and remaining
+  receivable `60.000,00 TL`. This is historical readback only, not a new
+  collection write.
+- The current ROOM expense surface shows `15` approved realized records and
+  `48.500,00 TL` gross actual expense, including historical records linked to
+  the September operation (HGS, MTV, insurance, tyre/rim, repair, rent,
+  employer cost, maintenance and fuel examples). Existing actual/forecast
+  separation remains intact.
+- Actual-expense evidence: `PASS_WITH_SCOPE` for the existing canonical
+  records and their visible historical linkage. No duplicate expense was
+  added.
+- Invoice and partial-collection readback: `PASS_WITH_SCOPE` for the
+  historical `#3`/`80.000,00 TL`/`60.000,00 TL` values. It is not evidence
+  that contract `#9` has been invoiced or collected.
+- Hakediş: `NOT_PROVEN`. The selected historical UI reports one completed
+  day out of a thirty-day plan and `Kapsam doğrulanmadı`; no fabricated
+  completion or hakediş write was made.
+- Audit readback for this historical chain: `NOT_PROVEN`; the normal ROOM
+  surface did not expose a complete audit-chain readback in this bounded
+  session, so no audit PASS is claimed.
+- Contract `#9` / shift `#22` actual operation, realized expense, hakediş,
+  invoice and collection remain `NOT_PROVEN` until the real planned operation
+  has occurred and the canonical flows produce their records. The planned
+  end date remains `02.12.2026`; system time, security checks and operation
+  state were not changed to manufacture completion.
+
+The canonical health check remained `ok=true, dbOk=true`. #35/#36/#38 remain
+`BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`. No migration, seed, direct
+SQL business write, cutover, cleanup or commit was performed in this bounded
+acceptance update.
+
 ## Active continuation checkpoint (2026-11-29)
 
 The current bounded M19 interactive-draft continuation is based on source

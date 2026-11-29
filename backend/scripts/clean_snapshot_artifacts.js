@@ -12,7 +12,22 @@ const pathsToRemove = [
   path.join(repoRoot, "backend", "dist"),
 ];
 
+const applyCleanup = process.argv.includes("--apply");
+
+console.log(`SNAPSHOT_CLEANUP_MODE=${applyCleanup ? "APPLY" : "REPORT_ONLY"}`);
+if (!applyCleanup) {
+  console.log("SNAPSHOT_CLEANUP_NOT_APPLIED=1");
+  console.log("To remove only the three generated dist paths, run this script with the explicit --apply flag.");
+}
+
 for (const target of pathsToRemove) {
+  if (!applyCleanup) {
+    if (fs.existsSync(target)) {
+      console.log(`WOULD_REMOVE ${path.relative(repoRoot, target).replace(/\\/g, "/")}`);
+    }
+    continue;
+  }
+
   try {
     if (fs.existsSync(target)) {
       fs.rmSync(target, { recursive: true, force: true });
