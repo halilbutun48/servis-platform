@@ -79,6 +79,7 @@ export function roomScenarioVehicleSelect() {
 const SHIFT_SELECT = {
   id: true, companyId: true, roomId: true, agreementId: true, vehicleId: true, driverId: true, status: true, requiredPaxOverride: true,
   routeSnapshotPolyline: true, routeSnapshotDistanceM: true, routeSnapshotDurationSec: true, routeSnapshotValidatedAt: true, routeSnapshotInputHash: true,
+  emptyDistanceKm: true, emptyDistanceEvidenceRef: true, emptyDistanceReason: true,
   startAt: true, endAt: true, hubLat: true, hubLng: true, direction: true, pattern: true,
   stops: { select: { id: true, name: true, lat: true, lng: true, order: true } },
   vehicle: { select: roomScenarioVehicleSelect() },
@@ -615,15 +616,20 @@ function dispatchSeam(dispatchAlternative) {
   };
 }
 
-function shiftInputs(shift) {
+export function buildShiftCostInputs(shift) {
   if (!shift) return {};
   const emptyDistanceKm = canonicalEmptyDistanceForRoute({
-    pattern: shift.pattern,
-    routeSnapshotDistanceM: shift.routeSnapshotDistanceM,
+    emptyDistanceKm: shift.emptyDistanceKm,
+    emptyDistanceEvidence: Boolean(shift.emptyDistanceEvidenceRef && shift.emptyDistanceReason),
   });
+  const routeInput = routeFields(shift);
+  const totalDistanceKm = emptyDistanceKm !== null && routeInput.serviceDistanceKm !== undefined
+    ? Number((routeInput.serviceDistanceKm + emptyDistanceKm).toFixed(4))
+    : routeInput.totalDistanceKm;
   const passengerCount = shift.requiredPaxOverride ?? shift._count?.people ?? null;
   return {
-    ...routeFields(shift),
+    ...routeInput,
+    ...(totalDistanceKm !== undefined ? { totalDistanceKm } : {}),
     ...(emptyDistanceKm !== null ? { emptyDistanceKm } : {}),
     ...(Number(passengerCount) > 0 ? { passengerCount } : {}),
     ...(Number(shift._count?.stops) > 0 ? { stopCount: shift._count.stops } : {}),
@@ -650,7 +656,7 @@ function shiftClassifications(shift) {
   const contractlessMarket = isContractlessMarketShift(shift);
   const operationalClass = contractlessMarket ? "INTERNAL_PLANNED" : "INTERNAL_ACTUAL";
   for (const field of ["serviceDistanceKm", "totalDistanceKm", "routeDurationMinutes", "passengerCount", "stopCount", "vehicleCapacity", "vehicleType"]) {
-    if (shiftInputs(shift)[field] !== undefined) classifications[field] = operationalClass;
+    if (buildShiftCostInputs(shift)[field] !== undefined) classifications[field] = operationalClass;
   }
   if (shift && !contractlessMarket) {
     classifications.vehicleCount = "INTERNAL_ACTUAL";
@@ -815,7 +821,7 @@ async function loadCompanyBaseline(companyId, context = {}) {
   const agreement = explicitContext.agreement;
   const useShift = Boolean(shift);
   const routeEvidence = useShift ? await buildRouteEvidence(shift) : plan ? await buildPlanRouteEvidence(plan) : null;
-  const input = useShift ? shiftInputs(shift) : planInputs(plan, routeEvidence);
+  const input = useShift ? buildShiftCostInputs(shift) : planInputs(plan, routeEvidence);
   const source = useShift
     ? { type: "SHIFT", label: explicitlySelected ? "Seçili vardiya" : preferredShift.selection === "VALIDATED_ROUTE_SNAPSHOT" ? "Son doğrulanmış vardiya" : "Son yayımlanmış vardiya", shiftId: shift.id, roomId: shift.roomId, companyId }
     : plan
@@ -1062,7 +1068,7 @@ async function loadRoomBaseline(roomId, actor, context = {}) {
       ? { type: "AGREEMENT", label: "Son sözleşme bağlamı", agreementId: agreement.id, roomId, companyId: agreement.companyId }
       : { type: "NONE", label: "Kayıtlı plan girdisi yok", roomId };
   const routeEvidence = hydratedShift ? await buildRouteEvidence(hydratedShift) : null;
-  const input = shiftInputs(hydratedShift);
+  const input = buildShiftCostInputs(hydratedShift);
   const planningInputs = actor
     ? await buildOperationalCostInputs({ actor, roomId, prisma })
     : null;
