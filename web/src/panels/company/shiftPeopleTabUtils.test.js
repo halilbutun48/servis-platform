@@ -7,6 +7,7 @@ import {
   computeGeoStatus,
   mapPersistedStopsForDisplay,
   mapBackendPeopleToUi,
+  matchesCopilotPersonelHandoff,
   mergeSelectedExistingPeople,
   normalizeCoord,
   parseCsv,
@@ -14,6 +15,25 @@ import {
   readPeopleFromStorage,
   writePeopleToStorage,
 } from "./shiftPeopleTabUtils.js";
+
+test("Sefer Abi personel handoff yeni servis taslağının ilk vardiyasına bağlanır", () => {
+  const base = { source: "SEFER_ABI", role: "COMPANY", companyKey: "company-7", ownerUserId: "user-9" };
+  assert.equal(matchesCopilotPersonelHandoff({ ...base, shiftId: null }, {
+    companyKey: "company-7",
+    ownerUserId: "user-9",
+    selectedShiftId: 41,
+  }), true);
+  assert.equal(matchesCopilotPersonelHandoff({ ...base, shiftId: 41 }, {
+    companyKey: "company-7",
+    ownerUserId: "user-9",
+    selectedShiftId: 42,
+  }), false);
+  assert.equal(matchesCopilotPersonelHandoff({ ...base, shiftId: null }, {
+    companyKey: "other-company",
+    ownerUserId: "user-9",
+    selectedShiftId: 41,
+  }), false);
+});
 
 test("blank guided coordinates stay missing instead of becoming zero", () => {
   assert.equal(normalizeCoord("", "lat"), null);

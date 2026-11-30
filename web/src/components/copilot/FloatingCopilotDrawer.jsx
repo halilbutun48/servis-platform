@@ -21,6 +21,7 @@ import { resolveProactiveBubble } from "./seferAbiProactiveBubble";
 import { resizeDrawerFrame } from "./drawerGeometry";
 import { getChatScrollbarMetrics, scrollTopFromScrollbarPointer } from "./chatScrollbar";
 import { buildPeopleImportPreview, parsePeopleImportFile, writePeopleImportHandoff } from "../../panels/company/shiftPeopleTabUtils.js";
+import { stashAgreementPrefill } from "../../utils/agreementPrefill.js";
 import InteractiveDraftCard from "./InteractiveDraftCard";
 import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
 
@@ -1828,10 +1829,6 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       return;
     }
     const shiftId = selectedCompanyShiftId();
-    if (!shiftId) {
-      setErr("Önce Vardiyalar ekranında bir vardiya seç; dosyayı o vardiyanın önizlemesine bağlayayım.");
-      return;
-    }
     setPersonelImportBusy(true);
     try {
       const rows = await parsePeopleImportFile(file);
@@ -1874,7 +1871,26 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
       }));
       setPersonelImportPreview(null);
       setErr("");
-      navigate(`${companyPath(me, "/shifts")}?focusTask=usage&focusShiftId=${encodeURIComponent(String(personelImportPreview.shiftId))}`);
+      const shiftId = Number(personelImportPreview.shiftId || 0);
+      if (shiftId > 0) {
+        navigate(`${companyPath(me, "/shifts")}?focusTask=usage&focusShiftId=${encodeURIComponent(String(shiftId))}`);
+      } else {
+        // Reuse the existing new-demand form handoff so a file can be
+        // prepared before a shift exists. Guided Plan creates the draft shift;
+        // ShiftPeopleTab then consumes this one-shot temporary handoff.
+        const demandScopeKey = copilotAuthScopeKey(token, me);
+        if (!demandScopeKey) throw new Error("Oturum kapsamı doğrulanamadı.");
+        sessionStorage.setItem(`${COMPANY_DEMAND_FORM_PREP_STORAGE_PREFIX}:${demandScopeKey}`, JSON.stringify({
+          version: "M19-COMPANY-DEMAND-FORM-PREP-01",
+          createdAt: Date.now(),
+          mode: "COPILOT_DEMAND_DRAFT",
+          draftOnly: true,
+          noWriteAction: true,
+          preferNewPlan: true,
+          prefill: { location: "", headcount: "", direction: "", dateOrFrequency: "", shiftRef: "", note: "", clocks: [], weekMask: null },
+        }));
+        navigate(companyPath(me, ""));
+      }
     } catch {
       setErr("Önizleme güvenli geçici alana aktarılamadı; iş verisine yazılmadı.");
     }
@@ -1967,11 +1983,13 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         mode: "COPILOT_DEMAND_DRAFT",
         draftOnly: action?.draftOnly === true,
         noWriteAction: action?.noWriteAction === true,
+        preferNewPlan: true,
         prefill: {
           location: String(prefill.location || "").slice(0, 120),
           headcount: String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4),
           direction: String(prefill.direction || "").slice(0, 24),
           dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
+          shiftRef: String(prefill.shiftRef || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64),
           note: String(prefill.note || "").slice(0, 180),
           clocks: Array.isArray(prefill.clocks)
             ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
@@ -2038,7 +2056,38 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
         setErr("Bütçe taslağı bu oturumda hazırlanamadı.");
         return true;
       }
+      window.dispatchEvent(new CustomEvent("psv1:company-budget-form-open", {
+        detail: { scopeKey: authScopeKey, source: "copilot-budget-form-prep" },
+      }));
       navigate(normalizeCompanyPath(me, "/company/financial-operations"));
+      return true;
+    }
+    if (actionKind === "OPEN_COMPANY_AGREEMENT_FORM") {
+      if (String(me?.role || "").toUpperCase() !== "COMPANY" || !authScopeKey) {
+        setErr("Bu sözleşme formu yalnızca yetkili COMPANY oturumunda açılabilir.");
+        return true;
+      }
+      const prefill = action?.prefill && typeof action.prefill === "object" ? action.prefill : {};
+      const sourceShiftId = Number(prefill.sourceShiftId);
+      if (!Number.isSafeInteger(sourceShiftId) || sourceShiftId <= 0) {
+        setErr("Sözleşme taslağında yetkili kaynak vardiya bulunamadı.");
+        return true;
+      }
+      const payload = {
+        source: "COPILOT_AGREEMENT_PARAMETERS_DRAFT",
+        sourceShiftId,
+        sourceSummary: String(prefill.sourceSummary || `Vardiya #${sourceShiftId}`).trim().slice(0, 240),
+        existingContractRef: String(prefill.existingContractRef || "").trim().slice(0, 32),
+        effectiveDate: /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.effectiveDate || "").trim()) ? String(prefill.effectiveDate).trim() : "",
+        startDate: /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.effectiveDate || "").trim()) ? String(prefill.effectiveDate).trim() : "",
+        draftOnly: true,
+        noWriteAction: true,
+      };
+      if (!stashAgreementPrefill(payload)) {
+        setErr("Sözleşme taslağı bu oturumda hazırlanamadı.");
+        return true;
+      }
+      navigate(normalizeCompanyPath(me, "/company/agreements"));
       return true;
     }
     if (actionKind === "APPLY_REPORT_FILTER") {

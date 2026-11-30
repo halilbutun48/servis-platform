@@ -42,6 +42,19 @@ export function readPeopleImportHandoff(key) {
   return value;
 }
 
+export function matchesCopilotPersonelHandoff(draft, { companyKey, ownerUserId, selectedShiftId } = {}) {
+  if (!draft || draft.source !== "SEFER_ABI" || draft.role !== "COMPANY") return false;
+  if (String(draft.companyKey || "") !== String(companyKey || "")) return false;
+  if (String(draft.ownerUserId || "") !== String(ownerUserId || "")) return false;
+
+  const handoffShiftId = Number(draft.shiftId || 0);
+  const currentShiftId = Number(selectedShiftId || 0);
+  // A new service-request draft has no shift yet.  Once Guided Plan creates
+  // its draft shift, the same authorized, one-shot handoff may be consumed by
+  // that newly selected shift.  A concrete shift id remains exact-match only.
+  return handoffShiftId > 0 ? handoffShiftId === currentShiftId : currentShiftId > 0;
+}
+
 function haversineM(a, b) {
   const R = 6371000;
   const toRad = (x) => (x * Math.PI) / 180;

@@ -1,8 +1,25 @@
+import { redactCopilotText } from "../../utils/copilotSharedState.js";
+
 const SOURCE_LABELS = Object.freeze({
   user: "Kullanıcı söyledi",
   extracted: "Sorudan çıkarıldı",
   default: "Varsayılan",
   form: "Mevcut formdan",
+});
+
+const EDITABLE_VALUE_LABELS = Object.freeze({
+  direction: Object.freeze({
+    round_trip: "Gidiş-dönüş",
+    one_way: "Tek yön",
+    pickup: "Toplama",
+    dropoff: "Dağıtım",
+  }),
+  consentSignal: Object.freeze({
+    "kvkk-consent-present": "KVKK onayı mevcut",
+  }),
+  serviceType: Object.freeze({
+    "PERSONEL SERVIS TALEBI": "Personel servisi",
+  }),
 });
 
 const HIDDEN_KEYS = /(?:^|_)(?:raw)?address|lat(?:itude)?|lng|lon(?:gitude)?|coordinate|geocode|secret|token|password|cookie|tckn/i;
@@ -50,11 +67,36 @@ function safeText(value) {
   return String(value ?? "").trim();
 }
 
+export function editableDraftValue(field) {
+  if (!field) return "";
+  const key = safeText(field.key);
+  if (["budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor"].includes(key)) {
+    const amountMinor = Number(field.value);
+    if (Number.isSafeInteger(amountMinor)) return String(amountMinor / 100);
+  }
+  if (["targetContributionBps", "riskReserveBps"].includes(key)) {
+    const basisPoints = Number(field.value);
+    if (Number.isSafeInteger(basisPoints)) return String(basisPoints / 100);
+  }
+  return EDITABLE_VALUE_LABELS[key]?.[field.value] || safeText(field.value);
+}
+
 function redactAddressText(value) {
   const text = safeText(value);
   if (!text) return "";
   const addressLike = /(?:\badres\b|\bmah(?:allesi)?\.?\b|\bsok(?:ak|ağı)?\.?\b|\bcad(?:de|desi)?\.?\b|\bbulvar(?:ı)?\.?\b|\bno\s*[:#-]?\s*\d+)/iu;
   return addressLike.test(text) ? "Konum ayrıntısı gizlendi" : text;
+}
+
+function sanitizeFreeText(value) {
+  const text = safeText(value);
+  if (!text) return { value: "", stripped: false };
+  const sharedRedaction = redactCopilotText(text);
+  const valueAfterRedaction = sharedRedaction === text ? redactAddressText(text) : sharedRedaction;
+  return {
+    value: valueAfterRedaction,
+    stripped: valueAfterRedaction !== text,
+  };
 }
 
 function sourceLabel(source) {
@@ -76,6 +118,7 @@ function valueAndSource(value, key) {
 function sanitizeFields(input) {
   const fields = [];
   let stripped = false;
+  let rawAddressDetected = false;
   if (!isObject(input)) return { fields, stripped };
   Object.entries(input).forEach(([key, raw]) => {
     if (HIDDEN_KEYS.test(key)) {
@@ -84,9 +127,13 @@ function sanitizeFields(input) {
     }
     const item = valueAndSource(raw, key);
     if (isObject(item.value) || Array.isArray(item.value)) return;
-    const value = key === "location" ? redactAddressText(item.value) : safeText(item.value);
+    const sanitizedValue = sanitizeFreeText(item.value);
+    const value = sanitizedValue.value;
     if (!value) return;
-    if (key === "location" && value === "Konum ayrıntısı gizlendi") stripped = true;
+    if (sanitizedValue.stripped) {
+      stripped = true;
+      rawAddressDetected = true;
+    }
     fields.push({
       key,
       label: safeText(item.label) || key,
@@ -95,7 +142,7 @@ function sanitizeFields(input) {
       sourceLabel: sourceLabel(item.source),
     });
   });
-  return { fields, stripped };
+  return { fields, stripped, rawAddressDetected };
 }
 
 function fieldMapFromDraft(draft) {
@@ -129,6 +176,12 @@ function missingFor(draft) {
 function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
   if (!draft) return null;
   const sanitized = sanitizeFields(fieldMapFromDraft(draft));
+  const sanitizedSummary = sanitizeFreeText(draft.draftSummary || draft.nextSafeStep || "Taslak mevcut form sahibinin kontrolüne hazır.");
+  const sourceWarnings = [...(Array.isArray(warnings) ? warnings : []), ...(Array.isArray(draft.warnings) ? draft.warnings : [])];
+  const sanitizedWarningsWithMeta = sourceWarnings.map((warning) => sanitizeFreeText(warning));
+  const sanitizedWarnings = sanitizedWarningsWithMeta.map((warning) => warning.value).map(safeText).filter(Boolean);
+  const warningAddressDetected = sanitizedWarningsWithMeta.some((warning) => warning.stripped);
+  const rawAddressPresent = sanitized.rawAddressDetected || sanitizedSummary.stripped || warningAddressDetected;
   const missing = missingFor(draft);
   const lifecycle = safeText(draft.lifecycle || draft.status || "").toUpperCase();
   const cancelled = draft.cancelled === true || lifecycle === "CANCELLED";
@@ -156,14 +209,14 @@ function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
     scope: isObject(scope) ? scope : null,
     fields: sanitized.fields,
     missing: effectiveMissing,
-    warnings: [...(Array.isArray(warnings) ? warnings : []), ...(Array.isArray(draft.warnings) ? draft.warnings : [])].map(safeText).filter(Boolean),
-    summary: redactAddressText(draft.draftSummary || draft.nextSafeStep || "Taslak mevcut form sahibinin kontrolüne hazır."),
+    warnings: sanitizedWarnings,
+    summary: sanitizedSummary.value,
     handoff: isObject(handoff) ? handoff : null,
     draftOnly: draft.draftOnly !== false && draft.noWriteAction !== false,
     noWriteAction: draft.noWriteAction !== false,
     lifecycle: lifecycle || "PREPARING",
-    rawAddressPresent: false,
-    rawAddressStripped: sanitized.stripped || handoffMissing,
+    rawAddressPresent,
+    rawAddressStripped: sanitized.stripped || sanitizedSummary.stripped || warningAddressDetected || handoffMissing,
   };
 }
 
@@ -236,6 +289,7 @@ export function buildInteractiveDraftCardModel(input, context = {}) {
     const failedRows = Number(summary.failedRows || skippedRows);
     const duplicateRows = Number(summary.duplicateRows || 0);
     const locationReadyRows = Number(summary.locationReadyRows || Math.max(0, acceptedRows - needsReviewRows));
+    const readyRows = Math.max(0, Math.min(acceptedRows, locationReadyRows));
     const missingFields = [
       ...(acceptedRows < totalRows ? ["personel düzeltmesi"] : []),
       ...(needsReviewRows > 0 ? ["konum doğrulaması"] : []),
@@ -246,12 +300,12 @@ export function buildInteractiveDraftCardModel(input, context = {}) {
         draftOnly: true,
         noWriteAction: true,
         missingFields,
-        draftSummary: `${acceptedRows}/${totalRows} satır önizlemede hazır.`,
+        draftSummary: `${readyRows}/${totalRows} satır önizlemede hazır.`,
         fields: {
           dosya: { value: preview.fileName, source: "user", label: "Dosya" },
-          preparedRows: { value: `${acceptedRows}`, source: "extracted", label: "Hazır personel" },
+          preparedRows: { value: `${acceptedRows}`, source: "extracted", label: "Hazırlanan personel" },
           totalRows: { value: `${totalRows}`, source: "extracted", label: "Toplam personel" },
-          locationReadyRows: { value: `${locationReadyRows}`, source: "extracted", label: "Konumu hazır personel" },
+          locationReadyRows: { value: `${readyRows}`, source: "extracted", label: "Hazır personel" },
           ...(skippedRows > 0 ? { missingRows: { value: `${skippedRows}`, source: "extracted", label: "Eksik / atlanan satır" } } : {}),
           ...(needsReviewRows > 0 ? { locationReviewRows: { value: `${needsReviewRows}`, source: "extracted", label: "Konum incelemesi" } } : {}),
           ...(failedRows > 0 ? { invalidRows: { value: `${failedRows}`, source: "extracted", label: "Geçersiz satır" } } : {}),
@@ -327,7 +381,7 @@ export function draftCardEditPrompt(model, values) {
   ]);
   const entries = Object.entries(values)
     .filter(([key]) => allowed.has(key) && EDITABLE_KEYS.has(key) && !HIDDEN_KEYS.test(key))
-    .map(([key, value]) => [key, safeText(value).slice(0, 180)])
+    .map(([key, value]) => [key, sanitizeFreeText(value).value.slice(0, 180)])
     .filter(([, value]) => value)
     .slice(0, 8);
   if (!entries.length) return "";

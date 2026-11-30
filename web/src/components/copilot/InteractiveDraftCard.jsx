@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { draftCardEditPrompt } from "./interactiveDraftCardModel.js";
+import { draftCardEditPrompt, editableDraftValue } from "./interactiveDraftCardModel.js";
 
 const FIELD_LABELS = Object.freeze({
   budgetAmountMinor: "Bütçe tutarı",
@@ -21,7 +21,7 @@ const FIELD_LABELS = Object.freeze({
   dosya: "Dosya",
   hazırSatır: "Hazır satır",
   toplamSatır: "Toplam satır",
-  preparedRows: "Hazır personel",
+  preparedRows: "Hazırlanan personel",
   totalRows: "Toplam personel",
   locationReadyRows: "Konumu hazır personel",
   missingRows: "Eksik / atlanan satır",
@@ -49,21 +49,6 @@ const FIELD_LABELS = Object.freeze({
   serviceType: "Hizmet türü",
 });
 
-const VALUE_LABELS = Object.freeze({
-  direction: Object.freeze({
-    round_trip: "Gidiş-dönüş",
-    one_way: "Tek yön",
-    pickup: "Toplama",
-    dropoff: "Dağıtım",
-  }),
-  serviceType: Object.freeze({
-    "PERSONEL SERVIS TALEBI": "Personel servisi",
-  }),
-  consentSignal: Object.freeze({
-    "kvkk-consent-present": "KVKK onayı mevcut",
-  }),
-});
-
 const EDITABLE_KEYS = new Set([
   "budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor",
   "targetContributionBps", "riskReserveBps", "periodStart", "periodEnd", "currencyCode", "periodHint",
@@ -88,20 +73,7 @@ function valueFor(field) {
     const basisPoints = Number(field.value);
     if (Number.isSafeInteger(basisPoints)) return `${(basisPoints / 100).toLocaleString("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}%`;
   }
-  return VALUE_LABELS[field.key]?.[field.value] || field.value;
-}
-
-function editValueFor(field) {
-  if (!field) return "";
-  if (["budgetAmountMinor", "manualBaselineOperationalCostMinor", "quoteFloorMinor", "quoteScenarioAmountMinor"].includes(field.key)) {
-    const amountMinor = Number(field.value);
-    if (Number.isSafeInteger(amountMinor)) return String(amountMinor / 100);
-  }
-  if (["targetContributionBps", "riskReserveBps"].includes(field.key)) {
-    const basisPoints = Number(field.value);
-    if (Number.isSafeInteger(basisPoints)) return String(basisPoints / 100);
-  }
-  return String(field.value || "");
+  return editableDraftValue(field);
 }
 
 function scopeText(scope) {
@@ -125,7 +97,7 @@ export default function InteractiveDraftCard({ model, onAction }) {
     });
     return Array.from(known.values());
   }, [currentModel.fields, currentModel.missing]);
-  const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, editValueFor(field)])), [editableFields]);
+  const initialValues = useMemo(() => Object.fromEntries(editableFields.map((field) => [field.key, editableDraftValue(field)])), [editableFields]);
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState(initialValues);
 

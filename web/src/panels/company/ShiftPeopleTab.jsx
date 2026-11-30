@@ -34,6 +34,7 @@ import {
   readPeopleFromStorage,
   writePeopleToStorage,
   readPeopleImportHandoff,
+  matchesCopilotPersonelHandoff,
   peopleSnapshot,
   shouldPersistPeopleSnapshot,
   loadPeopleFromBackend as loadPeopleFromBackendApi,
@@ -208,12 +209,11 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
       const draft = JSON.parse(sessionStorage.getItem(COPILOT_PERSONEL_IMPORT_DRAFT_KEY) || "null");
       const draftCompanyKey = String(draft?.companyKey || "");
       const draftOwnerUserId = String(draft?.ownerUserId || "");
-      const draftShiftId = Number(draft?.shiftId || 0);
-      if (draft?.source === "SEFER_ABI"
-        && draft?.role === "COMPANY"
-        && draftCompanyKey === companyKey
-        && draftOwnerUserId === String(me?.id ?? "")
-        && draftShiftId === Number(selectedShiftId)) {
+      if (matchesCopilotPersonelHandoff(draft, {
+        companyKey,
+        ownerUserId: String(me?.id ?? ""),
+        selectedShiftId,
+      }) && draftCompanyKey === companyKey && draftOwnerUserId === String(me?.id ?? "")) {
         const handoff = draft.handoffKey ? readPeopleImportHandoff(draft.handoffKey) : null;
         const preview = handoff?.normalizedRows ? buildPeopleImportPreview(handoff.normalizedRows) : null;
         if (preview?.mapped?.length) {

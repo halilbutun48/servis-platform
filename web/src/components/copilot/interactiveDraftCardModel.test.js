@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt } from "./interactiveDraftCardModel.js";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt, editableDraftValue } from "./interactiveDraftCardModel.js";
+
+test("shows Turkish editable values instead of internal draft enums", () => {
+  assert.equal(editableDraftValue({ key: "direction", value: "round_trip" }), "Gidiş-dönüş");
+  assert.equal(editableDraftValue({ key: "consentSignal", value: "kvkk-consent-present" }), "KVKK onayı mevcut");
+});
 
 test("normalizes a demand draft with truthful missing status and field origins", () => {
   const model = buildInteractiveDraftCardModel({
@@ -130,6 +135,35 @@ test("builds a Turkish card edit prompt from safe draft fields without persistin
   assert.doesNotMatch(prompt, /gizli adres/u);
 });
 
+test("redacts raw addresses from notes, descriptions, summaries, warnings and edit prompts", () => {
+  const rawAddress = "Çınar Mahallesi Atatürk Caddesi No:12";
+  const model = buildInteractiveDraftCardModel({
+    demandDraft: {
+      collectedFields: {
+        notes: { value: `Toplanma notu: ${rawAddress}`, source: "user" },
+        description: { value: `Personel listesi ${rawAddress} üzerinden hazırlandı`, source: "extracted" },
+      },
+      draftSummary: `Adres: ${rawAddress}`,
+      missingFields: [],
+      warnings: [`Konum: ${rawAddress} doğrulama bekliyor`],
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+    },
+  });
+
+  const visible = JSON.stringify({
+    fields: model.fields,
+    summary: model.summary,
+    warnings: model.warnings,
+  });
+  assert.equal(model.rawAddressPresent, true);
+  assert.doesNotMatch(visible, /Çınar|Atatürk|No:12/u);
+  assert.match(visible, /gizlendi/u);
+
+  const prompt = draftCardEditPrompt(model, { notes: rawAddress });
+  assert.doesNotMatch(prompt, /Çınar|Atatürk|No:12/u);
+  assert.match(prompt, /gizlendi/u);
+});
+
 test("keeps an explicitly preparing draft truthful", () => {
   const model = buildInteractiveDraftCardModel({
     role: "assistant",
@@ -194,6 +228,9 @@ test("personnel card stays missing until location review is resolved", () => {
   assert.equal(model.status, "MISSING");
   assert.ok(model.missing.includes("konum doğrulaması"));
   assert.equal(model.fields.find((field) => field.key === "locationReadyRows")?.value, "0");
+  assert.equal(model.fields.find((field) => field.key === "preparedRows")?.label, "Hazırlanan personel");
+  assert.equal(model.fields.find((field) => field.key === "locationReadyRows")?.label, "Hazır personel");
+  assert.equal(model.summary, "0/1 satır önizlemede hazır.");
 });
 
 test("personnel card exposes guarded form handoff after a complete preview", () => {
@@ -243,6 +280,31 @@ test("normalizes canonical structured drafts for shift, agreement and report own
   assert.equal(model.scope?.companyId, 7);
   assert.equal(model.fields.find((field) => field.key === "existingContractRef")?.sourceLabel, "Mevcut formdan");
   assert.equal(model.handoff?.available, true);
+});
+
+test("agreement parameter draft stays visibly incomplete until a canonical source shift exists", () => {
+  const model = buildInteractiveDraftCardModel({
+    structuredDraft: {
+      type: "AGREEMENT_PARAMETERS",
+      title: "Sözleşme parametreleri taslağı",
+      lifecycle: "DRAFTING",
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+      fields: {
+        existingContractRef: { value: "9", source: "extracted" },
+        effectiveDate: { value: "2026-12-01", source: "extracted" },
+      },
+      missingFields: ["yetkili kaynak vardiya"],
+      formHandoff: { available: false, draftOnly: true, noWriteAction: true },
+      draftOnly: true,
+      noWriteAction: true,
+    },
+  });
+
+  assert.equal(model.type, "AGREEMENT_PARAMETERS");
+  assert.equal(model.status, "MISSING");
+  assert.deepEqual(model.missing, ["yetkili kaynak vardiya"]);
+  assert.equal(model.handoff?.available, false);
+  assert.equal(model.noWriteAction, true);
 });
 
 test("structured draft redacts raw location data and keeps missing report filters truthful", () => {
