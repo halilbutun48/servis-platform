@@ -164,11 +164,123 @@ function Get-ImageReference {
   return [string]$Inspection.Config.Image
 }
 
+function Get-ImageSourceHead {
+  param([Parameter(Mandatory)][string]$Image)
+  if ($DryRun) { return $null }
+  $raw = & docker image inspect $Image --format '{{json .Config.Labels}}' 2>&1
+  if ($LASTEXITCODE -ne 0) { throw "Unable to inspect image provenance: $Image" }
+  try { $labels = ($raw -join "") | ConvertFrom-Json } catch { throw "Image provenance is not valid JSON: $Image" }
+  $revision = [string]$labels.'org.opencontainers.image.revision'
+  if ([string]::IsNullOrWhiteSpace($revision)) {
+    throw "Image $Image has no org.opencontainers.image.revision; refusing identity-less deployment/rollback."
+  }
+  return $revision.Trim()
+}
+
+function Assert-ImageSourceMatchesHead {
+  param(
+    [Parameter(Mandatory)][string]$Image,
+    [Parameter(Mandatory)][string]$ExpectedHead
+  )
+  $imageHead = Get-ImageSourceHead -Image $Image
+  $expected = $ExpectedHead.Trim().ToLowerInvariant()
+  $actual = $imageHead.Trim().ToLowerInvariant()
+  if (-not $actual.StartsWith($expected) -and -not $expected.StartsWith($actual)) {
+    throw "Image/source identity mismatch for ${Image}: image=$imageHead, source=$ExpectedHead."
+  }
+  return $imageHead
+}
+
+function Assert-RunningContainerImageIdentity {
+  param([Parameter(Mandatory)]$Inspection)
+  if ($DryRun -or $null -eq $Inspection) { return }
+  $image = Get-ImageReference -Inspection $Inspection
+  $imageHead = Get-ImageSourceHead -Image $image
+  $containerHead = [string]$Inspection.Config.Labels.'com.seferpakt.source-head'
+  if ([string]::IsNullOrWhiteSpace($containerHead)) {
+    throw "Running container $($Inspection.Name) has no source-head label."
+  }
+  $actual = $imageHead.Trim().ToLowerInvariant()
+  $label = $containerHead.Trim().ToLowerInvariant()
+  if (-not $label.StartsWith($actual) -and -not $actual.StartsWith($label)) {
+    throw "Running container $($Inspection.Name) source-head does not match its image: label=$containerHead, image=$imageHead."
+  }
+}
+
 function Assert-ImageExists {
   param([Parameter(Mandatory)][string]$Image)
   if ($DryRun) { return }
   & docker image inspect $Image *> $null
   if ($LASTEXITCODE -ne 0) { throw "Rollback/deployment image is not available locally: $Image" }
+}
+
+function Get-PublicAccessHeaders {
+  # Operator contract: provide either the short-lived Cloudflare Access service
+  # token pair or an authenticated browser Cookie through process environment.
+  # Values are consumed in memory only, never echoed, serialized or included in
+  # the deployment summary. The caller owns creation, expiry and removal.
+  $clientId = [string]$env:SEFERPAKT_PUBLIC_ACCESS_CLIENT_ID
+  $clientSecret = [string]$env:SEFERPAKT_PUBLIC_ACCESS_CLIENT_SECRET
+  $cookie = [string]$env:SEFERPAKT_PUBLIC_ACCESS_COOKIE
+  if ((-not [string]::IsNullOrWhiteSpace($clientId)) -xor (-not [string]::IsNullOrWhiteSpace($clientSecret))) {
+    throw "PUBLIC_ACCESS_AUTH_INCOMPLETE: set both secure Cloudflare Access service-token variables or neither."
+  }
+  if (-not [string]::IsNullOrWhiteSpace($clientId)) {
+    return [pscustomobject]@{
+      headers = @{
+        "CF-Access-Client-Id" = $clientId
+        "CF-Access-Client-Secret" = $clientSecret
+      }
+      mode = "cloudflare-access-service-token"
+    }
+  }
+  if (-not [string]::IsNullOrWhiteSpace($cookie)) {
+    return [pscustomobject]@{
+      headers = @{ Cookie = $cookie }
+      mode = "authenticated-browser-cookie"
+    }
+  }
+  return [pscustomobject]@{ headers = @{}; mode = "unauthenticated" }
+}
+
+function Invoke-CanonicalWebRequest {
+  param(
+    [Parameter(Mandatory)][string]$Url,
+    [Parameter(Mandatory)][hashtable]$Headers,
+    [int]$TimeoutSec = 20
+  )
+  $request = @{
+    Uri = $Url
+    UseBasicParsing = $true
+    TimeoutSec = $TimeoutSec
+  }
+  if ($Headers.Count -gt 0) { $request.Headers = $Headers }
+  return Invoke-WebRequest @request
+}
+
+function Assert-PublicAccessProbe {
+  param(
+    [Parameter(Mandatory)][string]$BaseUrl,
+    [Parameter(Mandatory)][hashtable]$Headers
+  )
+  $url = $BaseUrl.TrimEnd("/") + "/health"
+  try {
+    $response = Invoke-CanonicalWebRequest -Url $url -Headers $Headers -TimeoutSec 20
+    $content = [string]$response.Content
+    try { $json = $content | ConvertFrom-Json } catch {
+      if ($content -match "(?is)<html|cloudflare\s+access|access\s+login|one-time\s+pin") {
+        throw "PUBLIC_ACCESS_AUTH_REQUIRED: public endpoint returned Access HTML; provide an authenticated browser session or approved Access service identity."
+      }
+      throw "PUBLIC_HEALTH_NOT_JSON: public endpoint did not return JSON."
+    }
+    if ([int]$response.StatusCode -ne 200 -or $json.ok -ne $true -or $json.dbOk -ne $true) {
+      throw "PUBLIC_HEALTH_NOT_HEALTHY: authenticated public /health did not return ok=true and dbOk=true."
+    }
+    return [pscustomobject]@{ status = [int]$response.StatusCode; body = $json }
+  } catch {
+    if ($_.Exception.Message -match "PUBLIC_ACCESS_AUTH_REQUIRED|PUBLIC_HEALTH_NOT_JSON|PUBLIC_HEALTH_NOT_HEALTHY") { throw }
+    throw "PUBLIC_ACCESS_PROBE_FAILED: $($_.Exception.Message)"
+  }
 }
 
 function Assert-StableContainerOwnership {
@@ -224,13 +336,14 @@ function Wait-HttpJson {
   param(
     [Parameter(Mandatory)][string]$Url,
     [Parameter(Mandatory)][scriptblock]$Accept,
-    [Parameter(Mandatory)][string]$Description
+    [Parameter(Mandatory)][string]$Description,
+    [hashtable]$Headers = @{}
   )
   $deadline = (Get-Date).AddSeconds($HealthTimeoutSec)
   $lastError = "not attempted"
   do {
     try {
-      $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 10
+      $response = Invoke-CanonicalWebRequest -Url $Url -Headers $Headers -TimeoutSec 10
       $json = $response.Content | ConvertFrom-Json
       if (& $Accept $response $json) {
         return [pscustomobject]@{ status = [int]$response.StatusCode; body = $json }
@@ -245,8 +358,11 @@ function Wait-HttpJson {
 }
 
 function Get-AssetFingerprint {
-  param([Parameter(Mandatory)][string]$BaseUrl)
-  $page = Invoke-WebRequest -Uri ($BaseUrl.TrimEnd("/") + "/") -UseBasicParsing -TimeoutSec 20
+  param(
+    [Parameter(Mandatory)][string]$BaseUrl,
+    [hashtable]$Headers = @{}
+  )
+  $page = Invoke-CanonicalWebRequest -Url ($BaseUrl.TrimEnd("/") + "/") -Headers $Headers -TimeoutSec 20
   $matches = [regex]::Matches($page.Content, '(?:src|href)=["'']([^"'']+\.js)["'']')
   $asset = $matches |
     ForEach-Object { $_.Groups[1].Value } |
@@ -257,10 +373,13 @@ function Get-AssetFingerprint {
 }
 
 function Assert-FrontendAssetGraph {
-  param([Parameter(Mandatory)][string]$BaseUrl)
-  $fingerprint = Get-AssetFingerprint -BaseUrl $BaseUrl
+  param(
+    [Parameter(Mandatory)][string]$BaseUrl,
+    [hashtable]$Headers = @{}
+  )
+  $fingerprint = Get-AssetFingerprint -BaseUrl $BaseUrl -Headers $Headers
   $entryUrl = $BaseUrl.TrimEnd("/") + "/" + $fingerprint.asset.TrimStart("/")
-  $entry = Invoke-WebRequest -Uri $entryUrl -UseBasicParsing -TimeoutSec 20
+  $entry = Invoke-CanonicalWebRequest -Url $entryUrl -Headers $Headers -TimeoutSec 20
   if ([int]$entry.StatusCode -ne 200 -or $entry.Content -match "(?is)^\s*<!doctype\s+html") {
     throw "Frontend entry asset is not JavaScript at $entryUrl"
   }
@@ -272,7 +391,7 @@ function Assert-FrontendAssetGraph {
   $checked = @()
   foreach ($reference in $references) {
     $assetUri = ([Uri]::new($entryUri, $reference)).AbsoluteUri
-    $assetResponse = Invoke-WebRequest -Uri $assetUri -UseBasicParsing -TimeoutSec 20
+    $assetResponse = Invoke-CanonicalWebRequest -Url $assetUri -Headers $Headers -TimeoutSec 20
     if ([int]$assetResponse.StatusCode -ne 200 -or $assetResponse.Content -match "(?is)^\s*<!doctype\s+html") {
       throw "Frontend dynamic asset is missing or served as HTML: $assetUri"
     }
@@ -412,6 +531,9 @@ $sourceHead = (& git -C $repoRoot rev-parse HEAD 2>$null).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sourceHead)) {
   throw "Current source HEAD could not be resolved; refusing deployment."
 }
+$oldSourceHeadEnv = $env:CLEAN_DEMO_SOURCE_HEAD
+$publicAccess = Get-PublicAccessHeaders
+Assert-PublicAccessProbe -BaseUrl $PublicBaseUrl -Headers $publicAccess.headers | Out-Null
 $env:CLEAN_DEMO_SOURCE_HEAD = $sourceHead
 $resourceInventoryBefore = Get-DockerResourceInventory
 $resourceInventoryAfter = $null
@@ -429,6 +551,8 @@ $oldApiContainers = @()
 $oldFrontendContainers = @()
 $previousApiImage = $null
 $previousFrontendImage = $null
+$previousApiSourceHead = $null
+$previousFrontendSourceHead = $null
 $deploymentSucceeded = $false
 
 try {
@@ -446,6 +570,12 @@ try {
 
   if ($stableApi) { $previousApiImage = Get-ImageReference -Inspection $stableApi }
   if ($stableFrontend) { $previousFrontendImage = Get-ImageReference -Inspection $stableFrontend }
+  if ($previousApiImage) { $previousApiSourceHead = Get-ImageSourceHead -Image $previousApiImage }
+  if ($previousFrontendImage) { $previousFrontendSourceHead = Get-ImageSourceHead -Image $previousFrontendImage }
+  if ($previousApiSourceHead -and $previousFrontendSourceHead -and
+      $previousApiSourceHead.Trim().ToLowerInvariant() -ne $previousFrontendSourceHead.Trim().ToLowerInvariant()) {
+    throw "Previous canonical API/frontend images do not share one source identity; refusing replacement."
+  }
 
   $oldApiContainers = @(Get-ActiveNamesByPrefix -Prefix $legacyApiPrefix)
   $oldFrontendContainers = @(Get-ActiveNamesByPrefix -Prefix $legacyFrontendPrefix)
@@ -464,6 +594,8 @@ try {
   }
   Assert-ImageExists -Image $ApiImage
   Assert-ImageExists -Image $FrontendImage
+  Assert-ImageSourceMatchesHead -Image $ApiImage -ExpectedHead $sourceHead | Out-Null
+  Assert-ImageSourceMatchesHead -Image $FrontendImage -ExpectedHead $sourceHead | Out-Null
 
   $env:CLEAN_DEMO_API_IMAGE = $ApiImage
   $env:CLEAN_DEMO_FRONTEND_IMAGE = $FrontendImage
@@ -484,17 +616,19 @@ try {
   $localFrontendHealth = Wait-HttpJson -Url ($FrontendBaseUrl.TrimEnd("/") + "/health") -Description "local frontend health" -Accept {
     param($response, $json) $response.StatusCode -eq 200 -and $json.ok -eq $true
   }
+  Assert-RunningContainerImageIdentity -Inspection (Get-ContainerByExactName -Name $stableApiName)
+  Assert-RunningContainerImageIdentity -Inspection (Get-ContainerByExactName -Name $stableFrontendName)
 
-  $publicHealth = Wait-HttpJson -Url ($PublicBaseUrl.TrimEnd("/") + "/health") -Description "public health" -Accept {
+  $publicHealth = Wait-HttpJson -Url ($PublicBaseUrl.TrimEnd("/") + "/health") -Headers $publicAccess.headers -Description "public health" -Accept {
     param($response, $json) $response.StatusCode -eq 200 -and ($json.ok -eq $true -or $json.dbOk -eq $true)
   }
   $localAsset = Get-AssetFingerprint -BaseUrl $FrontendBaseUrl
-  $publicAsset = Get-AssetFingerprint -BaseUrl $PublicBaseUrl
+  $publicAsset = Get-AssetFingerprint -BaseUrl $PublicBaseUrl -Headers $publicAccess.headers
   if ($localAsset.asset -ne $publicAsset.asset) {
     throw "Local/public frontend asset mismatch: local=$($localAsset.asset), public=$($publicAsset.asset)"
   }
   $localAssetGraph = Assert-FrontendAssetGraph -BaseUrl $FrontendBaseUrl
-  $publicAssetGraph = Assert-FrontendAssetGraph -BaseUrl $PublicBaseUrl
+  $publicAssetGraph = Assert-FrontendAssetGraph -BaseUrl $PublicBaseUrl -Headers $publicAccess.headers
   if (-not $localAssetGraph.pass -or -not $publicAssetGraph.pass -or
       $localAssetGraph.dynamicAssetCount -ne $publicAssetGraph.dynamicAssetCount) {
     throw "Frontend asset graph mismatch: local=$($localAssetGraph.entry)/$($localAssetGraph.dynamicAssetCount), public=$($publicAssetGraph.entry)/$($publicAssetGraph.dynamicAssetCount)"
@@ -518,7 +652,8 @@ try {
     previousFrontendImage = $previousFrontendImage
     localApiHealth = @{ status = $localApiHealth.status; dbOk = [bool]$localApiHealth.body.dbOk }
     localFrontendHealth = @{ status = $localFrontendHealth.status; ok = [bool]$localFrontendHealth.body.ok }
-    publicHealth = @{ status = $publicHealth.status; dbOk = if ($null -ne $publicHealth.body.dbOk) { [bool]$publicHealth.body.dbOk } else { $null }; ok = if ($null -ne $publicHealth.body.ok) { [bool]$publicHealth.body.ok } else { $null } }
+     publicAccess = $publicAccess.mode
+     publicHealth = @{ status = $publicHealth.status; dbOk = if ($null -ne $publicHealth.body.dbOk) { [bool]$publicHealth.body.dbOk } else { $null }; ok = if ($null -ne $publicHealth.body.ok) { [bool]$publicHealth.body.ok } else { $null } }
     localPublicAssetParity = @{ local = $localAsset.asset; public = $publicAsset.asset; pass = $true }
     frontendAssetGraph = @{
       local = $localAssetGraph
@@ -562,11 +697,15 @@ try {
       if (-not $stableFrontend -and $oldFrontendContainers.Count -eq 1) { Invoke-DockerCommand -Arguments @("start", $oldFrontendContainers[0]) | Out-Null }
       if ($stableApi -and $previousApiImage) {
         $env:CLEAN_DEMO_API_IMAGE = $previousApiImage
+        $env:CLEAN_DEMO_SOURCE_HEAD = $previousApiSourceHead
         Invoke-ComposeCommand -Arguments @("up", "-d", "--no-build", "--no-deps", "api") | Out-Null
+        Assert-RunningContainerImageIdentity -Inspection (Get-ContainerByExactName -Name $stableApiName)
       }
       if ($stableFrontend -and $previousFrontendImage) {
         $env:CLEAN_DEMO_FRONTEND_IMAGE = $previousFrontendImage
+        $env:CLEAN_DEMO_SOURCE_HEAD = $previousFrontendSourceHead
         Invoke-ComposeCommand -Arguments @("up", "-d", "--no-build", "--no-deps", "frontend") | Out-Null
+        Assert-RunningContainerImageIdentity -Inspection (Get-ContainerByExactName -Name $stableFrontendName)
       }
     } catch {
       Write-Error "Rollback attempt also failed: $($_.Exception.Message); original deployment failure: $deploymentFailure"
@@ -593,6 +732,7 @@ try {
   $env:CLEAN_DEMO_FRONTEND_IMAGE = $oldFrontendEnv
   $env:CLEAN_DEMO_APP_DATABASE_URL = $oldAppDatabaseEnv
   $env:CLEAN_DEMO_WORKER_DATABASE_URL = $oldWorkerDatabaseEnv
+  $env:CLEAN_DEMO_SOURCE_HEAD = $oldSourceHeadEnv
   $mutex.ReleaseMutex()
   $mutex.Dispose()
 }

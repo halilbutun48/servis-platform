@@ -231,3 +231,25 @@ test("canonical deployment eski DB veya geÃ§ici public adresine fail-closed kalÄ
   assert.match(deploy, /seferpakt_clean_demo/u);
   assert.match(deploy, /AbsolutePath\.Trim\("\/"\)/u);
 });
+
+test("canonical public probe requires an authenticated JSON path and rejects Access HTML", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.match(deploy, /SEFERPAKT_PUBLIC_ACCESS_CLIENT_ID/u);
+  assert.match(deploy, /SEFERPAKT_PUBLIC_ACCESS_CLIENT_SECRET/u);
+  assert.match(deploy, /SEFERPAKT_PUBLIC_ACCESS_COOKIE/u);
+  assert.match(deploy, /Assert-PublicAccessProbe/u);
+  assert.match(deploy, /PUBLIC_ACCESS_AUTH_REQUIRED/u);
+  assert.match(deploy, /ConvertFrom-Json/u);
+  assert.match(deploy, /public endpoint returned Access HTML/u);
+  assert.doesNotMatch(deploy, /Write-(?:Host|Output)[^\r\n]*SEFERPAKT_PUBLIC_ACCESS_(?:CLIENT_SECRET|COOKIE)/u);
+});
+
+test("rollback restores the source identity derived from the actual previous image", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.match(deploy, /Get-ImageSourceHead/u);
+  assert.match(deploy, /previousApiSourceHead/u);
+  assert.match(deploy, /previousFrontendSourceHead/u);
+  assert.match(deploy, /CLEAN_DEMO_SOURCE_HEAD\s*=\s*\$previousApiSourceHead/u);
+  assert.match(deploy, /oldSourceHeadEnv/u);
+  assert.match(deploy, /Assert-RunningContainerImageIdentity/u);
+});
