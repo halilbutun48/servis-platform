@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,6 +30,7 @@ const ACCEPTANCE_TARGET_LABEL = ACCEPTANCE_PROFILE === "CANONICAL_DEMO"
   : "127.0.0.1:55463/m19_copilot";
 const OUTPUT_ROOT = path.resolve(process.env.M19_FORM_TRANSFER_OUTPUT || "backend/artifacts/browser-smoke/m19-form-transfer");
 const PASSWORD = process.env.M19_DEMO_PASSWORD || "demo123";
+const CHROMIUM_EXECUTABLE = String(process.env.M19_CHROMIUM_EXECUTABLE || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "")).trim();
 const VIEWPORTS = [
   { name: "1440", width: 1440, height: 900, isMobile: false, deviceScaleFactor: 1 },
   { name: "1024", width: 1024, height: 900, isMobile: false, deviceScaleFactor: 1 },
@@ -541,7 +543,9 @@ try {
       status: "ENVIRONMENT_BLOCK",
     })));
   } else {
-    browser = await chromium.launch({ headless: true });
+    const launchOptions = { headless: true };
+    if (CHROMIUM_EXECUTABLE && existsSync(CHROMIUM_EXECUTABLE)) launchOptions.executablePath = CHROMIUM_EXECUTABLE;
+    browser = await chromium.launch(launchOptions);
     for (const spec of ROLE_CASES) {
       for (const viewport of VIEWPORTS) {
         const result = await runCase(spec, viewport);
