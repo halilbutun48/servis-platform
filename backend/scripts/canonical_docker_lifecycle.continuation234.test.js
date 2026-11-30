@@ -253,3 +253,12 @@ test("rollback restores the source identity derived from the actual previous ima
   assert.match(deploy, /oldSourceHeadEnv/u);
   assert.match(deploy, /Assert-RunningContainerImageIdentity/u);
 });
+
+test("deployment provenance separates the deployment owner HEAD from product image HEAD", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.match(deploy, /\[string\]\$ProductSourceHead/u);
+  assert.match(deploy, /deploymentSourceHead/u);
+  assert.match(deploy, /productSourceHead/u);
+  assert.match(deploy, /Assert-ImageSourceMatchesHead\s+-Image\s+\$ApiImage\s+-ExpectedHead\s+\$productSourceHead/u);
+  assert.match(deploy, /Assert-ImageSourceMatchesHead\s+-Image\s+\$FrontendImage\s+-ExpectedHead\s+\$productSourceHead/u);
+});

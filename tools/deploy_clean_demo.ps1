@@ -10,6 +10,7 @@ param(
   [string]$ApiBaseUrl = "http://localhost:3300",
   [string]$FrontendBaseUrl = "http://localhost:5273",
   [string]$PublicBaseUrl = "",
+  [string]$ProductSourceHead = "",
   [int]$HealthTimeoutSec = 120,
   [switch]$DryRun,
   [switch]$FinalizePreviousContainers,
@@ -527,10 +528,18 @@ if (-not $DryRun -and [string]::IsNullOrWhiteSpace($resolvedEnvFile)) {
   }
 }
 
-$sourceHead = (& git -C $repoRoot rev-parse HEAD 2>$null).Trim()
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($sourceHead)) {
+$deploymentSourceHead = (& git -C $repoRoot rev-parse HEAD 2>$null).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($deploymentSourceHead)) {
   throw "Current source HEAD could not be resolved; refusing deployment."
 }
+$productSourceHead = $ProductSourceHead.Trim()
+if ([string]::IsNullOrWhiteSpace($productSourceHead)) {
+  $productSourceHead = ([string]$env:CLEAN_DEMO_PRODUCT_SOURCE_HEAD).Trim()
+}
+if ([string]::IsNullOrWhiteSpace($productSourceHead)) {
+  $productSourceHead = $deploymentSourceHead
+}
+$sourceHead = $productSourceHead
 $oldSourceHeadEnv = $env:CLEAN_DEMO_SOURCE_HEAD
 $publicAccess = Get-PublicAccessHeaders
 Assert-PublicAccessProbe -BaseUrl $PublicBaseUrl -Headers $publicAccess.headers | Out-Null
@@ -594,8 +603,8 @@ try {
   }
   Assert-ImageExists -Image $ApiImage
   Assert-ImageExists -Image $FrontendImage
-  Assert-ImageSourceMatchesHead -Image $ApiImage -ExpectedHead $sourceHead | Out-Null
-  Assert-ImageSourceMatchesHead -Image $FrontendImage -ExpectedHead $sourceHead | Out-Null
+  Assert-ImageSourceMatchesHead -Image $ApiImage -ExpectedHead $productSourceHead | Out-Null
+  Assert-ImageSourceMatchesHead -Image $FrontendImage -ExpectedHead $productSourceHead | Out-Null
 
   $env:CLEAN_DEMO_API_IMAGE = $ApiImage
   $env:CLEAN_DEMO_FRONTEND_IMAGE = $FrontendImage
@@ -648,6 +657,8 @@ try {
     envFile = $resolvedEnvFile
     apiImage = $ApiImage
     frontendImage = $FrontendImage
+     deploymentSourceHead = $deploymentSourceHead
+     productSourceHead = $productSourceHead
     previousApiImage = $previousApiImage
     previousFrontendImage = $previousFrontendImage
     localApiHealth = @{ status = $localApiHealth.status; dbOk = [bool]$localApiHealth.body.dbOk }
