@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt, editableDraftValue } from "./interactiveDraftCardModel.js";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt, draftCardEditPrompt, editableDraftValue, personnelPreparationHandoff } from "./interactiveDraftCardModel.js";
 
 test("shows Turkish editable values instead of internal draft enums", () => {
   assert.equal(editableDraftValue({ key: "direction", value: "round_trip" }), "Gidiş-dönüş");
   assert.equal(editableDraftValue({ key: "consentSignal", value: "kvkk-consent-present" }), "KVKK onayı mevcut");
+  assert.match(draftCardEditPrompt({ fields: [{ key: "workStartTime" }] }, { workStartTime: "08:00" }), /işbaşı saati 08:00/u);
 });
 
 test("normalizes a demand draft with truthful missing status and field origins", () => {
@@ -30,6 +31,33 @@ test("normalizes a demand draft with truthful missing status and field origins",
   assert.deepEqual(model.missing, ["dateOrFrequency"]);
   assert.equal(model.draftOnly, true);
   assert.equal(model.rawAddressPresent, false);
+});
+
+test("builds the canonical no-write demand handoff before a shift exists", () => {
+  const model = buildInteractiveDraftCardModel({
+    demandDraft: {
+      demandTypeLabel: "Personel servis talebi",
+      collectedFields: {
+        headcount: { value: "35", source: "user" },
+        dateOrFrequency: { value: "hafta içi", source: "extracted" },
+      },
+      missingFields: ["shiftRef", "location", "consentSignal"],
+      authorizedScope: { role: "COMPANY", companyId: 7 },
+    },
+  });
+
+  const handoff = personnelPreparationHandoff(model, "FILE");
+  assert.deepEqual(handoff, {
+    actionKind: "OPEN_COMPANY_DEMAND_FORM",
+    draftOnly: true,
+    noWriteAction: true,
+    preferNewPlan: true,
+    prefill: {
+      headcount: "35",
+      dateOrFrequency: "hafta içi",
+      personnelPreparationMethod: "FILE",
+    },
+  });
 });
 
 test("normalizes budget and room-cost drafts without exposing raw address or coordinates", () => {
@@ -205,6 +233,33 @@ test("personnel card exposes real preparation and location review counts", () =>
   assert.equal(values.locationReviewRows, "3");
   assert.equal(values.invalidRows, "2");
   assert.equal(values.duplicateRows, "1");
+});
+
+test("service draft exposes all canonical personnel preparation methods before a shift exists", () => {
+  const model = buildInteractiveDraftCardModel({
+    demandDraft: {
+      demandType: "PERSONEL_SERVICE",
+      headcount: "35",
+      draftOnly: true,
+      noWriteAction: true,
+      missingFields: ["direction"],
+      formHandoff: {
+        actionKind: "OPEN_COMPANY_DEMAND_FORM",
+        available: true,
+        draftOnly: true,
+        noWriteAction: true,
+        prefill: { headcount: "35" },
+      },
+    },
+  });
+
+  assert.equal(model.personnelPreparation.required, true);
+  assert.deepEqual(
+    model.personnelPreparation.methods.map((method) => method.key),
+    ["FILE", "REGISTERED", "MANUAL"],
+  );
+  assert.equal(model.personnelPreparation.methods[0].label, "Excel / CSV yükle");
+  assert.equal(model.personnelPreparation.draftOnly, true);
 });
 
 test("personnel card stays missing until location review is resolved", () => {

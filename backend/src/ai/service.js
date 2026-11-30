@@ -50,7 +50,7 @@ import { listPublicLeadReviewQueue } from "../services/publicLeadService.js";
 import { getRegionCapacitySnapshot } from "../ops/regionCapacity.js";
 import { buildRegionCapacityReply, resolveSuperAdminRegionCapacityRequest } from "./regionCapacitySemantic.js";
 import { buildSchoolParentAccessHistoryResponse } from "./chat/schoolParentAccessContext.js";
-import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep, buildInteractiveShiftDraftFromDemandPrep, buildRoomCostFormHandoff } from "./chat/copilotDemandIntake.js";
+import { buildCompanyBudgetFormPrep, buildCompanyDemandFormPrep, buildInteractiveShiftDraftFromDemandPrep, buildRoomCostFormHandoff, hasCompanyBudgetCue } from "./chat/copilotDemandIntake.js";
 
 const INDEPENDENT_ROOM_FINANCE_VIEWS = new Set(["overview", "expenses"]);
 
@@ -136,6 +136,118 @@ function buildCompanyBudgetFormPrepResponse({ user, screenContext, message, conv
   };
 }
 
+function hasCompanyAgreementParameterCue({ user, screenContext, message } = {}) {
+  if (String(user?.role || '').toUpperCase() !== 'COMPANY') return false;
+  const path = String(screenContext?.path || '').split('?')[0];
+  if (!path.startsWith('/company') || path === '/company/reports') return false;
+  const text = String(message || '').trim();
+  return /\b(?:sözleşme|sozlesme|kontrat|contract)\b/iu.test(text)
+    && /(?:parametre|başlangıç|baslangic|yürürlük|yururluk|taraf|tutar|saat|form|taslak|aktar)/iu.test(text);
+}
+
+function buildCompanyAgreementParameterDraftResponse({ user, screenContext, message, semanticPlan } = {}) {
+  if (!hasCompanyAgreementParameterCue({ user, screenContext, message })) return null;
+
+  const text = String(message || '').trim();
+  const contractRef = text.match(/(?:#|(?:sözleşme|sozlesme|kontrat)\s*(?:no|numarası|numarasi)?\s*)(\d{1,8})/iu)?.[1] || '';
+  const effectiveDate = text.match(/\b(\d{4}-\d{2}-\d{2})\b/u)?.[1] || '';
+  const selectedEntityType = String(
+    screenContext?.selectedEntityType
+      || semanticPlan?.entity?.type
+      || '',
+  ).trim().toLowerCase();
+  const selectedSourceShiftId = Number(
+    screenContext?.structuredFacts?.selectedShiftId
+      || (selectedEntityType === 'shift'
+        ? (screenContext?.selectedEntityId || screenContext?.selectedRecordId)
+        : 0)
+      || (String(semanticPlan?.entity?.type || '').toLowerCase() === 'shift'
+        ? semanticPlan?.entity?.id
+        : 0),
+  ) || 0;
+  const hasAuthorizedSourceShift = Number.isSafeInteger(selectedSourceShiftId) && selectedSourceShiftId > 0;
+  const missingFields = hasAuthorizedSourceShift ? [] : ['yetkili kaynak vardiya'];
+  const formHandoff = {
+    available: hasAuthorizedSourceShift,
+    actionKind: 'OPEN_COMPANY_AGREEMENT_FORM',
+    label: 'Sözleşme formunu aç',
+    routeKey: 'COMPANY_AGREEMENTS',
+    path: '/company/agreements',
+    draftOnly: true,
+    noWriteAction: true,
+    criticalActionExecution: false,
+    prefill: {
+      ...(contractRef ? { existingContractRef: contractRef } : {}),
+      ...(effectiveDate ? { effectiveDate } : {}),
+      ...(hasAuthorizedSourceShift ? { sourceShiftId: selectedSourceShiftId } : {}),
+    },
+  };
+  const structuredDraft = {
+    type: 'AGREEMENT_PARAMETERS',
+    title: 'Sözleşme parametreleri taslağı',
+    lifecycle: 'DRAFTING',
+    fields: {
+      ...(contractRef ? { existingContractRef: { value: contractRef, source: 'extracted', label: 'Mevcut sözleşme' } } : {}),
+      ...(effectiveDate ? { effectiveDate: { value: effectiveDate, source: 'extracted', label: 'Yürürlük tarihi' } } : {}),
+    },
+    missingFields,
+    warnings: ['Forma aktarım için seçili ve yetkili kaynak vardiya doğrulanmalı; kayıt veya sözleşme işlemi başlatılmadı.'],
+    draftSummary: hasAuthorizedSourceShift
+      ? `Sözleşme parametreleri taslak olarak çıkarıldı; seçili Vardiya #${selectedSourceShiftId} üzerinden mevcut forma aktarılabilir.`
+      : 'Sözleşme parametreleri taslak olarak çıkarıldı; yetkili kaynak vardiya bulunmadan mevcut forma aktarılmayacak.',
+    draftOnly: true,
+    noWriteAction: true,
+    formHandoff,
+  };
+
+  return {
+    ok: true,
+    copilotVersion: 'M19-COMPANY-AGREEMENT-PARAMETERS-DRAFT-01',
+    generatedAt: new Date().toISOString(),
+    intent: 'CHAT_HELP',
+    intentLabel: 'Sözleşme parametreleri taslağı',
+    entityType: 'screen',
+    entityId: Number(screenContext?.id || 0) || 0,
+    entityLabel: screenContext?.label || 'Planlama Merkezi',
+    provider: 'local-copilot-agreement-parameters-draft',
+    providerSummary: 'agreement-parameter-draft-safe-source-boundary',
+    mode: 'RULE_BASED',
+    scope: {
+      role: 'COMPANY',
+      companyId: user?.companyId ?? null,
+      summary: 'Yalnızca sunucu oturumundaki COMPANY tenant kapsamı kullanıldı; kaynak vardiya doğrulanmadan form açılmadı.',
+    },
+    reply: hasAuthorizedSourceShift
+      ? `Sözleşme parametrelerini seçili Vardiya #${selectedSourceShiftId} üzerinden taslak olarak hazırladım. Mevcut sözleşme formunu açıp değerleri kontrol edebilirsin; bu aşamada kayıt oluşturmuyorum.`
+      : 'Sözleşme parametrelerini taslak olarak çıkardım. Forma aktarabilmem için yetkili kaynak vardiyayı seçmem gerekiyor; bu doğrulama olmadan sözleşme formunu açmıyor ve hiçbir kayıt oluşturmuyorum.',
+    summary: structuredDraft.draftSummary,
+    contextSummary: structuredDraft.draftSummary,
+    questionType: 'COMPANY_AGREEMENT_PARAMETERS_PREP',
+    activeTopic: 'COMPANY_AGREEMENT_PARAMETERS_PREP',
+    assistantIntent: 'COMPANY_AGREEMENT_PARAMETERS_PREP',
+    responseSections: [
+      { title: 'Taslak özeti', body: structuredDraft.draftSummary },
+      { title: hasAuthorizedSourceShift ? 'Sıradaki güvenli adım' : 'Eksik doğrulama', body: hasAuthorizedSourceShift ? 'Mevcut sözleşme formunu açıp aktarılacak değerleri kontrol et.' : 'Yetkili kaynak vardiya seçilmeden forma aktarım yapılamaz.' },
+    ],
+    structuredDraft,
+    formHandoff,
+    roleBoundary: 'Yalnızca yetkili COMPANY tenant kapsamı kullanıldı; kaynak vardiya ve form doğrulanmadan yazma yolu açılmadı.',
+    readOnly: true,
+    writeAction: false,
+    draftOnly: true,
+    noWriteAction: true,
+    persisted: false,
+    quickActions: hasAuthorizedSourceShift ? [formHandoff] : [],
+    suggestedChips: hasAuthorizedSourceShift ? ['Mevcut sözleşme formunu aç'] : ['Yetkili kaynak vardiyayı seç'],
+    semanticPlan: {
+      ...(semanticPlan || {}),
+      family: 'COMPANY_AGREEMENT_PARAMETERS_PREP',
+      intentFamily: 'COMPANY_AGREEMENT_PARAMETERS_PREP',
+      authorizationDecision: { status: 'ALLOW', authorizationStatus: 'AUTHORIZED_COMPANY_SCOPE' },
+    },
+  };
+}
+
 function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conversationState, semanticPlan } = {}) {
   if (String(user?.role || "").toUpperCase() !== "COMPANY") return null;
   const screenPath = String(screenContext?.path || "").split("?")[0];
@@ -160,13 +272,19 @@ function buildCompanyDemandFormPrepResponse({ user, screenContext, message, conv
     consentSignal: "KVKK uygunluk onayı",
   };
   const readableMissing = missing.map((field) => missingLabels[field] || field).join(", ");
+  const scheduleContextNote = prep.scheduleSemantics === "WORK_HOURS" && prep.workHours
+    ? `İşbaşı ${prep.workHours.startTime}, işten çıkış ${prep.workHours.endTime} olarak çalışma saatlerini anladım; bunları servis aracının hareket saati olarak kullanmadım. Toplama, iş yerine varış, akşam dağıtımı ve garaja dönüş saatleri yalnız doğrulanmış rota ve durak hesabından gösterilir; hesaplanmamış değerleri tahmin etmiyorum.`
+    : "";
   const reply = prep.cancelled
     ? "Talep taslağını iptal ettim. Herhangi bir kayıt veya gönderim yapılmadı. Yeni bir talep yazarsan onu ayrı bir taslak olarak hazırlayabilirim."
-    : prep.writeIntentDetected
-      ? "Bu isteği otomatik olarak kaydetmiyor veya göndermiyorum. Bilgileri yalnızca taslak olarak hazırladım; mevcut formu açıp kontrol ettikten sonra yazma adımını sen başlatırsın."
-      : missing.length
-    ? `Talebini taslak olarak anladım. ${prep.demandTypeLabel} için şu alanları henüz doğrulayamıyorum: ${readableMissing}. Bu bilgileri netleştirince taslağı gözden geçirmen için mevcut Planlama Merkezi formuna taşıyabilirim.`
-    : `Talebini taslak olarak hazırladım. ${prep.demandTypeLabel} alanlarını mevcut Planlama Merkezi formuna aktarabilirim; formu açınca bilgileri kontrol edip değiştirebilirsin. Bu aşamada kayıt veya gönderim yapılmadı.`;
+    : [
+      scheduleContextNote,
+      prep.writeIntentDetected
+        ? "Bu isteği otomatik olarak kaydetmiyor veya göndermiyorum. Bilgileri yalnızca taslak olarak hazırladım; mevcut formu açıp kontrol ettikten sonra yazma adımını sen başlatırsın."
+        : missing.length
+          ? `Talebini taslak olarak anladım. ${prep.demandTypeLabel} için şu alanları henüz doğrulayamıyorum: ${readableMissing}. Bu bilgileri netleştirince taslağı gözden geçirmen için mevcut Planlama Merkezi formuna taşıyabilirim.`
+          : `Talebini taslak olarak hazırladım. ${prep.demandTypeLabel} alanlarını mevcut Planlama Merkezi formuna aktarabilirim; formu açınca bilgileri kontrol edip değiştirebilirsin. Bu aşamada kayıt veya gönderim yapılmadı.`,
+    ].filter(Boolean).join(" ");
   const nextAction = prep.cancelled
     ? "Yeni bir talep yazabilir veya mevcut Planlama Merkezi formunu kendin açabilirsin."
     : prep.formHandoff.available
@@ -259,9 +377,17 @@ function buildCompanyReportFilterDraft({ user, screenContext, message, semanticP
 
   const explicitApply = /\b(?:filtrele|filtreyi\s+uygula|uygula|göster|goster|ara|raporla)\b/iu.test(normalized);
   const currentFilter = String(activeFilter?.value || "").trim().slice(0, 120);
-  const quotedFilter = text.match(/(?:satır içinde ara|satir icinde ara|filtre(?:le|si)?|içeren|iceren|göre|gore)\s*[:=]?\s*["“”']?([^"“”'\n.!?]{1,120})["“”']?/iu)?.[1]?.trim() || "";
+  // Only an explicit search-value cue may populate the report text filter.
+  // Generic requests such as “rapor filtresini hazırla” describe the
+  // operation, not the value to search for; carrying the rest of that sentence
+  // into the form would silently change the user's report query.
+  const quotedFilter = text.match(/(?:\b(?:satır içinde ara|satir icinde ara|filtre\s+(?:değeri|degeri))\b|\b(?:içeren|iceren|göre|gore)\b)\s*(?::|=|olarak)?\s*["“”']?([^"“”'\n.!?]{1,120})["“”']?/iu)?.[1]?.trim() || "";
+  // Natural commands often append the operation after the value (for example,
+  // “filtre değeri olarak Tamamlandı uygula”). Keep the user's value in the
+  // canonical form prefill, but do not turn the trailing action into data.
+  const extractedFilter = quotedFilter.replace(/\s+(?:uygula|filtrele|göster|goster|ara|raporla)\s*$/iu, "").trim();
   const idFilter = text.match(/#(\d{1,8})/u)?.[1] || "";
-  const filterValue = (idFilter || currentFilter || quotedFilter).slice(0, 120);
+  const filterValue = (idFilter || currentFilter || extractedFilter).slice(0, 120);
   const dateValues = Array.from(text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{4})\b/gu))
     .map((match) => safeReportDate(match[0]))
     .filter(Boolean)
@@ -5319,11 +5445,23 @@ async function runCopilotFoundationInternal({ intent, entityType, entityId, user
     // evaluation above, but let the already role/path/tenant-scoped,
     // draft-only builder handle this narrow handoff.  It performs no lookup
     // outside user.companyId and returns no business-write action.
+    const companyBudgetFormTransferRequested = String(user?.role || "").toUpperCase() === "COMPANY"
+      && buyerFinanceScreenPath.startsWith("/company")
+      && hasCompanyBudgetCue(message);
+    const companyAgreementParameterResponse = buildCompanyAgreementParameterDraftResponse({
+      user,
+      screenContext,
+      message,
+      semanticPlan,
+    });
+    if (companyAgreementParameterResponse) return companyAgreementParameterResponse;
     const companyDemandFormTransferRequested = String(user?.role || "").toUpperCase() === "COMPANY"
       && buyerFinanceScreenPath.startsWith("/company")
+      && !companyBudgetFormTransferRequested
       && /\b(?:forma\s+aktar|formu\s+ac|formu\s+goster|mevcut\s+forma|tasla[ğıi]\s+forma|tasla[ğıi]\s+goster)\b/iu.test(String(message || ""));
     const companyDemandFormPrepRequested = String(user?.role || "").toUpperCase() === "COMPANY"
       && buyerFinanceScreenPath.startsWith("/company")
+      && !companyBudgetFormTransferRequested
       && String(canonicalRequestResult.request?.capability || "").toUpperCase() === "COMPANY_DEMAND_FORM_PREP";
     if (companyDemandFormTransferRequested || companyDemandFormPrepRequested) {
       const companyDemandFormPrepResponse = buildCompanyDemandFormPrepResponse({

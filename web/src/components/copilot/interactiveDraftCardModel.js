@@ -56,12 +56,32 @@ const EDITABLE_LABELS = Object.freeze({
   personnelCount: "Personel sayısı",
   startTime: "Başlangıç saati",
   endTime: "Bitiş saati",
+  workStartTime: "İşbaşı saati",
+  workEndTime: "İşten çıkış saati",
   route: "Rota",
   capacity: "Kapasite",
   notes: "Not",
 });
 
 const EDITABLE_KEYS = new Set(Object.keys(EDITABLE_LABELS));
+
+const CANONICAL_PERSONNEL_PREPARATION_METHODS = Object.freeze([
+  Object.freeze({
+    key: "FILE",
+    label: "Excel / CSV yükle",
+    description: "Mevcut personel import önizlemesi ve satır kontrolü",
+  }),
+  Object.freeze({
+    key: "REGISTERED",
+    label: "Kayıtlı personelden seç",
+    description: "Yetkili şirket kayıtlarından seç ve listeye ekle",
+  }),
+  Object.freeze({
+    key: "MANUAL",
+    label: "Elle personel ekle",
+    description: "Ad, konum ve doğrulama alanlarını tek tek tamamla",
+  }),
+]);
 
 function safeText(value) {
   return String(value ?? "").trim();
@@ -173,7 +193,57 @@ function missingFor(draft) {
   return Array.isArray(draft?.missingFields) ? draft.missingFields.map((item) => safeText(item)).filter(Boolean) : [];
 }
 
-function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
+function personnelPreparationForDraft(draft) {
+  const explicit = isObject(draft?.personnelPreparation) ? draft.personnelPreparation : null;
+  const demandType = safeText(draft?.demandType || draft?.demandTypeLabel).toUpperCase();
+  const headcount = Number(draft?.headcount ?? draft?.collectedFields?.headcount ?? 0);
+  const applies = explicit?.required === true
+    || demandType.includes("PERSONEL")
+    || demandType.includes("SERVICE") && Number.isFinite(headcount) && headcount > 0;
+  if (!applies) return null;
+
+  const methods = (Array.isArray(explicit?.methods) ? explicit.methods : CANONICAL_PERSONNEL_PREPARATION_METHODS)
+    .map((method) => ({
+      key: safeText(method?.key).toUpperCase(),
+      label: safeText(method?.label),
+      description: safeText(method?.description),
+    }))
+    .filter((method) => method.key && method.label)
+    .filter((method, index, list) => list.findIndex((candidate) => candidate.key === method.key) === index);
+
+  return {
+    required: true,
+    draftOnly: true,
+    noWriteAction: true,
+    owner: "CANONICAL_PLANNING_CENTER",
+    methods: methods.length ? methods : CANONICAL_PERSONNEL_PREPARATION_METHODS.map((method) => ({ ...method })),
+  };
+}
+
+export function personnelPreparationHandoff(model, method) {
+  if (!isObject(model)) return null;
+  const preparationMethod = safeText(method?.key || method).toUpperCase();
+  if (!['FILE', 'REGISTERED', 'MANUAL'].includes(preparationMethod)) return null;
+  const fields = Array.isArray(model.fields) ? model.fields : [];
+  const prefill = {};
+  for (const key of ['location', 'headcount', 'direction', 'dateOrFrequency', 'shiftRef', 'note', 'consentSignal', 'workStartTime', 'workEndTime']) {
+    const field = fields.find((item) => item?.key === key);
+    const value = field?.value;
+    if (value !== undefined && value !== null && String(value).trim()) prefill[key] = String(value).trim();
+  }
+  return {
+    actionKind: 'OPEN_COMPANY_DEMAND_FORM',
+    draftOnly: true,
+    noWriteAction: true,
+    preferNewPlan: true,
+    prefill: {
+      ...prefill,
+      personnelPreparationMethod: preparationMethod,
+    },
+  };
+}
+
+function modelForDraft({ draft, type, title, scope, handoff, warnings = [], personnelPreparation = null }) {
   if (!draft) return null;
   const sanitized = sanitizeFields(fieldMapFromDraft(draft));
   const sanitizedSummary = sanitizeFreeText(draft.draftSummary || draft.nextSafeStep || "Taslak mevcut form sahibinin kontrolüne hazır.");
@@ -217,6 +287,7 @@ function modelForDraft({ draft, type, title, scope, handoff, warnings = [] }) {
     lifecycle: lifecycle || "PREPARING",
     rawAddressPresent,
     rawAddressStripped: sanitized.stripped || sanitizedSummary.stripped || warningAddressDetected || handoffMissing,
+    personnelPreparation: personnelPreparation || personnelPreparationForDraft(draft),
   };
 }
 
@@ -233,6 +304,7 @@ export function buildInteractiveDraftCardModel(input, context = {}) {
       scope: draft.authorizedScope || source.scope || context.scope,
       handoff: draft.formHandoff || source.formHandoff,
       warnings: draft.warnings,
+      personnelPreparation: draft.personnelPreparation,
     });
   }
 
@@ -245,6 +317,7 @@ export function buildInteractiveDraftCardModel(input, context = {}) {
       scope: draft.authorizedScope || context.scope,
       handoff: source.formHandoff || draft.formHandoff,
       warnings: draft.safetyNotes,
+      personnelPreparation: draft.personnelPreparation,
     });
   }
   if (source.budgetDraft) {
@@ -400,6 +473,8 @@ export function draftCardEditPrompt(model, values) {
     if (key === "effectiveDate") return `yürürlük tarihi ${value}`;
     if (key === "existingContractRef") return `mevcut sözleşme #${value}`;
     if (key === "dateOrFrequency") return `servis ${value}`;
+    if (key === "workStartTime") return `işbaşı saati ${value}`;
+    if (key === "workEndTime") return `işten çıkış saati ${value}`;
     return `${EDITABLE_LABELS[key]}: ${value}`;
   });
   return `Taslağı güncelle: ${fragments.join("; ")}`;

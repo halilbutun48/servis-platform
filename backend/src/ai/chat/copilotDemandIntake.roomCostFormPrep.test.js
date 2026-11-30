@@ -510,6 +510,35 @@ test('COMPANY doğal servis saatlerinde sabah ve akşam ifadelerini ayrı bağla
   assert.match(result?.collectedFields?.dateOrFrequency || '', /08:00 \/ 17:00/u);
 });
 
+test('COMPANY çalışma saatlerini servis hareket saatlerinden ayırır', () => {
+  const result = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: 'Personelim sabah 8de işe başlıyor, akşam 5te işten çıkıyor; gidiş dönüş servis hazırlıyorum.',
+  });
+
+  assert.equal(result?.scheduleSemantics, 'WORK_HOURS');
+  assert.deepEqual(result?.workHours, { startTime: '08:00', endTime: '17:00', source: 'user' });
+  assert.deepEqual(result?.formHandoff?.prefill?.clocks, []);
+  assert.deepEqual(result?.formHandoff?.prefill?.workHours, { startTime: '08:00', endTime: '17:00', source: 'user' });
+  assert.equal(result?.collectedFields?.workStartTime, '08:00');
+  assert.equal(result?.collectedFields?.workEndTime, '17:00');
+  assert.ok(!Object.prototype.hasOwnProperty.call(result?.collectedFields || {}, 'startTime'));
+});
+
+test('çalışma saati ayrımı ortak vardiya kartında servis slotu üretmez', () => {
+  const draft = buildInteractiveShiftDraftFromDemandPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: "Personelim sabah 8de işe başlıyor, akşam 5te işten çıkıyor; gidiş dönüş servis hazırlıyorum.",
+  });
+
+  assert.equal(draft?.collectedFields?.workStartTime, '08:00');
+  assert.equal(draft?.collectedFields?.workEndTime, '17:00');
+  assert.ok(!Object.prototype.hasOwnProperty.call(draft?.collectedFields || {}, 'startTime'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(draft?.collectedFields || {}, 'endTime'));
+  assert.deepEqual(draft?.formHandoff?.prefill?.clocks, []);
+  assert.deepEqual(draft?.formHandoff?.prefill?.workHours, { startTime: '08:00', endTime: '17:00', source: 'user' });
+});
+
 test('vardiya isteği ortak taslak kartına aynı Planlama Merkezi handoff sözleşmesiyle bağlanır', () => {
   const draft = buildInteractiveShiftDraftFromDemandPrep({
     user: { role: 'COMPANY', companyId: 44 },

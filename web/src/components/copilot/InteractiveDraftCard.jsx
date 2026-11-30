@@ -41,6 +41,8 @@ const FIELD_LABELS = Object.freeze({
   personnelCount: "Personel sayısı",
   startTime: "Başlangıç saati",
   endTime: "Bitiş saati",
+  workStartTime: "İşbaşı saati",
+  workEndTime: "İşten çıkış saati",
   route: "Rota",
   capacity: "Kapasite",
   notes: "Not",
@@ -55,7 +57,7 @@ const EDITABLE_KEYS = new Set([
   "dateOrFrequency", "headcount", "direction", "location", "category", "amountMinor",
   "demandTypeLabel", "description", "consentSignal", "existingContractRef", "effectiveDate",
   "warningThresholdBps", "reportTab", "filterValue", "reportStatus", "selectedRecord",
-  "shiftCount", "stopCount", "personnelCount", "startTime", "endTime", "route", "capacity", "notes",
+  "shiftCount", "stopCount", "personnelCount", "startTime", "endTime", "workStartTime", "workEndTime", "route", "capacity", "notes",
 ]);
 
 function labelFor(field) {
@@ -107,7 +109,7 @@ export default function InteractiveDraftCard({ model, onAction }) {
     && model.status !== "SAVED"
     && model.missing.length === 0
     && model.handoff?.available === true;
-  const send = (kind) => onAction?.({ kind, model });
+  const send = (kind, payload = null) => onAction?.({ kind, model, ...(payload ? { method: payload } : {}) });
   const beginEditing = () => {
     if (editableFields.length) {
       setValues(initialValues);
@@ -135,6 +137,30 @@ export default function InteractiveDraftCard({ model, onAction }) {
       <div className="copilotInteractiveDraftScope">Yetkili bağlam: {scopeText(model.scope)}</div>
 
       {model.summary ? <p className="copilotInteractiveDraftSummary">{model.summary}</p> : null}
+
+      {model.personnelPreparation?.required && Array.isArray(model.personnelPreparation.methods) ? (
+        <div className="copilotInteractiveDraftPersonnelMethods" data-testid="copilot-personnel-preparation-methods">
+          <div className="copilotInteractiveDraftPersonnelMethodsTitle">Personeli bu taslağa nasıl eklemek istersin?</div>
+          <div className="copilotInteractiveDraftPersonnelMethodsHint">
+            Bu seçim yalnız mevcut Planlama Merkezi formuna taşınır; vardiya veya iş kaydı kendiliğinden oluşturulmaz.
+          </div>
+          <div className="copilotInteractiveDraftActions">
+            {model.personnelPreparation.methods.map((method) => (
+              <button
+                key={method.key}
+                type="button"
+                className="btn sm copilotToolBtn"
+                data-personnel-preparation-method={method.key}
+                disabled={model.status === "CANCELLED" || model.status === "SAVED"}
+                title={method.description || undefined}
+                onClick={() => send("PERSONNEL_METHOD", method)}
+              >
+                {method.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {model.fields.length ? (
         <div className="copilotInteractiveDraftFields" aria-label="Hazırlanan değerler">

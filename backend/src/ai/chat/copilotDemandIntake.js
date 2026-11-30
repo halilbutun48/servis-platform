@@ -395,6 +395,11 @@ function normalizeDemandTypeField(field, value) {
   return maskDemandIntakeSensitiveValue(text);
 }
 
+function normalizeClockValue(value) {
+  const text = String(value ?? '').trim();
+  return /^([01]\d|2[0-3]):[0-5]\d$/u.test(text) ? text : '';
+}
+
 export function normalizeDemandIntakeField(field, value) {
   return normalizeDemandTypeField(field, value);
 }
@@ -528,7 +533,7 @@ function extractExistingContractRef(text) {
 function extractClockValues(text) {
   const values = [];
   const source = String(text || '');
-  const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:['’]\s*(?:de|da)|de|da|saat(?:inde)?)?\b/giu;
+  const clockPattern = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:['’]\s*(?:de|da|te|ta)|de|da|te|ta|saat(?:inde)?)?\b/giu;
   for (const match of source.matchAll(clockPattern)) {
     const hour = Number(match[1]);
     // A later "akşam" in the same sentence must not change an earlier
@@ -551,6 +556,11 @@ function extractClockValues(text) {
     if (!values.includes(value)) values.push(value);
   }
   return values.slice(0, 4);
+}
+
+function hasWorkingHoursCue(text) {
+  const normalized = normalizeDemandIntakeText(text);
+  return /\b(?:ise\s+bas\w*|isten\s+cik\w*|isbasi|calisma\s+saat\w*|mesai\s+saat\w*)\b/u.test(normalized);
 }
 
 function extractNaturalConsentSignal(text, context = {}) {
@@ -583,6 +593,15 @@ function extractNaturalDemandFields(text, context = {}) {
   const existingContractRef = String(context.existingContractRef || extractExistingContractRef(source)).trim();
   const effectiveDate = String(context.effectiveDate || extractExplicitDate(source)).trim();
   const clocks = extractClockValues(source);
+  const workHoursDetected = hasWorkingHoursCue(source);
+  const workHours = workHoursDetected && clocks.length
+    ? Object.freeze({
+      startTime: clocks[0] || '',
+      endTime: clocks[1] || '',
+      source: 'user',
+    })
+    : null;
+  const serviceClocks = workHours ? [] : clocks;
   const weekMask = extractDemandWeekMask(source);
   const direction = /\b(?:tek yön|tek yon|sadece sabah|sadece gidiş|sadece gidis)\b/u.test(normalized)
     ? 'inbound'
@@ -598,7 +617,13 @@ function extractNaturalDemandFields(text, context = {}) {
         ? 'inbound'
         : '';
   const scheduleFrequency = frequency || (weekMask === 31 ? 'hafta ici' : weekMask === 127 ? 'her gun' : '');
-  const scheduleParts = [scheduleFrequency, date, clocks.length ? `saatler: ${clocks.join(' / ')}` : ''].filter(Boolean);
+  const scheduleParts = [
+    scheduleFrequency,
+    date,
+    workHours
+      ? `çalışma saatleri: ${clocks.join(' / ')}`
+      : serviceClocks.length ? `saatler: ${serviceClocks.join(' / ')}` : '',
+  ].filter(Boolean);
   const routeLocation = routeLocationMatch
     ? `${routeLocationMatch[1].trim()} → ${routeLocationMatch[2].trim()}`
     : '';
@@ -612,7 +637,10 @@ function extractNaturalDemandFields(text, context = {}) {
     consentSignal: extractNaturalConsentSignal(source, context),
     shiftRef: String(context.shiftRef || shiftRefMatch?.[1] || '').trim(),
     scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
-    clocks,
+    clocks: serviceClocks,
+    serviceClocks,
+    workHours,
+    scheduleSemantics: workHours ? 'WORK_HOURS' : serviceClocks.length ? 'SERVICE_MOVEMENT_HOURS' : 'UNSPECIFIED',
     weekMask,
     existingContractRef,
     effectiveDate,
@@ -674,7 +702,14 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
     direction: currentHasDirection ? currentFields.direction : priorFields.direction || combinedFields.direction,
     dateOrFrequency: currentHasSchedule ? currentFields.dateOrFrequency : priorFields.dateOrFrequency || combinedFields.dateOrFrequency,
     scheduleNote: currentHasSchedule ? currentFields.scheduleNote : priorFields.scheduleNote || combinedFields.scheduleNote,
-    clocks: currentHasSchedule ? currentFields.clocks : priorFields.clocks,
+    clocks: currentHasSchedule ? currentFields.serviceClocks : priorFields.serviceClocks,
+    serviceClocks: currentHasSchedule ? currentFields.serviceClocks : priorFields.serviceClocks,
+    workHours: currentFields.workHours || priorFields.workHours || combinedFields.workHours,
+    scheduleSemantics: currentFields.scheduleSemantics !== 'UNSPECIFIED'
+      ? currentFields.scheduleSemantics
+      : priorFields.scheduleSemantics !== 'UNSPECIFIED'
+        ? priorFields.scheduleSemantics
+        : combinedFields.scheduleSemantics,
     weekMask: currentHasSchedule ? currentFields.weekMask : priorFields.weekMask,
     existingContractRef: currentHasContract ? currentFields.existingContractRef : priorFields.existingContractRef || combinedFields.existingContractRef,
     effectiveDate: currentHasEffectiveDate ? currentFields.effectiveDate : priorFields.effectiveDate || combinedFields.effectiveDate,
@@ -787,6 +822,9 @@ export function buildCompanyDemandFormPrep({
     intentMode,
     existingContractRef: extracted.existingContractRef,
     effectiveDate: extracted.effectiveDate,
+    workStartTime: extracted.workHours?.startTime,
+    workEndTime: extracted.workHours?.endTime,
+    scheduleSemantics: extracted.scheduleSemantics,
     notes: extracted.scheduleNote,
   });
   const handoffAllowed = explicitCompanyFormHandoff(currentText);
@@ -798,7 +836,11 @@ export function buildCompanyDemandFormPrep({
     dateOrFrequency: draft.collectedFields.dateOrFrequency || '',
     ...(draft.collectedFields.shiftRef ? { shiftRef: draft.collectedFields.shiftRef } : {}),
     note: extracted.scheduleNote || '',
-    clocks: Array.isArray(extracted.clocks) ? extracted.clocks.slice(0, 4) : [],
+    clocks: Array.isArray(extracted.serviceClocks) ? extracted.serviceClocks.slice(0, 4) : [],
+    ...(extracted.workHours ? { workHours: extracted.workHours } : {}),
+    ...(extracted.scheduleSemantics === 'WORK_HOURS'
+      ? { scheduleSemantics: extracted.scheduleSemantics }
+      : {}),
     weekMask: Number.isInteger(extracted.weekMask) && extracted.weekMask >= 1 && extracted.weekMask <= 127
       ? extracted.weekMask
       : null,
@@ -827,6 +869,8 @@ export function buildCompanyDemandFormPrep({
     intentMode: draft.intentMode,
     confidence: draft.confidence,
     collectedFields: draft.collectedFields,
+    workHours: extracted.workHours || null,
+    scheduleSemantics: extracted.scheduleSemantics || 'UNSPECIFIED',
     missingFields: draft.missingFields,
     clarifyingQuestions: draft.clarifyingQuestions,
     draftSummary: draft.draftSummary,
@@ -858,6 +902,8 @@ export function buildInteractiveShiftDraftFromDemandPrep({
     : [];
   const collectedFields = Object.freeze({
     ...(prep.collectedFields || {}),
+    ...(prep.workHours?.startTime ? { workStartTime: prep.workHours.startTime } : {}),
+    ...(prep.workHours?.endTime ? { workEndTime: prep.workHours.endTime } : {}),
     ...(clocks[0] ? { startTime: clocks[0] } : {}),
     ...(clocks[1] ? { endTime: clocks[1] } : {}),
   });
@@ -1338,6 +1384,8 @@ export function buildDemandIntakeDraft(context = {}) {
     schoolName: normalizeDemandTypeField('schoolName', context.schoolName),
     existingContractRef: normalizeDemandTypeField('existingContractRef', context.existingContractRef || context.contractRef),
     effectiveDate: normalizeDemandTypeField('effectiveDate', context.effectiveDate || context.startDate || context.targetDate),
+    workStartTime: normalizeClockValue(context.workStartTime),
+    workEndTime: normalizeClockValue(context.workEndTime),
     capacityTarget: normalizeDemandTypeField('capacityTarget', context.capacityTarget || context.requestedCapacity),
     currentCapacity: normalizeDemandTypeField('currentCapacity', context.currentCapacity),
     currentRouteRef: normalizeDemandTypeField('currentRouteRef', context.currentRouteRef),
@@ -1366,6 +1414,9 @@ export function buildDemandIntakeDraft(context = {}) {
   const safetyNotes = Object.freeze([
     ...COPILOT_DEMAND_INTAKE_SAFETY_NOTES,
     ...(demandTypeDefinition ? demandTypeDefinition.riskNotes : []),
+    ...(context.scheduleSemantics === 'WORK_HOURS'
+      ? ['İşbaşı ve işten çıkış saatleri servis aracının hareket saatleri değildir; toplama, varış, dağıtım ve garaj saatleri yalnız doğrulanmış rota/durak hesabından alınır.']
+      : []),
   ]);
   const roleKey = normalizeDemandIntakeText(context.role || context.requesterRole || '');
   const roleGuidance = COPILOT_DEMAND_INTAKE_ROLE_GUIDANCE[
