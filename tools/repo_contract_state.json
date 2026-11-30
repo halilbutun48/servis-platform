@@ -390,6 +390,8 @@
                                                                   ".git/",
                                                                   "node_modules/",
                                                                   "artifacts/",
+                                                                  "backend/artifacts/",
+                                                                  "output/",
                                                                   ".next/",
                                                                   "dist/",
                                                                   "build/",
