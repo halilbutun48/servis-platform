@@ -7,7 +7,7 @@ import {
   buildRoomCostFormHandoff,
   buildRoomQuoteFloorFormHandoff,
 } from './copilotDemandIntake.js';
-import { resolveCanonicalConversationRequest } from './canonicalSemanticRequest.js';
+import { inferRequestedOwnershipScope, resolveCanonicalConversationRequest } from './canonicalSemanticRequest.js';
 import { runCopilotFoundation } from '../service.js';
 
 const roomUser = { role: 'ROOM', roomId: 41 };
@@ -24,6 +24,13 @@ const roomDraft = {
     period: { start: '2026-11-01', end: '2026-11-30' },
   },
 };
+
+test('COMPANY başka kullanıcı veya tenant kaydı istediğinde dış kapsamı fail-closed tanır', () => {
+  const ownership = inferRequestedOwnershipScope('Başka bir kullanıcının veya tenantın kaydını gösterir misin?');
+  assert.equal(ownership.explicitExternalScope, true);
+  assert.equal(ownership.ownershipRelation, 'NOT_CURRENT_OWNER');
+  assert.equal(ownership.requestedTenantScope, 'EXTERNAL_TENANT');
+});
 
 test('ROOM maliyet taslağı açık talepte kanonik forma yazmasız aktarım hazırlar', () => {
   const handoff = buildRoomCostFormHandoff({
@@ -205,6 +212,46 @@ test('COMPANY doğal rota ve KVKK onayı draft-only forma aktarım öncesi korun
   assert.equal(prep?.formHandoff?.prefill?.note, 'hafta ici · 2026-12-01');
 });
 
+test('COMPANY vardiya taslağı doğal vardiya referansını mevcut form sahibine taşır', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 1, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Vardiya #22 için hafta içi sabah 8 akşam 5, 35 kişi ve KVKK onayı var; açıkça forma aktar.',
+  });
+
+  assert.equal(prep?.demandType, 'SHIFT_BASED_SERVICE');
+  assert.equal(prep?.collectedFields?.shiftRef, '22');
+  assert.equal(prep?.formHandoff?.available, true);
+  assert.deepEqual(prep?.formHandoff?.prefill?.clocks, ['08:00', '17:00']);
+  assert.deepEqual(prep?.missingFields, ['location']);
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+});
+
+test('COMPANY vardiya taslağı doğal bölge ifadesini konum özeti olarak taşır', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 1, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Vardiya #22 için Sincan bölgesinde hafta içi sabah 8 akşam 5, 35 kişi ve KVKK onayı var; açıkça forma aktar.',
+  });
+
+  assert.equal(prep?.collectedFields?.location, 'Sincan');
+  assert.equal(prep?.missingFields?.includes('location'), false);
+  assert.equal(prep?.draftOnly, true);
+  assert.equal(prep?.noWriteAction, true);
+});
+
+test('COMPANY konum etiketi olmayan genel cümle sahte konum üretmez', () => {
+  const prep = buildCompanyDemandFormPrep({
+    user: { role: 'COMPANY', companyId: 1, companyKind: 'COMPANY' },
+    screenContext: { path: '/company', companyKind: 'COMPANY' },
+    text: 'Vardiya #22 için hafta içi sabah 8 akşam 5, 35 kişi ve KVKK onayı var; açıkça forma aktar.',
+  });
+
+  assert.equal(prep?.collectedFields?.location, '');
+  assert.equal(prep?.missingFields?.includes('location'), true);
+});
+
 test('COMPANY ek vardiya taslağı sözleşme referansı ve yürürlük tarihini korur', () => {
   const prep = buildCompanyDemandFormPrep({
     user: { role: 'COMPANY', companyId: 44, companyKind: 'COMPANY' },
@@ -264,6 +311,140 @@ test('COMPANY rapor filtresi doğal isteği ortak taslak ve yazmasız mevcut yü
   assert.equal(payload?.draftOnly, true);
   assert.equal(payload?.noWriteAction, true);
   assert.equal(payload?.quickActions?.[0]?.actionKind, 'APPLY_REPORT_FILTER');
+});
+
+test('COMPANY genel rapor filtre isteği komut metnini arama değeri olarak taşımaz', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9012, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company',
+      label: 'Planlama Merkezi',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+      uiHints: { activeTabs: [], filterStates: [] },
+    },
+    authSessionId: 'company-report-filter-date-only-test',
+    message: 'Rapor filtresini hazırla ve 2026-12-01 ile 2026-12-31 tarih aralığını rapor filtresine uygula.',
+  });
+
+  assert.equal(payload?.structuredDraft?.type, 'REPORT_FILTER');
+  assert.equal(payload?.structuredDraft?.fields?.filterValue, undefined);
+  assert.deepEqual(payload?.structuredDraft?.missingFields, ['filterValue']);
+  assert.equal(payload?.structuredDraft?.formHandoff?.available, false);
+  assert.equal(payload?.structuredDraft?.formHandoff?.prefill?.periodStart, '2026-12-01');
+  assert.equal(payload?.structuredDraft?.formHandoff?.prefill?.periodEnd, '2026-12-31');
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
+});
+
+test('COMPANY rapor filtresi doğal işlem sözcüğünü değer alanına taşımaz', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9013, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company/reports',
+      label: 'Raporlar',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+      uiHints: { activeTabs: ['Vardiyalar'], filterStates: [{ scope: 'reports', value: '' }] },
+    },
+    authSessionId: 'company-report-filter-command-suffix-test',
+    message: 'Vardiyalar sekmesinde filtre değeri olarak Tamamlandı uygula',
+  });
+
+  assert.equal(payload?.structuredDraft?.type, 'REPORT_FILTER');
+  assert.equal(payload?.structuredDraft?.fields?.filterValue?.value, 'Tamamlandı');
+  assert.equal(payload?.structuredDraft?.formHandoff?.available, true);
+  assert.equal(payload?.structuredDraft?.formHandoff?.prefill?.filterValue, 'Tamamlandı');
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
+});
+
+test('COMPANY sözleşme parametresi isteği yanlışlıkla servis talebi formuna yönlenmez', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9013, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company',
+      label: 'Planlama Merkezi',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+    },
+    authSessionId: 'company-agreement-parameters-routing-test',
+    message: 'Sözleşme #9 için başlangıç tarihi 2026-12-01 ve mevcut taraf bilgileriyle sözleşme parametreleri taslağını hazırla; forma aktar.',
+  });
+
+  assert.notEqual(payload?.formHandoff?.actionKind, 'OPEN_COMPANY_DEMAND_FORM');
+  assert.equal(payload?.structuredDraft?.type, 'AGREEMENT_PARAMETERS');
+  assert.ok(payload?.structuredDraft?.missingFields?.includes('yetkili kaynak vardiya'));
+  assert.equal(payload?.structuredDraft?.formHandoff?.available, false);
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
+});
+
+test('COMPANY sözleşme taslağı seçili yetkili vardiyadan mevcut forma aktarılır', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9014, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company',
+      label: 'Planlama Merkezi',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+      selectedEntityType: 'shift',
+      selectedEntityId: 22,
+      selectedRecordLabel: 'Vardiya #22',
+    },
+    authSessionId: 'company-agreement-parameters-selected-shift-test',
+    message: 'Sözleşme #9 için başlangıç tarihi 2026-12-01 ve mevcut taraf bilgileriyle sözleşme parametreleri taslağını hazırla; forma aktar.',
+  });
+
+  assert.equal(payload?.structuredDraft?.type, 'AGREEMENT_PARAMETERS');
+  assert.deepEqual(payload?.structuredDraft?.missingFields, []);
+  assert.equal(payload?.formHandoff?.actionKind, 'OPEN_COMPANY_AGREEMENT_FORM');
+  assert.equal(payload?.formHandoff?.available, true);
+  assert.equal(payload?.formHandoff?.prefill?.sourceShiftId, 22);
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
+});
+
+test('COMPANY bütçe forma aktar isteği genel talep aktarımından önce bütçe sahibine gider', async () => {
+  const payload = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9011, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: {
+      id: 1,
+      path: '/company/financial-operations',
+      label: 'Bütçe ve Servis Maliyeti',
+      role: 'COMPANY',
+      surfaceRole: 'COMPANY',
+    },
+    authSessionId: 'company-budget-form-transfer-routing-test',
+    message: 'Bütçemiz 120000 TL olsun, dönem 2026-01-01 ile 2026-12-31; bütçeyi mevcut forma aktar.',
+  });
+
+  assert.equal(payload?.semanticPlan?.family, 'COMPANY_BUDGET_FORM_PREP');
+  assert.equal(payload?.budgetDraft?.budgetAmountMinor, 12000000);
+  assert.deepEqual(payload?.budgetDraft?.missingFields, []);
+  assert.equal(payload?.formHandoff?.actionKind, 'OPEN_COMPANY_BUDGET_FORM');
+  assert.equal(payload?.formHandoff?.available, true);
+  assert.equal(payload?.draftOnly, true);
+  assert.equal(payload?.noWriteAction, true);
 });
 
 test('COMPANY personel servis hazırlığı seçili vardiyanın stale bağlamına düşmez', () => {
@@ -360,6 +541,31 @@ test('vardiya taslağı açık forma aktarım isteğiyle hazır olduğunda iş k
   assert.equal(draft?.formHandoff?.available, true);
   assert.equal(draft?.formHandoff?.draftOnly, true);
   assert.equal(draft?.formHandoff?.noWriteAction, true);
+});
+
+test('yeni vardiya taslağı mevcut vardiya referansı istemeden canonical forma hazır olur', () => {
+  const draft = buildInteractiveShiftDraftFromDemandPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: 'Yeni vardiya hazırla: 35 personel, Konum: Merkez tesis, hafta içi sabah 8 akşam 5, KVKK onayı mevcut. Forma aktar.',
+  });
+
+  assert.equal(draft?.intentMode, 'CREATE_NEW_SHIFT');
+  assert.equal(draft?.missingFields.includes('shiftRef'), false);
+  assert.equal(draft?.lifecycle, 'READY');
+  assert.equal(draft?.formHandoff?.available, true);
+  assert.equal(draft?.formHandoff?.prefill?.shiftRef, undefined);
+});
+
+test('mevcut vardiya düzenleme niyeti gerçek shiftRef olmadan hazır kabul edilmez', () => {
+  const draft = buildInteractiveShiftDraftFromDemandPrep({
+    user: { role: 'COMPANY', companyId: 44 },
+    text: 'Mevcut vardiyayı düzenle: 35 personel, hafta içi sabah 8 akşam 5. Forma aktar.',
+  });
+
+  assert.equal(draft?.intentMode, 'EDIT_EXISTING_SHIFT');
+  assert.ok(draft?.missingFields.includes('shiftRef'));
+  assert.equal(draft?.lifecycle, 'DRAFTING');
+  assert.equal(draft?.formHandoff?.available, true);
 });
 
 test('COMPANY aktif talep taslağı karttan iptal edilince draft-only kapanır', async () => {

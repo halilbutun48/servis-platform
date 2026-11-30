@@ -8,7 +8,11 @@ const TERMINAL_SHIFT_STATUSES = new Set([
   "REJECTED",
   "CLOSED",
 ]);
-const REQUESTABLE_SHIFT_STATUSES = new Set(["DRAFT", "REQUESTED"]);
+// Finans/teklif seçicisi yalnızca karşı tarafa açılmış gerçek talebi seçer.
+// DRAFT kayıtlar Guided Drafts/Devam et akışına aittir; costScenario bunları
+// intentionally reddettiği için burada göstermek kullanıcıya SHIFT_NOT_FOUND
+// gibi yanıltıcı bir sonuç üretirdi.
+const REQUESTABLE_SHIFT_STATUSES = new Set(["REQUESTED"]);
 
 function positiveId(value) {
   const number = Number(value || 0);

@@ -26,3 +26,14 @@ test("an open offer remains selectable while an unrelated request remains visibl
   assert.equal(isRoomFinanceOfferSelectable({ status: "OPEN" }, { status: "REQUESTED" }), true);
   assert.deepEqual(options.map((option) => `${option.kind}:${option.offerId || option.shiftId}`), ["REQUEST:21", "OFFER:13"]);
 });
+
+test("a draft shift stays in guided-draft lifecycle instead of becoming a finance SHIFT_NOT_FOUND", () => {
+  const options = buildRoomFinanceOfferOptions({
+    shifts: [
+      { id: 21, status: "DRAFT", agreementId: null },
+      { id: 22, status: "REQUESTED", agreementId: null },
+    ],
+  });
+
+  assert.deepEqual(options.map((option) => `${option.kind}:${option.shiftId}`), ["REQUEST:22"]);
+});

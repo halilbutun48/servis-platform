@@ -451,9 +451,13 @@ function computeIntentType(text) {
   return 'INTAKE_REQUEST';
 }
 
-function getRequiredFieldsForDemandType(demandTypeId) {
+function getRequiredFieldsForDemandType(demandTypeId, { existingShiftEdit = false } = {}) {
   const definition = COPILOT_DEMAND_INTAKE_SUPPORTED_DEMAND_TYPES.find((item) => item.id === demandTypeId);
-  return definition ? [...definition.requiredFields] : [...COPILOT_DEMAND_INTAKE_REQUIRED_FIELDS];
+  if (!definition) return [...COPILOT_DEMAND_INTAKE_REQUIRED_FIELDS];
+  if (demandTypeId === 'SHIFT_BASED_SERVICE' && !existingShiftEdit) {
+    return definition.requiredFields.filter((field) => field !== 'shiftRef');
+  }
+  return [...definition.requiredFields];
 }
 
 function getOptionalFieldsForDemandType(demandTypeId) {
@@ -532,6 +536,10 @@ function extractClockValues(text) {
     // belongs to the number immediately following it, so only inspect the
     // preceding context when applying the 12-hour adjustment.
     const nearbyContext = source.slice(Math.max(0, match.index - 16), match.index);
+    // A shift reference is an identifier, not a clock.  Keep it out of the
+    // form's schedule values so "Vardiya #22 ... sabah 8 akşam 5" cannot
+    // become a spurious 22:00 slot.
+    if (/[#]\s*$/u.test(nearbyContext) || /(?:vardiya|shift)\s*(?:#|no\.?|numarası?)?\s*$/iu.test(nearbyContext)) continue;
     const isAfternoonOrEvening = /(?:öğlen|oglen|akşam|aksam|gece)/iu.test(nearbyContext);
     const adjustedHour = isAfternoonOrEvening && hour > 0 && hour < 12 ? hour + 12 : hour;
     const value = parseClockValue(adjustedHour, match[2]);
@@ -566,10 +574,12 @@ function extractNaturalDemandFields(text, context = {}) {
   const correctionHeadcountMatch = normalized.match(/\b(\d{1,4})\s*(?:kişi|kisi|personel|çalışan|calisan|kişilik|kisilik)?\s*(?:olsun|yeter|yap(?:alım|alim)|güncelle(?:yelim|yelım)?|değiştir(?:elim|elim)?|degistirelim)\b/u);
   const headcount = correctionHeadcountMatch?.[1] || (headcountMatch ? headcountMatch[1] || headcountMatch[2] : '');
   const locationMatch = source.match(/\b(?:konum(?:umuz)?|adres(?:imiz)?|bolge(?:miz)?|bölge(?:miz)?|merkez(?:imiz)?)\s*[:\-]\s*([^.!?\n]{2,96})/iu);
+  const contextualLocationMatch = source.match(/\b(?:için|icin|konum(?:u|umuz)?|bölge(?:si)?|bolge(?:si)?)\s+([^\s,.!?]{2,64})\s+(?:bölgesinde|bolgesinde|merkezinde|adresinde)\b/iu);
   const routeLocationMatch = source.match(/\b([^,.!?\n]{2,64}?)\s*['’]?(?:dan|den|tan|ten)\s+([^,.!?\n]{2,64}?)\s*['’]?(?:a|e|ya|ye)\b/iu);
   const organizationMatch = source.match(/\b(?:sirket|şirket|firma|kurum|fabrika)\s*[:\-]\s*([^,.!?\n]{2,96})/iu);
   const frequency = normalized.match(/\b(hafta ici|her gun|gunluk|haftada\s+\d+\s+gun|pazartesi(?:\s*,?\s*salı)?(?:\s*,?\s*[a-z]+)*)\b/u)?.[1] || '';
   const date = extractExplicitDate(source) || source.match(/\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/u)?.[0] || '';
+  const shiftRefMatch = normalized.match(/\b(?:vardiya|shift)\s*(?:#|no\.?|numarası?\s+)?([0-9][0-9_-]{0,63})\b/iu);
   const existingContractRef = String(context.existingContractRef || extractExistingContractRef(source)).trim();
   const effectiveDate = String(context.effectiveDate || extractExplicitDate(source)).trim();
   const clocks = extractClockValues(source);
@@ -595,11 +605,12 @@ function extractNaturalDemandFields(text, context = {}) {
 
   return {
     organization: String(context.organization || organizationMatch?.[1] || '').trim(),
-    location: String(context.location || locationMatch?.[1] || routeLocation).trim(),
+    location: String(context.location || locationMatch?.[1] || contextualLocationMatch?.[1] || routeLocation).trim(),
     headcount: context.headcount || headcount,
     direction: context.direction || direction,
     dateOrFrequency: context.dateOrFrequency || scheduleParts.join(', '),
     consentSignal: extractNaturalConsentSignal(source, context),
+    shiftRef: String(context.shiftRef || shiftRefMatch?.[1] || '').trim(),
     scheduleNote: scheduleParts.length ? scheduleParts.join(' · ') : '',
     clocks,
     weekMask,
@@ -668,6 +679,7 @@ export function extractDemandIntakeFieldsFromText({ text = '', priorMessages = [
     existingContractRef: currentHasContract ? currentFields.existingContractRef : priorFields.existingContractRef || combinedFields.existingContractRef,
     effectiveDate: currentHasEffectiveDate ? currentFields.effectiveDate : priorFields.effectiveDate || combinedFields.effectiveDate,
     consentSignal: currentHasConsent ? currentFields.consentSignal : priorFields.consentSignal || combinedFields.consentSignal,
+    shiftRef: currentFields.shiftRef || priorFields.shiftRef || combinedFields.shiftRef,
     correctionDetected: currentHasHeadcount || currentHasDirection || currentHasSchedule || currentHasLocation || currentHasOrganization,
     topicReset: shouldResetCompanyDemandConversation(currentText),
     currentText: currentNormalized,
@@ -683,6 +695,23 @@ function hasCompanyDemandCue(text, demandType) {
 
 function explicitCompanyFormHandoff(text) {
   return /\b(?:formu\s+ac|formu\s+goster|forma\s+aktar|mevcut\s+forma|formdan\s+devam|taslagi\s+forma|taslagi\s+goster)\b/iu.test(normalizeDemandIntakeText(text));
+}
+
+function detectShiftIntentMode(text, { shiftRef = '' } = {}) {
+  const normalized = normalizeDemandIntakeText(text);
+  const hasConcreteShiftRef = Boolean(String(shiftRef || '').trim());
+  const explicitNewShift = /\b(?:yeni|yeni\s+bir|sifirdan|sıfırdan)\s+vardiya\b/iu.test(normalized)
+    || /\bvardiya\s+(?:hazirla|olustur|baslat|planla)\b/iu.test(normalized);
+  const existingShiftCue = /\b(?:mevcut|aktif|secili|bu|su)\s+vardiya\b/iu.test(normalized)
+    || /\bvardiya\w*\s*(?:duzenle|guncelle|degistir|duzelt|revize)\b/iu.test(normalized)
+    || /\bvardiya\s*#?\s*[0-9][0-9_-]{0,63}\b/iu.test(normalized);
+  if (hasConcreteShiftRef || (existingShiftCue && !explicitNewShift)) return 'EDIT_EXISTING_SHIFT';
+  return 'CREATE_NEW_SHIFT';
+}
+
+function hasShiftPreparationCue(text, { shiftRef = '' } = {}) {
+  return Boolean(String(shiftRef || '').trim())
+    || /\b(?:vardiya|shift)\w*/iu.test(normalizeDemandIntakeText(text));
 }
 
 export function buildCompanyDemandFormPrep({
@@ -734,18 +763,28 @@ export function buildCompanyDemandFormPrep({
   const extracted = extractDemandIntakeFieldsFromText({ text, priorMessages, ...context });
   const detection = detectDemandIntakeIntent(extracted.sourceText);
   if (!hasCompanyDemandCue(extracted.sourceText, detection.demandType === 'UNCLASSIFIED' ? null : detection.demandType)) return null;
+  const shiftPreparationCue = hasShiftPreparationCue(currentText, { shiftRef: extracted.shiftRef });
+  const demandType = shiftPreparationCue && ['PERSONEL_SERVICE', 'UNCLASSIFIED'].includes(detection.demandType)
+    ? 'SHIFT_BASED_SERVICE'
+    : detection.demandType;
+  const intentMode = demandType === 'SHIFT_BASED_SERVICE'
+    ? detectShiftIntentMode(currentText, { shiftRef: extracted.shiftRef })
+    : null;
 
   const draft = buildDemandIntakeDraft({
     ...context,
     text: extracted.sourceText,
     role: 'COMPANY',
     requesterRole: 'COMPANY',
+    demandType,
     organization: 'Yetkili şirket',
     location: extracted.location,
     headcount: extracted.headcount,
     direction: extracted.direction,
     dateOrFrequency: extracted.dateOrFrequency,
     consentSignal: extracted.consentSignal,
+    shiftRef: extracted.shiftRef,
+    intentMode,
     existingContractRef: extracted.existingContractRef,
     effectiveDate: extracted.effectiveDate,
     notes: extracted.scheduleNote,
@@ -757,6 +796,7 @@ export function buildCompanyDemandFormPrep({
     headcount: draft.collectedFields.headcount || '',
     direction: draft.collectedFields.direction || '',
     dateOrFrequency: draft.collectedFields.dateOrFrequency || '',
+    ...(draft.collectedFields.shiftRef ? { shiftRef: draft.collectedFields.shiftRef } : {}),
     note: extracted.scheduleNote || '',
     clocks: Array.isArray(extracted.clocks) ? extracted.clocks.slice(0, 4) : [],
     weekMask: Number.isInteger(extracted.weekMask) && extracted.weekMask >= 1 && extracted.weekMask <= 127
@@ -784,6 +824,7 @@ export function buildCompanyDemandFormPrep({
     demandType: draft.demandType,
     demandTypeLabel: draft.demandTypeLabel,
     intentType: draft.intentType,
+    intentMode: draft.intentMode,
     confidence: draft.confidence,
     collectedFields: draft.collectedFields,
     missingFields: draft.missingFields,
@@ -827,6 +868,7 @@ export function buildInteractiveShiftDraftFromDemandPrep({
     draftOnly: true,
     noWriteAction: true,
     authorizedScope: prep.authorizedScope,
+    intentMode: prep.intentMode,
     collectedFields,
     missingFields: prep.missingFields,
     warnings: prep.safetyNotes,
@@ -906,7 +948,7 @@ function parseBudgetMajorNumber(rawValue, multiplier = 1) {
 
 function extractBudgetAmountMinor(text) {
   const normalized = normalizeDemandIntakeText(text);
-  const amountPattern = /(?:b(?:u|ü)t(?:c|ç)e(?:m(?:iz)?|yi|ce)?|ayl(?:i|ı)k servis b(?:u|ü)t(?:c|ç)em(?:iz)?|servis b(?:u|ü)t(?:c|ç)esi)?\s*(?:de|da|olarak|olsun|tutar(?:i|ı)?|:)?\s*(\d[\d.,\s]*|bir|iki|uc|dort|be[sş]|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)\s*(bin|milyon)?\s*(tl|lira|liras(?:i|ı)|₺|try)?/iu;
+  const amountPattern = /(?:b(?:u|ü)t(?:c|ç)e(?:m(?:iz)?|yi|ce)?|ayl(?:i|ı)k servis b(?:u|ü)t(?:c|ç)em(?:iz)?|servis b(?:u|ü)t(?:c|ç)esi)?\s*(?:de|da|olarak|olsun|tutar(?:i|ı)?|:)?\s*\b(\d[\d.,\s]*|bir|iki|uc|dort|be[sş]|alti|yedi|sekiz|dokuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan)\b\s*(bin|milyon)?\s*(tl|lira|liras(?:i|ı)|₺|try)?/iu;
   const direct = normalized.match(amountPattern);
   if (!direct) return null;
   const hasBudgetContext = /\b(?:butce\w*|maliyet\w*|harcama plan\w*)\b/u.test(normalized);
@@ -961,7 +1003,7 @@ function extractBudgetContext(text) {
   };
 }
 
-function hasCompanyBudgetCue(text) {
+export function hasCompanyBudgetCue(text) {
   const normalized = normalizeDemandIntakeText(text);
   return /\b(?:butce\w*|maliyet\w*|harcama plan\w*)\b/u.test(normalized)
     || normalized.includes('servis butce');
@@ -1269,7 +1311,13 @@ export function buildDemandIntakeDraft(context = {}) {
   const demandTypeDefinition = resolveDemandTypeDefinition(
     context.demandType || context.serviceType || detection.demandType,
   );
-  const requiredFields = getRequiredFieldsForDemandType(demandTypeDefinition?.id || detection.demandType);
+  const resolvedDemandType = demandTypeDefinition?.id || detection.demandType;
+  const intentMode = resolvedDemandType === 'SHIFT_BASED_SERVICE'
+    ? context.intentMode || detectShiftIntentMode(context.text || detection.sourceText, { shiftRef: context.shiftRef })
+    : null;
+  const requiredFields = getRequiredFieldsForDemandType(resolvedDemandType, {
+    existingShiftEdit: intentMode === 'EDIT_EXISTING_SHIFT',
+  });
   const optionalFields = getOptionalFieldsForDemandType(demandTypeDefinition?.id || detection.demandType);
 
   const collectedFields = Object.freeze({
@@ -1300,6 +1348,7 @@ export function buildDemandIntakeDraft(context = {}) {
     version: COPILOT_DEMAND_INTAKE_VERSION,
     intentType: detection.intentType,
     demandType: demandTypeDefinition?.id || detection.demandType,
+    intentMode,
     demandTypeLabel: demandTypeDefinition?.title || 'Belirsiz talep',
     confidence: detection.confidence,
     executionState: 'draft_only',
