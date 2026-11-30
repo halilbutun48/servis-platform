@@ -78,6 +78,52 @@ For the current M18 acceptance frontier, `seferpakt_clean_demo` is the sole cano
 - `check:docker-lifecycle` and the repo chain's `docker-lifecycle-contract` step inventory disposable containers read-only. New-contract label omissions fail; legacy disposable resources remain an explicit review count and are never auto-removed. Test producers must create a durable lifecycle record before `docker run`, register exact container names, apply the immutable creation-time labels, finalize the record in their `finally`/failure path after evidence is durable, and invoke the exact cleanup tool. The record carries the terminal state because Docker labels cannot be edited after creation; a `running` label is not mutated to claim completion. Producers with mounted database volumes must retain their specialized volume-aware cleanup and are never eligible for the container-only guard.
 - `check:docker-lifecycle-producer` validates the shared producer contract without creating Docker resources by default. An opt-in isolated E2E may use one `--network none`, mountless, volume-less container and must return container/volume/network counts to baseline. If a process is killed or the host fails before `finally`, the lifecycle record and labelled resource are retained for exact-owner recovery; no orphan is eligible for removal without the matching record, expired retention/rollback windows, terminal state, cleanup approval, and no mounts.
 
+### M18–M21 product requirements addendum (2026-11-30)
+
+The user's approved addendum is binding within the existing owners. It does not
+create a milestone, parallel governance/acceptance owner, second calculation
+engine or independent infrastructure.
+
+- M18 covers cross-role commercial, financial and operational consistency;
+  work start/end versus service movement hours; morning pickup/evening
+  distribution; driver duty, stop and conflict context; and the separation of
+  planned, estimated and realized values.
+- M19 covers Turkish work/service-hour semantics, reuse of canonical route/ETA/
+  timing/cost owners, recalculation when the same draft changes, preserved
+  conversation context, targeted missing fields, authorized form readback and
+  parity between `FloatingCopilotDrawer` and `CopilotPanel`.
+- #20 remains the locked future owner for backward route planning, garage/stop
+  timing, passenger comfort, capacity/driver fit, conflict/disruption
+  alternatives and measurable cost/service-quality comparison.
+- #21 remains the locked future owner for preview/effects, ownership and
+  approval freshness, stale/replay/race protection, transactional integrity,
+  cancellation/rollback, readback and audit.
+
+At milestone entry and closure, use the existing `verify:docs`, `verify:repo`,
+affected source regressions and current real-browser role/tenant evidence to
+classify these requirements. Do not reopen closed evidence without concrete
+dependency or regression evidence. M18, M19 and V2 closure remain prerequisites
+for #20; no #20/#21 implementation is pulled forward. #35/#36/#38 remain
+`BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`.
+
+### V2 independent assurance and result-correctness lock (2026-11-30)
+
+Critical calculations are accepted only when their outputs are compared with an
+independent expected result derived from the source facts; the calculation
+engine under test cannot be its own oracle. The acceptance record must also
+prove the user's actual purpose, source/calculation/API/UI consistency,
+cross-role and Sefer Abi consistency, and the applicable financial, route,
+ETA, capacity, personnel, vehicle and driver cross-checks.
+
+For each affected calculation, exercise missing and zero inputs, rounding,
+period boundaries, duplicates, wrong relationships, duty conflicts and a
+changed source input. Follow the change through all dependent calculations and
+readbacks. Fix real defects at the existing canonical owner and register the
+regression in the existing harness/checker/invariant path. A technical green
+result alone cannot mark a scope `PASS` or `CLOSED`; mathematical, semantic and
+functional evidence are all mandatory. This adds no parallel test system and
+does not reopen accepted work without concrete regression evidence.
+
 ## Permanent cross-platform milestone governance
 
 This section is a standing engineering and acceptance standard for M18, M19, M20 and every later milestone. It does not change the active frontier, milestone status, product contract, freeze history or closure ownership.
@@ -235,6 +281,8 @@ Close a milestone only when its actual scope is complete and its applicable evid
 ## Çalışma tarzı
 - Önce plan çıkar, sonra patch uygula.
 - Tek görevde tek problem çöz.
+- Genel kural olarak bir bounded görev tamamlandıktan sonra yeni bir işe kendiliğinden başlanmaz. Ancak kullanıcı aynı ana görev kuyruğunu açıkça yürürlükte tutmuş ve sıradaki adımı bu işin devamı olarak adlandırmışsa, o adım önceden onaylanmış kapsam içi devam kabul edilir; kapsam dışı işe, yeni milestone'a veya paralel state owner'a geçiş yine yasaktır.
+- Bir ana görev kuyruğunda bağımsız bir alt adım gerçek bir yetki/ortam engeline takılırsa, kullanıcı tarafından önceden açıkça onaylanmış aynı kuyruktaki sonraki bağımsız adıma geçilebilir; engellenen adım `NOT_PROVEN`/somut blocker olarak korunur ve geçerli PASS kanıtı yeniden açılmaz.
 - Gereksiz refactor yapma.
 - İhtiyaç dışı dosya taşıma yapma.
 - Büyük archive / history / overlay hareketleri yapma.

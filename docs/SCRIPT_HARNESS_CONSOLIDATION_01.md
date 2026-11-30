@@ -1,6 +1,6 @@
 # SCRIPT HARNESS CONSOLIDATION 01
 
-Tarih: 2026-11-27
+Tarih: 2026-11-29
 Repo: `servis-platform`
 
 ## Bağlayıcı ana çizgi referansı (2026-11-27)
@@ -10,10 +10,10 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 ## 1) Kısa Özet
 
 - Toplam package script entry: `518`
-- Toplam executable tracked file: `2261`
-- Combined registry row: `2779`
-- Root/backend/web/mobile package dağılımı: root `318`, backend `1644`, web `310`, mobile `201`
-- Tools executable dağılımı: tools `306`
+- Toplam executable tracked file: `2272`
+- Combined registry row: `2790`
+- Root/backend/web/mobile package dağılımı: root `318`, backend `1648`, web `316`, mobile `201`
+- Tools executable dağılımı: tools `307`
 - Docs indexed: `69`
 - Public lead milestones: `PUBLIC-LANDING-01 -> PUBLIC-LANDING-PLATFORM-FIRST-01 -> PUBLIC-LANDING-01 FINAL PROMISE CHECK -> LEAD-CAPTURE-01 -> ONBOARDING-REVIEW-01 -> ONBOARDING-REVIEW-01 FINAL AUDIT -> INVITE-BASED-MEMBERSHIP-01 -> VERIFIED-SUPPLIER-01 -> UX-MARKETPLACE-PANELS-01 -> PRODUCT-FLOW-BUTTON-AUDIT-01 -> ...`
 - UX preview milestones: `UX-ROUTE-IMPACT-PREVIEW-COMPACT-01` -> `UX-LIVE-PANEL-COVERAGE-MATRIX-01` -> `UX-SMOKE-PASS-MINUS-EVIDENCE-01` -> `UX-SMOKE-PASS-MINUS-ZERO-01` -> `UX-PREMIUM-CRITICAL-UXFIX-CLEANUP-01` -> `UX-LIVE-PANEL-PREMIUM-SMOKE-01`
@@ -399,7 +399,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 - REMOVE_CANDIDATE: `0`
 - REMOVED: `3`
 - ARCHIVED: `31`
-- NEEDS_REVIEW: `1769`
+- NEEDS_REVIEW: `1780`
 - Duplicate/overlap groups: `8`
 - Product coverage rows: `23`
 - SKIP gerekçesi olan entry: `61`
@@ -420,7 +420,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | LEGACY_COMPAT | 21 |
 | MANUAL_RELEASE_TOOL | 14 |
 | MANUAL_SMOKE | 10 |
-| NEEDS_REVIEW | 1769 |
+| NEEDS_REVIEW | 1780 |
 | REQUIRES_AUTH_SESSION | 11 |
 | REQUIRES_DEVICE | 30 |
 | REQUIRES_ENV | 7 |
@@ -484,7 +484,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | root:check:copilotdispatchactionprep01 | package.json | root | node backend/scripts/copilot_dispatch_action_prep_01_check.js | verify-core | ACTIVE_CORE |  | COPILOT-DISPATCH-ACTION-PREP-01 |  | Breaks canonical verification chain |  |
 | root:check:copilotactionprep01 | package.json | root | node backend/scripts/copilot_action_prep_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-COPILOTACTIONPREP-01 |  | Owner or chain unclear |  |
 | root:check:financialoperationssurfaceandrbac01 | package.json | root | node backend/scripts/financial_operations_surface_and_rbac_01_check.js | verify-core | ACTIVE_CORE |  | FINANCIAL-OPERATIONS-SURFACE-AND-RBAC-01 |  | Breaks canonical verification chain |  |
-| root:check:roomfinancesalaryroompolicy01 | package.json | root | node backend/scripts/room_finance_salary_room_policy_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-ROOMFINANCESALARYROOMPOLICY-01 |  | Owner or chain unclear |  |
+| root:check:roomfinancesalaryroompolicy01 | historical package entry (retired) | root | no current producer; replaced by `root:check:financialoperationssurfaceandrbac01` | retired | RETIRED_HISTORICAL |  | ROOT-CHECK-ROOMFINANCESALARYROOMPOLICY-01 |  | Source-recovery commit 5745a5d1 registered a missing script; canonical ROOM finance/RBAC owner is `financial_operations_surface_and_rbac_01_check.js` |  |
 | root:check:seferpakt2026demorebuild | package.json | root | node backend/scripts/seferpakt_2026_demo_rebuild_check.mjs | review | NEEDS_REVIEW |  | ROOT-CHECK-SEFERPAKT-2026-DEMOREBUILD |  | Owner or chain unclear |  |
 | root:check:operationalcostmodel01 | package.json | root | node backend/scripts/operational_cost_model_01_check.js | verify-core | ACTIVE_CORE |  | ROOT-CHECK-OPERATIONALCOSTMODEL-01 |  | Breaks canonical verification chain |  |
 | root:check:externalcostdataproviderfreshness01 | package.json | root | node backend/scripts/external_cost_data_provider_freshness_01_check.js | review | NEEDS_REVIEW |  | ROOT-CHECK-EXTERNALCOSTDATAPROVIDERFRESHNESS-01 |  | Owner or chain unclear |  |
@@ -1341,6 +1341,9 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | m18_wp07_final_correctives_01_check.mjs | backend/scripts/m18_wp07_final_correctives_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | FINAL |  | Owner or chain unclear |  |
 | m18_wp07_multiturn_continuity_01_check.mjs | backend/scripts/m18_wp07_multiturn_continuity_01_check.mjs | backend |  | review | NEEDS_REVIEW |  | M-18-WP-07-MULTITURN-CONTINUITY-01-CHECK |  | Owner or chain unclear |  |
 | m18check.js | backend/scripts/m18check.js | backend |  | product | ACTIVE_RELEASE_ONLY |  | M-18-CHECK |  | Owner or chain unclear | product check/helper |
+| m19_form_transfer_acceptance_browser.mjs | backend/scripts/m19_form_transfer_acceptance_browser.mjs | backend |  | review | NEEDS_REVIEW |  | M-19-FORM-TRANSFER-ACCEPTANCE-BROWSER |  | Owner or chain unclear |  |
+| m19_isolated_runtime_5601_5602.ps1 | backend/scripts/m19_isolated_runtime_5601_5602.ps1 | backend |  | review | NEEDS_REVIEW |  | M-19-ISOLATED-RUNTIME-5601-5602 |  | Owner or chain unclear |  |
+| m19_revoke_worker_financial_writes.mjs | backend/scripts/m19_revoke_worker_financial_writes.mjs | backend |  | review | NEEDS_REVIEW |  | M-19-REVOKE-WORKER-FINANCIAL-WRITES |  | Owner or chain unclear |  |
 | m19check.js | backend/scripts/m19check.js | backend |  | product | ACTIVE_RELEASE_ONLY |  | M-19-CHECK |  | Owner or chain unclear | product check/helper |
 | m1check.js | backend/scripts/m1check.js | backend | backend:m1check | review | NEEDS_REVIEW |  | M-1-CHECK |  | Owner or chain unclear |  |
 | m20check.js | backend/scripts/m20check.js | backend |  | product | ACTIVE_RELEASE_ONLY |  | M-20-CHECK |  | Owner or chain unclear | product check/helper |
@@ -1903,6 +1906,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | copilotActionPrep.js | backend/src/ai/chat/copilotActionPrep.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-ACTION-PREP |  | Owner or chain unclear |  |
 | copilotAiActionRoadmap.js | backend/src/ai/chat/copilotAiActionRoadmap.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-AI-ACTION-ROADMAP |  | Owner or chain unclear |  |
 | copilotDemandIntake.js | backend/src/ai/chat/copilotDemandIntake.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-DEMAND-INTAKE |  | Owner or chain unclear |  |
+| copilotDemandIntake.roomCostFormPrep.test.js | backend/src/ai/chat/copilotDemandIntake.roomCostFormPrep.test.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-DEMAND-INTAKE-ROOM-COST-FORM-PREP-TEST |  | Owner or chain unclear |  |
 | copilotDemandToAgreementRoadmap.js | backend/src/ai/chat/copilotDemandToAgreementRoadmap.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-DEMAND-TO-AGREEMENT-ROADMAP |  | Owner or chain unclear |  |
 | copilotDispatchActionPrep.js | backend/src/ai/chat/copilotDispatchActionPrep.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-DISPATCH-ACTION-PREP |  | Owner or chain unclear |  |
 | copilotEBlockRuntimeAnswerIntegration.js | backend/src/ai/chat/copilotEBlockRuntimeAnswerIntegration.js | backend |  | review | NEEDS_REVIEW |  | COPILOT-EBLOCK-RUNTIME-ANSWER-INTEGRATION |  | Owner or chain unclear |  |
@@ -2433,6 +2437,8 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | copilotLayerParity.test.js | web/src/components/copilot/copilotLayerParity.test.js | web |  | review | NEEDS_REVIEW |  | COPILOT-LAYER-PARITY-TEST |  | Owner or chain unclear |  |
 | drawerGeometry.continuation91.test.js | web/src/components/copilot/drawerGeometry.continuation91.test.js | web |  | review | NEEDS_REVIEW |  | DRAWER-GEOMETRY-CONTINUATION-91-TEST |  | Owner or chain unclear |  |
 | drawerGeometry.js | web/src/components/copilot/drawerGeometry.js | web |  | review | NEEDS_REVIEW |  | DRAWER-GEOMETRY |  | Owner or chain unclear |  |
+| interactiveDraftCardModel.js | web/src/components/copilot/interactiveDraftCardModel.js | web |  | review | NEEDS_REVIEW |  | INTERACTIVE-DRAFT-CARD-MODEL |  | Owner or chain unclear |  |
+| interactiveDraftCardModel.test.js | web/src/components/copilot/interactiveDraftCardModel.test.js | web |  | review | NEEDS_REVIEW |  | INTERACTIVE-DRAFT-CARD-MODEL-TEST |  | Owner or chain unclear |  |
 | routeContextTranscript.continuation181.test.js | web/src/components/copilot/routeContextTranscript.continuation181.test.js | web |  | review | NEEDS_REVIEW |  | ROUTE-CONTEXT-TRANSCRIPT-CONTINUATION-181-TEST |  | Owner or chain unclear |  |
 | seferAbiAvatarCanvas.js | web/src/components/copilot/seferAbiAvatarCanvas.js | web |  | review | NEEDS_REVIEW |  | SEFER-ABI-AVATAR-CANVAS |  | Owner or chain unclear |  |
 | seferAbiAvatarMotion.js | web/src/components/copilot/seferAbiAvatarMotion.js | web |  | review | NEEDS_REVIEW |  | SEFER-ABI-AVATAR-MOTION |  | Owner or chain unclear |  |
@@ -2529,6 +2535,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | mapCopilotSelection.continuation161.test.js | web/src/panels/driver/mapCopilotSelection.continuation161.test.js | web |  | review | NEEDS_REVIEW |  | MAP-COPILOT-SELECTION-CONTINUATION-161-TEST |  | Owner or chain unclear |  |
 | pinChangeErrorMessage.js | web/src/panels/driver/pinChangeErrorMessage.js | web |  | review | NEEDS_REVIEW |  | PIN-CHANGE-ERROR-MESSAGE |  | Owner or chain unclear |  |
 | pinChangeErrorMessage.test.js | web/src/panels/driver/pinChangeErrorMessage.test.js | web |  | review | NEEDS_REVIEW |  | PIN-CHANGE-ERROR-MESSAGE-TEST |  | Owner or chain unclear |  |
+| pinChangePanel.test.js | web/src/panels/driver/pinChangePanel.test.js | web |  | review | NEEDS_REVIEW |  | PIN-CHANGE-PANEL-TEST |  | Owner or chain unclear |  |
 | routePanelBoardingChangeCopilotSelection.test.js | web/src/panels/driver/routePanelBoardingChangeCopilotSelection.test.js | web |  | review | NEEDS_REVIEW |  | ROUTE-PANEL-BOARDING-CHANGE-COPILOT-SELECTION-TEST |  | Owner or chain unclear |  |
 | todaySelectionLifecycle.js | web/src/panels/driver/todaySelectionLifecycle.js | web |  | review | NEEDS_REVIEW |  | TODAY-SELECTION-LIFECYCLE |  | Owner or chain unclear |  |
 | todaySelectionLifecycle.test.js | web/src/panels/driver/todaySelectionLifecycle.test.js | web |  | review | NEEDS_REVIEW |  | TODAY-SELECTION-LIFECYCLE-TEST |  | Owner or chain unclear |  |
@@ -2631,6 +2638,8 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | roomProfitabilityPresentation.test.js | web/src/panels/shared/roomProfitabilityPresentation.test.js | web |  | review | NEEDS_REVIEW |  | ROOM-PROFITABILITY-PRESENTATION-TEST |  | Owner or chain unclear |  |
 | roomQuoteCostBreakdown.js | web/src/panels/shared/roomQuoteCostBreakdown.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-COST-BREAKDOWN |  | Owner or chain unclear |  |
 | roomQuoteCostBreakdown.test.js | web/src/panels/shared/roomQuoteCostBreakdown.test.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-COST-BREAKDOWN-TEST |  | Owner or chain unclear |  |
+| roomQuoteFloorFormPrep.js | web/src/panels/shared/roomQuoteFloorFormPrep.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-FLOOR-FORM-PREP |  | Owner or chain unclear |  |
+| roomQuoteFloorFormPrep.test.js | web/src/panels/shared/roomQuoteFloorFormPrep.test.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-FLOOR-FORM-PREP-TEST |  | Owner or chain unclear |  |
 | roomQuoteRequestContext.js | web/src/panels/shared/roomQuoteRequestContext.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-REQUEST-CONTEXT |  | Owner or chain unclear |  |
 | roomQuoteRequestContext.test.js | web/src/panels/shared/roomQuoteRequestContext.test.js | web |  | review | NEEDS_REVIEW |  | ROOM-QUOTE-REQUEST-CONTEXT-TEST |  | Owner or chain unclear |  |
 | roomScenarioQuoteBinding.js | web/src/panels/shared/roomScenarioQuoteBinding.js | web |  | review | NEEDS_REVIEW |  | ROOM-SCENARIO-QUOTE-BINDING |  | Owner or chain unclear |  |
@@ -2671,6 +2680,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | copilotSelection.js | web/src/utils/copilotSelection.js | web |  | review | NEEDS_REVIEW |  | COPILOT-SELECTION |  | Owner or chain unclear |  |
 | copilotSelection.test.js | web/src/utils/copilotSelection.test.js | web |  | review | NEEDS_REVIEW |  | COPILOT-SELECTION-TEST |  | Owner or chain unclear |  |
 | copilotSharedState.js | web/src/utils/copilotSharedState.js | web |  | review | NEEDS_REVIEW |  | COPILOT-SHARED-STATE |  | Owner or chain unclear |  |
+| copilotSharedState.test.js | web/src/utils/copilotSharedState.test.js | web |  | review | NEEDS_REVIEW |  | COPILOT-SHARED-STATE-TEST |  | Owner or chain unclear |  |
 | dashboardBulk.js | web/src/utils/dashboardBulk.js | web |  | review | NEEDS_REVIEW |  | DASHBOARD-BULK |  | Owner or chain unclear |  |
 | dashboardBulk.test.js | web/src/utils/dashboardBulk.test.js | web |  | review | NEEDS_REVIEW |  | DASHBOARD-BULK-TEST |  | Owner or chain unclear |  |
 | dashboardBulkQuery.js | web/src/utils/dashboardBulkQuery.js | web |  | review | NEEDS_REVIEW |  | DASHBOARD-BULK-QUERY |  | Owner or chain unclear |  |
@@ -3221,6 +3231,7 @@ Harness/checker sahipliği [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`
 | pack_phase_m59_m66.ps1 | tools/packs/living/pack_phase_m59_m66.ps1 | tools |  | review | NEEDS_REVIEW |  | PACK-PHASE-M-59-M-66 |  | Owner or chain unclear |  |
 | pack_phase_m67_m75.ps1 | tools/packs/living/pack_phase_m67_m75.ps1 | tools |  | review | NEEDS_REVIEW |  | PACK-PHASE-M-67-M-75 |  | Owner or chain unclear |  |
 | pack_phase_m76_m81.ps1 | tools/packs/living/pack_phase_m76_m81.ps1 | tools |  | review | NEEDS_REVIEW |  | PACK-PHASE-M-76-M-81 |  | Owner or chain unclear |  |
+| register_docker_lifecycle_periodic_task.ps1 | tools/register_docker_lifecycle_periodic_task.ps1 | tools | root:install:docker-lifecycle-periodic | review | NEEDS_REVIEW |  | REGISTER-DOCKER-LIFECYCLE-PERIODIC-TASK |  | Owner or chain unclear |  |
 | reset-and-pack.ps1 | tools/reset-and-pack.ps1 | tools |  | review | NEEDS_REVIEW |  | RESET-AND-PACK |  | Owner or chain unclear |  |
 | reset-dev.ps1 | tools/reset-dev.ps1 | tools | root:dev:reset | review | NEEDS_REVIEW |  | RESET-DEV |  | Owner or chain unclear |  |
 | run_all_checks.ps1 | tools/run_all_checks.ps1 | tools |  | review | NEEDS_REVIEW |  | RUN-ALL-CHECKS |  | Owner or chain unclear |  |

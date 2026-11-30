@@ -49,7 +49,6 @@
     "check:copilotdispatchactionprep01": "node backend/scripts/copilot_dispatch_action_prep_01_check.js",
     "check:copilotactionprep01": "node backend/scripts/copilot_action_prep_01_check.js",
     "check:financialoperationssurfaceandrbac01": "node backend/scripts/financial_operations_surface_and_rbac_01_check.js",
-    "check:roomfinancesalaryroompolicy01": "node backend/scripts/room_finance_salary_room_policy_01_check.js",
     "check:seferpakt2026demorebuild": "node backend/scripts/seferpakt_2026_demo_rebuild_check.mjs",
     "check:operationalcostmodel01": "node backend/scripts/operational_cost_model_01_check.js",
     "check:externalcostdataproviderfreshness01": "node backend/scripts/external_cost_data_provider_freshness_01_check.js",

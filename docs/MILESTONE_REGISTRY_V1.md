@@ -14,6 +14,27 @@ The older milestone overlays below are historical freeze/provenance material and
 
 The user-approved development baseline is [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). Milestone entry and closure continue to use the existing `verify:docs` / `verify:repo` chain; this record does not replace milestone ownership or historical freeze evidence. Changes require explicit user approval.
 
+### M18–M21 product requirements addendum (2026-11-30)
+
+The user-approved M18–M21 requirements are an additive contract overlay on the
+existing milestone owners, not a new milestone or governance system. M18 owns
+cross-role commercial/financial/operational consistency and the distinction
+between work hours and service movement hours. M19 owns Turkish natural-language
+interpretation, canonical timing/cost reuse, draft-context continuity,
+authorized form handoff and readback across both Sefer Abi surfaces. #20 remains
+the locked future owner for backward route planning, stop/garage timing,
+comfort/capacity/driver-fit, disruption alternatives and measurable economic /
+service-quality comparison. #21 remains the locked future owner for controlled
+preview, approval freshness, stale/replay/race protection, transactional
+integrity, rollback, readback and audit.
+
+These requirements do not reopen closed evidence, change the active frontier,
+create a second calculation owner or authorize early #20/#21 implementation.
+The existing acceptance ledger, `verify:docs` / `verify:repo` chain and affected
+role/browser regressions remain the only evidence path. M18/M19 closure remains
+required before #20 begins; #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and
+`SAFE_TO_PROMOTE=false`.
+
 ## Current variable-progress pointer (2026-10-14)
 
 Milestone contract and freeze provenance remain owned by this registry. The latest mutable M18/ROOM progress, WP-08 recovery boundary and next frontier are maintained only in [docs/NEXT_BACKLOG_V1.md](NEXT_BACKLOG_V1.md); historical HEAD/status overlays below are not a replacement for that current handoff.
@@ -499,9 +520,11 @@ execution evidence separate from ChatGPT review and must cover all eight roles,
 visible task result, timing, clicks/steps, manual input, errors/recovery,
 mobile/responsive use, navigation and Sefer Abi/selected-record context.
 
-`docs/AGENTS.md` is unchanged. Its real-browser, source/runtime provenance,
-security/KVKK, public-same-build where applicable, no-write and durable
-regression requirements remain in force. This method decision does not relax
+`docs/AGENTS.md` retains its canonical rules and now explicitly clarifies that
+a user-approved next step in an already approved main task queue is an
+in-scope continuation, not an unrelated self-start. Its real-browser,
+source/runtime provenance, security/KVKK, public-same-build where applicable,
+no-write and durable regression requirements remain in force. This method decision does not relax
 canonical public security, D-FIN-01, dispatch, repository exit or #19 gates.
 
 Current status is `M18_AI_ASSISTED_UX_ACCEPTANCE = NOT_PROVEN`: CONT-09's

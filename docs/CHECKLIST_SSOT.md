@@ -18,6 +18,59 @@ Before milestone start and closure, read [`SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-
 > Güncel doğrulanmış baz `tools\pack.ps1 -To 89` ve `MASTER PACK PASS OK (M0->M89)` çizgisidir.
 > Tarihsel tam master anchor `tools\pack.ps1 -To 79` olarak korunur; bu anchor güncel üst hattı inkâr etmez.
 
+### M18–M21 product requirements addendum (2026-11-30)
+
+This checklist records the user's approved requirements against the existing
+owners; it does not create a new milestone, ledger, checker or calculation
+engine. The active frontier and existing acceptance ledger must classify each
+claim as `PASS`, `PASS_WITH_SCOPE` or `NOT_PROVEN` using current source/runtime,
+real browser role/tenant evidence and the affected regression.
+
+- **M18 product integrity:** cross-role commercial/financial/operational
+  consistency; work hours separate from service movement hours; morning pickup,
+  evening drop-off, driver duty/stop/conflict context; planned, estimated and
+  realized values remain separate.
+- **M19 Sefer Abi:** Turkish work/service-hour separation; canonical route,
+  ETA, timing and cost reuse; context-preserving recalculation; targeted
+  missing-information questions; form handoff/readback; identical behavior in
+  `FloatingCopilotDrawer` and `CopilotPanel`.
+- **#20 locked future owner:** backward route timing, comfort/capacity/driver
+  fit, conflict/disruption alternatives and measurable cost/service-quality
+  comparison. Do not start before M18/M19/V2 closure.
+- **#21 locked future owner:** preview/effects, ownership and approval freshness,
+  stale/replay/race guards, transaction integrity, cancellation/rollback,
+  readback and audit. Do not pull controlled action execution into M18/M19.
+- **V2 gates:** single calculation owner and living canonical DEMO, change
+  impact, durable regression, source/runtime identity, real browser acceptance,
+  Docker/backup safety, 15,000 TL monthly ceiling and 50 GB normal development
+  disk target.
+
+Existing closed checks are not reopened without concrete dependency or
+regression evidence. Applicable verification remains `verify:docs`,
+`verify:repo`, affected source tests and the existing real-browser acceptance
+chain.
+
+### V2 independent assurance checklist
+
+For every critical calculation in an affected acceptance, attach all of the
+following to the existing evidence record:
+
+- an independent expected result derived from fixed source inputs, separate from
+  the implementation under test;
+- the real user purpose and the source-record → calculation → API → UI → related
+  role/Sefer Abi readback chain;
+- applicable cross-checks for finance, hakediş, invoice, collection, cost,
+  profitability, route, ETA, capacity, personnel, vehicle and driver results;
+- boundary evidence for missing/zero values, rounding, period differences,
+  duplicates, wrong relationships, duty conflicts and changed inputs;
+- proof that dependent results update consistently after a source change, plus a
+  durable regression at the existing canonical harness/checker/invariant owner.
+
+Missing mathematical, semantic or functional evidence keeps the scope
+`NOT_PROVEN` or `PASS_WITH_SCOPE`; checker/API success alone is insufficient.
+This checklist extends the existing acceptance chain and creates no parallel
+test infrastructure or evidence owner.
+
 ## Aktif hat
 - #3 `HAKEDIS-INVOICE-RECONCILIATION-PREVIEW-01` aktif ürün hattıdır; canonical contract: `docs/HAKEDIS_INVOICE_RECONCILIATION_PREVIEW_01.md`.
 - #3 saf kontrolü: `npm run check:hakedisinvoicereconciliationpreview01`; gerçek API/DB kabulü: `npm run accept:hakedisinvoicereconciliationpreview01`.

@@ -91,6 +91,83 @@ M19 isolated functional acceptance is `PASS` for the bounded ROOM/COMPANY natura
 
 The next controlled candidate must use the current M18/M19 source together, a clean empty DEMO database, the full applicable migration chain, separate migrator/app/worker/read-only roles, canonical seed, affected real-role acceptance and rollback/lifecycle evidence. Existing canonical resources remain protected until that candidate is proven. M18 mandatory security gates #35/#36/#38 remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`; no later record may relabel them PASS.
 
+## M18_M19_M20_M21_PRODUCT_REQUIREMENTS_ADDENDUM (2026-11-30)
+
+This user-approved addendum extends the existing milestone contracts and does
+not create a milestone, parallel governance owner, second calculation engine or
+independent infrastructure. Historical acceptance receipts remain immutable;
+only directly affected open scope may be evaluated against these requirements.
+
+### M18 — product integrity and time semantics
+
+- Commercial, financial and operational records remain consistent across
+  `ROOM`, `COMPANY`, `DRIVER` and `PERSONEL` within the existing tenant,
+  approval, audit and source-lineage boundaries.
+- Work start/end hours are distinct from service movement hours. Morning
+  collection and evening distribution may be shown only when the canonical
+  route, stop and timing owners provide them; planned, estimated and realized
+  values remain separate.
+- Driver duty windows, stop times and conflict checks use the existing shift,
+  agreement, route and reservation owners. No unproven garage, pickup,
+  drop-off, rest or safety-buffer time is invented.
+
+### M19 — Sefer Abi natural language and form preparation
+
+- Turkish work-hour and service-hour intent is separated at the existing
+  demand-preparation owner. Existing canonical route, ETA, timing and cost
+  owners remain authoritative; changed user input refreshes the same draft
+  context instead of creating a second draft.
+- Missing, calculated, verified and estimated values are visibly distinct.
+  Authorized form handoff and real readback remain required, and the
+  `FloatingCopilotDrawer` and `CopilotPanel` use the same canonical behavior.
+
+### M20 — route and dispatch intelligence (future locked owner)
+
+The existing #20 owner covers backward planning from work start, evening
+distribution, garage and stop timing, passenger comfort, capacity/driver
+fitness, conflicts, disruption alternatives, ETA integration and measurable
+cost/service-quality comparison. An infeasible plan must explain why. The
+priority order is safety/feasibility, on-time service, passenger comfort,
+economic efficiency and resource efficiency. These requirements do not start
+#20 during M18/M19 closure.
+
+### M21 — controlled action safety (future locked owner)
+
+The existing #21 owner covers preview/effects, role/tenant/record ownership,
+explicit approval, freshness and suitability at approval time, stale-draft and
+replay/race protection, transactional integrity, cancellation/rollback where
+supported, real readback and audit evidence. These requirements do not expand
+M18/M19 draft-only or no-business-write boundaries.
+
+### V2 preservation and acceptance mapping
+
+All four areas use the existing single canonical calculation owner, living
+`seferpakt_clean_demo`, change-impact registry, durable regressions,
+source/runtime identity, real role-based browser acceptance, Docker lifecycle,
+backup safety, the 15,000 TL monthly infrastructure ceiling and the 50 GB
+normal development-disk target. Milestone-specific evidence remains owned by
+the existing active frontier and acceptance ledger; no parallel ledger or
+counter is created. `verify:docs`, `verify:repo`, affected source tests and
+current real-browser evidence are required at the existing milestone gates.
+
+### V2 independent assurance and result correctness
+
+Critical calculations are compared with an independent expected result derived
+from the input records; the tested calculation owner is never its own oracle.
+The acceptance chain must establish the real user purpose and consistency from
+source record through calculation, API, visible UI, related roles and Sefer Abi.
+Where applicable, finance, hakediş, invoice, collection, cost, profitability,
+route, ETA, capacity, personnel, vehicle and driver outputs are cross-checked
+against one another.
+
+Each affected calculation also covers missing and zero values, rounding, period
+differences, duplicate or wrongly related records, duty conflicts and changed
+inputs. A source change must update every dependent result or fail closed. Real
+defects are fixed at the canonical owner and bound to the existing regression,
+harness, checker or invariant path. A scope remains `NOT_PROVEN` or
+`PASS_WITH_SCOPE` until mathematical, semantic and functional evidence all
+exist; a technical test result alone cannot mark it `PASS` or `CLOSED`.
+
 ## BINDING_MAINLINE_DECISION_RECORD_V2 (2026-11-27)
 
 The user-approved binding decision reference is [`docs/SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md`](SeferPakt_Ana_Cizgi_Karar_Kaydi_2026-11-27.md). It governs the single living DEMO, six-core-service baseline, milestone entry/closure checks, lifecycle, acceptance and change-control boundaries without becoming a parallel SSOT. Existing `verify:docs` and `verify:repo` checks enforce the reference; only explicit user approval may change binding decisions.

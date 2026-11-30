@@ -1,5 +1,46 @@
 # NEXT BACKLOG V1
 
+## M18–M21 product requirements addendum — 2026-11-30
+
+The user-approved requirements are now part of the existing active-frontier
+contract. They do not create a milestone, parallel governance owner, second
+calculation engine or independent infrastructure, and they do not reopen
+completed evidence.
+
+- **M18:** preserve cross-role commercial/financial/operational consistency;
+  distinguish work start/end from service movement hours; keep morning pickup,
+  evening distribution, driver duty/stop/conflict and planned/estimated/realized
+  values within the existing canonical owners.
+- **M19:** keep Turkish work/service-hour semantics, canonical route/ETA/timing/
+  cost reuse, context-preserving recalculation, targeted missing-field questions,
+  authorized form handoff/readback and parity across both Sefer Abi surfaces.
+- **#20:** the existing locked owner covers backward route planning, garage/stop
+  times, comfort, capacity/driver fit, conflicts, disruption alternatives and
+  measurable cost/service-quality comparison. It remains deferred until M18,
+  M19 and V2 final acceptance are complete.
+- **#21:** the existing locked owner covers controlled preview, ownership and
+  approval freshness, stale/replay/race protection, transaction integrity,
+  cancellation/rollback, readback and audit. It is not pulled into M18/M19.
+- **V2:** use the single canonical calculation owner and living DEMO, existing
+  change-impact and regression mechanisms, source/runtime identity, real
+  browser role acceptance, Docker/backup safety, the 15,000 TL monthly budget
+  ceiling and 50 GB normal development-disk target.
+
+V2 independent assurance is a mandatory acceptance discipline across the
+existing frontier: critical calculations require an independent expected result
+from source facts, functional user-purpose evidence, cross-layer and cross-role
+consistency, boundary cases, changed-input propagation and a durable regression
+at the canonical owner. Unsupported mathematical, semantic or functional
+claims remain `NOT_PROVEN`/`PASS_WITH_SCOPE`; this does not reopen closed work
+or create a new test owner.
+
+The current next action remains the existing bounded frontier below. This
+scope-only record is
+`docs/evidence/m18-m21-product-requirements-addendum-20261130.json`.
+Evidence is still recorded through the existing acceptance ledger/checklist and
+current `verify:docs` / `verify:repo` chain; no parallel ledger or broad audit
+is added.
+
 ## Post-overnight independent closure — 2026-11-29
 
 This bounded continuation preserves the completed commercial chain and the

@@ -1,0 +1,158 @@
+{
+  "recordType": "PRODUCT_REQUIREMENTS_ADDENDUM",
+  "recordId": "M18-M21-PRODUCT-REQUIREMENTS-ADDENDUM-20261130",
+  "approvedAt": "2026-11-30",
+  "source": "user-approved continuation",
+  "stateOwner": "existing canonical owners only",
+  "newMilestone": false,
+  "parallelGovernance": false,
+  "secondCalculationEngine": false,
+  "independentInfrastructure": false,
+  "historicalAcceptanceReopened": false,
+  "requirements": {
+    "M18": [
+      "cross-role commercial, financial and operational consistency",
+      "work start/end hours distinct from service movement hours",
+      "morning pickup and evening distribution timing",
+      "driver duty, stop timing and conflict checks",
+      "ROOM/COMPANY/DRIVER/PERSONEL timing synchronization",
+      "planned, estimated and realized values remain separate"
+    ],
+    "M19": [
+      "Turkish work-hour and service-hour separation",
+      "reuse canonical route, ETA, timing and cost owners",
+      "same-draft context preservation and recalculation",
+      "targeted missing-information questions",
+      "authorized form handoff and real readback",
+      "equal behavior in FloatingCopilotDrawer and CopilotPanel"
+    ],
+    "M20": [
+      "backward morning collection planning and evening distribution",
+      "garage/stop/personnel timing and passenger comfort",
+      "capacity, driver fitness, conflicts and disruption alternatives",
+      "ETA integration and measurable cost/service-quality comparison",
+      "explicit infeasibility explanation"
+    ],
+    "M21": [
+      "preview and effects",
+      "role/tenant/record ownership and explicit approval",
+      "freshness, stale-draft, replay and race protection",
+      "transaction integrity, cancellation/rollback, readback and audit"
+    ],
+    "V2": [
+      "single canonical calculation owner and living canonical DEMO",
+      "change-impact and durable regression protection",
+      "source/runtime identity and real role-based browser acceptance",
+      "Docker lifecycle and backup safety",
+      "15000 TL monthly infrastructure ceiling",
+      "50 GB normal development disk target"
+    ]
+  },
+  "existingVerificationPath": [
+    "npm run verify:docs",
+    "npm run verify:repo",
+    "affected source regressions",
+    "current real-browser role/tenant acceptance"
+  ],
+  "regressionScope": {
+    "M18": {
+      "canonicalOwners": [
+        "backend/src/services/shiftRouteState.js",
+        "backend/src/services/routeEtaService.js",
+        "backend/src/services/agreementConflict.js",
+        "backend/src/services/reservationConflict.js",
+        "backend/src/finance/servicePeriodPlanning.js",
+        "backend/src/finance/roomProfitabilityAndQuoteFloor.js"
+      ],
+      "requiredBoundaries": [
+        "planned-versus-estimated-versus-realized separation",
+        "driver/vehicle/shift conflict safety",
+        "ROOM/COMPANY/DRIVER/PERSONEL tenant and role consistency"
+      ]
+    },
+    "M19": {
+      "canonicalOwners": [
+        "backend/src/ai/chat/copilotDemandIntake.js",
+        "backend/src/ai/service.js",
+        "web/src/components/copilot/InteractiveDraftCard.jsx",
+        "web/src/components/copilot/interactiveDraftCardModel.js",
+        "web/src/components/copilot/FloatingCopilotDrawer.jsx",
+        "web/src/panels/shared/CopilotPanel.jsx",
+        "web/src/panels/company/guidedPlanModalUtils.js"
+      ],
+      "requiredBoundaries": [
+        "work-hours/service-movement semantic separation",
+        "same-draft context and recalculation",
+        "draft-only, authorized form handoff, readback and no business write",
+        "both Sefer Abi surfaces"
+      ]
+    },
+    "V2": {
+      "canonicalOwners": [
+        "backend/scripts/lib/changeImpactRegistryV1.js",
+        "backend/scripts/run_repo_check_chain.js",
+        "docs/AGENTS.md",
+        "docs/PRIMER_SSOT.md"
+      ],
+      "requiredBoundaries": [
+        "single calculation owner",
+        "source/runtime identity",
+        "durable regression and real-browser acceptance",
+        "Docker lifecycle and backup safety"
+      ]
+    },
+    "M20_M21": {
+      "status": "LOCKED_FUTURE_SCOPE",
+      "requiredAction": "Do not implement until M18/M19/V2 closure and the existing roadmap gate allow the next milestone."
+    }
+  },
+  "independentAssurance": {
+    "mandatory": true,
+    "oracle": "Independent expected results are derived from source facts or a separately attributable reference; the tested calculation owner is not its own oracle.",
+    "requiredEvidence": [
+      "real user purpose and semantic outcome",
+      "source record to calculation to API to UI to related-role and Sefer Abi consistency",
+      "cross-checks across finance, hakediş, invoice, collection, cost, profitability, route, ETA, capacity, personnel, vehicle and driver outputs where applicable",
+      "missing and zero inputs, rounding, period differences, duplicates, wrong relationships, duty conflicts and changed-input cases",
+      "dependent recalculation after source mutation",
+      "canonical-owner regression in the existing harness/checker/invariant path"
+    ],
+    "statusRule": "Without mathematical, semantic and functional evidence, retain NOT_PROVEN or PASS_WITH_SCOPE; never mark PASS or CLOSED from a technical green result alone.",
+    "noParallelInfrastructure": true,
+    "historicalEvidenceReopened": false
+  },
+  "provenanceReconciliation": {
+    "status": "PASS",
+    "resolvedAt": "2026-11-30",
+    "producer": "backend/scripts/package_ownership_delta_01_check.js",
+    "before": {
+      "unownedDelta": 25,
+      "unexplainedDelta": 0,
+      "interpretation": "The reported unowned delta included 25 touched-path identity-hash failures; unexplained delta counted only paths without an owner record."
+    },
+    "resolution": "The existing M18/M19 ownership manifest entries were retained and their rawSha256/normalizedSha256 values were reconciled to the actual current file bytes. No owner, acceptance, lifecycle, wildcard, ignore or user-WIP exclusion was added.",
+    "after": {
+      "unownedDelta": 0,
+      "unexplainedDelta": 0,
+      "negativeCases": "10/10",
+      "positiveCases": "7/7",
+      "lifecycleRegressions": "11/11",
+      "dependencyRegressions": "2/2",
+      "evidenceMatrixRegressions": "5/5",
+      "evidenceMatrix": "backend/artifacts/repo-audit/m18-ownership-evidence-reconciliation-20261009.json",
+      "evidenceMatrixSha256": "94E308BB39F40A0825BAD1B82B5DD3D4B3E72A23FA6BE6F46415BC00F1C58CCC"
+    },
+    "historicalAcceptanceReopened": false,
+    "gateRelaxed": false,
+    "artificialHashUpdate": false
+  },
+  "acceptancePolicy": "This record scopes existing acceptance owners; it is not a PASS receipt and does not replace the existing acceptance ledger.",
+  "lockedGates": {
+    "M18_M19_V2_before_M20": true,
+    "M35": "BLOCKING_NOT_PROVEN",
+    "M36": "BLOCKING_NOT_PROVEN",
+    "M38": "BLOCKING_NOT_PROVEN",
+    "SAFE_TO_PROMOTE": false
+  },
+  "ledgerNote": "The historical ledger path named by repository governance is not present in this checkout; no replacement ledger was created. The existing active frontier, checklist and historical evidence remain authoritative."
+}

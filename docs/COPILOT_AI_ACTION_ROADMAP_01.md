@@ -9,6 +9,30 @@ M18 is the accepted screen-grounded `ANLAT → GÖSTER → BİRLİKTE YAP` found
 
 `#19` owns form/action preparation, `#20` dispatch/optimizer preparation, `#21` controlled approval/execution, `#22–#29` voice on the same task state, `#30–#33` proactive/agentic extensions, and `#39` exhaustive all-role integrated acceptance. M18 does not silently execute critical business writes and does not claim #39 coverage.
 
+## User-approved M18–M21 product requirements addendum (2026-11-30)
+
+This is an additive clarification of the existing owners, not a new milestone,
+assistant architecture, calculation engine or acceptance owner.
+
+- M18 preserves cross-role commercial/financial/operational consistency and
+  keeps work start/end hours distinct from service movement, pickup, drop-off,
+  driver-duty and conflict timing. Planned, estimated and realized values stay
+  separate.
+- M19 interprets Turkish work/service hours at the existing semantic and draft
+  owners, reuses canonical route/ETA/timing/cost results, preserves the same
+  conversation draft as inputs change, asks only targeted missing questions,
+  and requires authorized form handoff/readback on both Sefer Abi surfaces.
+- #20 remains the future owner for backward planning, garage/stop timing,
+  passenger comfort, capacity/driver fit, conflict/disruption alternatives and
+  measurable cost/service-quality comparisons.
+- #21 remains the future owner for preview/effects, ownership and approval
+  freshness, stale/replay/race protection, transactional integrity,
+  cancellation/rollback, readback and audit.
+
+The existing no-write, RBAC, tenant, KVKK, evidence and human-approval
+boundaries remain unchanged. M18/M19/V2 closure must finish before #20 starts;
+no #20/#21 implementation is pulled into this roadmap stage.
+
 ## docs/check milestone
 - Bu doküman Sefer Abi / Copilot için gelecekteki AI action phase modelini kilitler.
 - Bu milestone runtime AI action açmaz; tool execution, write-action dispatcher, otomatik işlem ve kritik write yolları kapalı kalır.

@@ -11,6 +11,51 @@ The canonical state owners remain unchanged:
 - `docs/PRIMER_SSOT.md` is the canonical living product/execution primer.
 - `docs/LOCKED_INVARIANT_REGISTRY_V1.json` and its violation ledger own locked-invariant status.
 
+## M18–M21 product requirements addendum (2026-11-30)
+
+The user's approved M18–M21 requirements are applied through the existing
+state owners only. They do not create a new milestone, parallel governance or
+acceptance ledger, second calculation engine or independent infrastructure.
+
+- M18: preserve cross-role commercial/financial/operational consistency,
+  separate work hours from service movement hours, keep pickup/distribution and
+  driver duty/stop/conflict context canonical, and separate planned, estimated
+  and realized values.
+- M19: keep Turkish work/service-hour interpretation, canonical route/ETA/
+  timing/cost reuse, same-draft context and recalculation, targeted missing
+  fields, authorized form handoff/readback and equal behavior in both Sefer Abi
+  surfaces.
+- #20 remains the locked future owner for backward route planning, garage/stop
+  timing, passenger comfort, capacity/driver fit, conflict/disruption
+  alternatives and measurable cost/service-quality comparison.
+- #21 remains the locked future owner for controlled preview, ownership and
+  approval freshness, stale/replay/race protection, transaction integrity,
+  rollback, readback and audit.
+
+Use the existing `verify:docs` / `verify:repo` chain, affected regressions and
+real role/tenant browser evidence. Do not reopen proven acceptance without
+concrete dependency or regression evidence. M18/M19/V2 closure precedes #20;
+future #20/#21 requirements must not be implemented early. `#35/#36/#38`
+remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`.
+
+## V2 independent assurance and result-correctness lock (2026-11-30)
+
+Every current and future milestone must verify critical calculations against an
+independent expected result derived from the input facts, not by asking the
+tested calculation owner to produce its own oracle. Acceptance must cover the
+real user's purpose, source-to-calculation-to-API-to-UI consistency, related
+role and Sefer Abi readback, and cross-checks among finance, hakediş, invoice,
+collection, cost, profitability, route, ETA, capacity, personnel, vehicle and
+driver results where the changed behavior reaches them.
+
+Boundary cases must include missing and zero values, rounding and period
+differences, duplicates, wrong relationships, duty conflicts and changed
+inputs. A source mutation must be followed through every affected canonical
+calculation and visible result. Confirmed defects are fixed at their canonical
+owner and added to the existing harness/checker/invariant regression path; no
+parallel test infrastructure is created. Mathematical, semantic and functional
+evidence are all required before a scope is marked `PASS` or `CLOSED`.
+
 Do not create a competing governance registry, state owner or platform-specific interpretation of these rules. Preserve the current repository/source precedence, locked product and security decisions, immutable evidence, and the existing 40-step closure chain.
 
 ## Binding mainline decision record (2026-11-27)
