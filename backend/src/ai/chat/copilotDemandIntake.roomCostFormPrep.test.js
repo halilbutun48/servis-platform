@@ -525,6 +525,30 @@ test('COMPANY çalışma saatlerini servis hareket saatlerinden ayırır', () =>
   assert.ok(!Object.prototype.hasOwnProperty.call(result?.collectedFields || {}, 'startTime'));
 });
 
+test('COMPANY doğal çalışma saati talebi semantic router üzerinden aynı taslağa bağlanır', async () => {
+  const result = await runCopilotFoundation({
+    intent: 'CHAT_HELP',
+    entityType: 'screen',
+    entityId: 1,
+    user: { id: 9004, role: 'COMPANY', companyId: 44, companyKind: 'COMPANY', sessionVersion: 1 },
+    screenContext: { id: 1, path: '/company', label: 'Planlama Merkezi', role: 'COMPANY', surfaceRole: 'COMPANY' },
+    authSessionId: 'company-work-hours-semantic-router-test',
+    message: 'Yeni servis talebim için personelim sabah 8de işe başlıyor, akşam 5te çıkıyor; bunlar çalışma saatidir, servis hareket saatlerini buna göre hazırla.',
+  });
+
+  assert.equal(result?.semanticPlan?.family, 'COMPANY_DEMAND_FORM_PREP');
+  assert.equal(result?.demandDraft?.collectedFields?.workStartTime, '08:00');
+  assert.equal(result?.demandDraft?.collectedFields?.workEndTime, '17:00');
+  assert.deepEqual(result?.demandDraft?.formHandoff?.prefill?.workHours, {
+    startTime: '08:00',
+    endTime: '17:00',
+    source: 'user',
+  });
+  assert.deepEqual(result?.demandDraft?.formHandoff?.prefill?.clocks, []);
+  assert.equal(result?.draftOnly, true);
+  assert.equal(result?.noWriteAction, true);
+});
+
 test('çalışma saati ayrımı ortak vardiya kartında servis slotu üretmez', () => {
   const draft = buildInteractiveShiftDraftFromDemandPrep({
     user: { role: 'COMPANY', companyId: 44 },

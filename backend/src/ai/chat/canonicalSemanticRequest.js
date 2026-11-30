@@ -158,7 +158,10 @@ function hasCompanyDemandFormPrepCue({ text, user, screenContext } = {}) {
   if (String(user?.role || '').toUpperCase() !== 'COMPANY') return false;
   if (!/^\/company(?:\/|$)/iu.test(String(screenContext?.path || ''))) return false;
   const value = normalize(text);
-  const demandNoun = /\b(?:personel\s+servis\p{L}*|calisan\s+servis\p{L}*|personel\s+talep\p{L}*|servis\s+talep\p{L}*)\b/iu.test(value);
+  // Turkish consonant softening turns "talep" into "talebim/talebe" in
+  // ordinary user phrasing. Keep the cue narrow to the demand noun so a
+  // generic mention of a service cannot open a draft by itself.
+  const demandNoun = /\b(?:personel\s+servis\p{L}*|calisan\s+servis\p{L}*|personel\s+tal(?:ep|eb)\p{L}*|servis\s+tal(?:ep|eb)\p{L}*)\b/iu.test(value);
   const preparationCue = /\b(?:hazir\p{L}*|olustur\p{L}*|baslat\p{L}*|planla\p{L}*|taslak\p{L}*|istiyor\p{L}*)\b/iu.test(value);
   return demandNoun && preparationCue;
 }
