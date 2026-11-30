@@ -35,15 +35,28 @@ function readCompanyDemandFormPrep(scopeKey) {
       version: parsed.version,
       draftOnly: true,
       noWriteAction: true,
+      preferNewPlan: parsed.preferNewPlan === true,
       prefill: {
         location: String(prefill.location || "").slice(0, 120),
         headcount: String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4),
         direction: String(prefill.direction || "").slice(0, 24),
         dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
+        shiftRef: String(prefill.shiftRef || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64),
+        personnelPreparationMethod: ["FILE", "REGISTERED", "MANUAL"].includes(String(prefill.personnelPreparationMethod || "").toUpperCase())
+          ? String(prefill.personnelPreparationMethod).toUpperCase()
+          : "",
         note: String(prefill.note || "").slice(0, 180),
         clocks: Array.isArray(prefill.clocks)
           ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
           : [],
+        ...(prefill.workHours && typeof prefill.workHours === 'object' ? {
+          workHours: {
+            startTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.startTime || '').trim()) ? String(prefill.workHours.startTime).trim() : '',
+            endTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.endTime || '').trim()) ? String(prefill.workHours.endTime).trim() : '',
+            source: 'user',
+          },
+        } : {}),
+        ...(String(prefill.scheduleSemantics || '').toUpperCase() === 'WORK_HOURS' ? { scheduleSemantics: 'WORK_HOURS' } : {}),
         weekMask: Number.isInteger(Number(prefill.weekMask)) && Number(prefill.weekMask) >= 1 && Number(prefill.weekMask) <= 127
           ? Number(prefill.weekMask)
           : null,

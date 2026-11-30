@@ -1037,7 +1037,7 @@ const SUBJECT_SCOPE_CONCEPTS = [
 // negated through an explicitly named current-owner relation ("bizim kuruma
 // bağlı olmayan"). Those structures must establish scope before any current
 // tenant or selected-record fallback is considered.
-const EXTERNAL_OWNER_NOUN = "(?:okul|firma|sirket|kurum|organizasyon|hesa[pb]|tenant|surucu|sofor|arac|personel|ogrenci|veli|cocuk|kisi)";
+const EXTERNAL_OWNER_NOUN = "(?:okul|firma|sirket|kurum|organizasyon|hesa[pb]|tenant|kullanici|user|surucu|sofor|arac|personel|ogrenci|veli|cocuk|kisi)";
 const EXTERNAL_POSSESSIVE_OWNER_NOUN = `${EXTERNAL_OWNER_NOUN}(?:in|un|nin|nun)`;
 const EXTERNAL_DATIVE_OWNER_NOUN = "(?:okula|firmaya|sirkete|kuruma|organizasyona|hesaba|tenanta|surucuye|sofore|araca|personele|ogrenciye|veliye|cocuga|kisiye)";
 const OPTIONAL_EXTERNAL_DETERMINER = "(?:(?:bir|birer|herhangi\\s+bir)\\s+)?";

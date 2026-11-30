@@ -51,7 +51,7 @@ import {
 
 const COPILOT_PERSONEL_IMPORT_DRAFT_KEY = "psv1:copilot:personel-import-draft:v1";
 
-export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShiftIds, preferredShiftId, guidedMode = false, hideGeoReviewLinks = false, onSummaryChange = null }) {
+export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShiftIds, preferredShiftId, initialPersonnelMethod = "", guidedMode = false, hideGeoReviewLinks = false, onSummaryChange = null }) {
   const who = personLabel(me);
   const whoPlural = peopleLabel(me);
   const companyKey = String(me?.companyId ?? me?.id ?? "unknown");
@@ -121,6 +121,7 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
   const [rowGeocodeBusyId, setRowGeocodeBusyId] = useState("");
   const [importQuickBusy, setImportQuickBusy] = useState(false);
   const [importQuickStats, setImportQuickStats] = useState({ found: 0, notFound: 0, error: 0 });
+  const appliedPersonnelMethodRef = useRef("");
 
   // M16.2 soft-switch: backend varsa kullan; endpoint yoksa (404) localStorage fallback
   const [peopleBackend, setPeopleBackend] = useState("unknown"); // unknown | on | off
@@ -392,6 +393,25 @@ export default function ShiftPeopleTab({ token, me, shifts, roomsById, mirrorShi
     }
     setPeople((current) => current.filter((person) => String(person?.personelId || "") !== key));
   }
+
+  useEffect(() => {
+    const method = String(initialPersonnelMethod || "").toUpperCase();
+    const sid = String(selectedShiftId || "");
+    if (!sid || !["FILE", "REGISTERED", "MANUAL"].includes(method)) return;
+    const marker = `${method}:${sid}`;
+    if (appliedPersonnelMethodRef.current === marker) return;
+    appliedPersonnelMethodRef.current = marker;
+    if (method === "REGISTERED") {
+      setInfo("Kayıtlı personel seçimi açıldı; yalnız yetkili şirket kayıtları listelenir.");
+      openExistingPeoplePicker();
+      return;
+    }
+    if (method === "FILE") {
+      setInfo("Excel / CSV seçimi hazır. Dosya önizlemesi açık onay olmadan iş verisine yazılmaz.");
+      return;
+    }
+    setInfo("Elle personel ekleme alanı hazır. Konumu doğrulanmayan kayıtlarla ilerlenmez.");
+  }, [initialPersonnelMethod, selectedShiftId]);
 
   useEffect(() => {
     if (typeof onSummaryChange !== "function") return;

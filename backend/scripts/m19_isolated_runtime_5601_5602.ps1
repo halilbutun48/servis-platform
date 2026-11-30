@@ -23,6 +23,13 @@ $runtimeEvidence = Join-Path $evidenceRoot "runtime-launch.json"
 $apiProcess = $null
 $webProcess = $null
 $keepRuntime = [string]$env:M19_KEEP_RUNTIME -eq "1"
+$provenanceEquivalence = [ordered]@{
+  status = "NOT_RUN"
+  backupSourceHead = $null
+  currentSourceHead = $null
+  changedPaths = @()
+  runtimeDirtyPaths = @()
+}
 
 function Stop-StartedProcess([object]$process) {
   if ($null -ne $process -and -not $process.HasExited) {
@@ -107,6 +114,83 @@ function Wait-Http([string]$label, [string]$uri, [scriptblock]$validator, [int]$
   throw "$label $timeoutSeconds saniye içinde hazır olmadı: $lastError"
 }
 
+function Write-ProvenanceEvidence {
+  New-Item -ItemType Directory -Force -Path $evidenceRoot | Out-Null
+  $provenancePath = Join-Path $evidenceRoot "provenance-preflight.json"
+  $provenanceEquivalence | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 -LiteralPath $provenancePath
+}
+
+function Assert-M19RunnerOnlyProvenanceEquivalence([string]$backupSourceHead, [string]$currentSourceHead) {
+  $runnerPath = "backend/scripts/m19_form_transfer_acceptance_browser.mjs"
+  $changedPaths = @(& git -C $repoRoot diff --name-only "$backupSourceHead..$currentSourceHead" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+  $patchLines = @(& git -C $repoRoot diff --unified=0 "$backupSourceHead..$currentSourceHead" -- $runnerPath)
+  $addedLines = @($patchLines | Where-Object { $_ -like "+*" -and $_ -notlike "+++*" } | ForEach-Object { $_.Substring(1) })
+  $removedLines = @($patchLines | Where-Object { $_ -like "-*" -and $_ -notlike "---*" } | ForEach-Object { $_.Substring(1) })
+  $expectedAddedLines = @(
+    'import { existsSync } from "node:fs";',
+    'const CHROMIUM_EXECUTABLE = String(process.env.M19_CHROMIUM_EXECUTABLE || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "")).trim();',
+    '    const launchOptions = { headless: true };',
+    '    if (CHROMIUM_EXECUTABLE && existsSync(CHROMIUM_EXECUTABLE)) launchOptions.executablePath = CHROMIUM_EXECUTABLE;',
+    '    browser = await chromium.launch(launchOptions);'
+  )
+  $expectedRemovedLines = @('    browser = await chromium.launch({ headless: true });')
+  $sameAdded = (($addedLines -join "`n") -eq ($expectedAddedLines -join "`n"))
+  $sameRemoved = (($removedLines -join "`n") -eq ($expectedRemovedLines -join "`n"))
+  $equivalent = $changedPaths.Count -eq 1 -and $changedPaths[0] -eq $runnerPath -and $sameAdded -and $sameRemoved
+  $script:provenanceEquivalence = [ordered]@{
+    status = if ($equivalent) { "EQUIVALENT_RUNNER_ONLY" } else { "NOT_EQUIVALENT" }
+    backupSourceHead = $backupSourceHead
+    currentSourceHead = $currentSourceHead
+    changedPaths = $changedPaths
+    allowedPath = $runnerPath
+    addedLinesMatch = $sameAdded
+    removedLinesMatch = $sameRemoved
+    productSchemaMigrationDbRuntimeChange = -not ($equivalent -and $changedPaths.Count -eq 1 -and $changedPaths[0] -eq $runnerPath)
+    runtimeDirtyPaths = @()
+  }
+  Write-ProvenanceEvidence
+  if (-not $equivalent) {
+    throw "Backup sourceGitHead ile mevcut HEAD eşdeğer değil; yalnız exact runner executable farkı kabul edilir. changedPaths=$($changedPaths -join ',')"
+  }
+}
+
+function Get-DirtyRuntimeInputPaths {
+  $runtimePrefixes = @(
+    "backend/src/",
+    "backend/prisma/",
+    "backend/scripts/lib/",
+    "backend/scripts/m19_form_transfer_acceptance_browser.mjs",
+    "backend/scripts/m19_isolated_runtime_5601_5602.ps1",
+    "web/src/",
+    "mobile/",
+    "infra/",
+    "backend/package.json",
+    "web/package.json",
+    "package.json",
+    "package-lock.json"
+  )
+  $statusLines = @(& git -C $repoRoot status --porcelain=v1 --untracked-files=all)
+  $paths = foreach ($line in $statusLines) {
+    if ([string]::IsNullOrWhiteSpace($line) -or $line.Length -lt 4) { continue }
+    $rawPath = $line.Substring(3).Trim()
+    if ($rawPath -match " -> ") { $rawPath = $rawPath.Split(" -> ")[-1] }
+    $normalized = $rawPath.Replace("\\", "/")
+    if ($runtimePrefixes | Where-Object { $normalized.StartsWith($_, [System.StringComparison]::OrdinalIgnoreCase) }) {
+      $normalized
+    }
+  }
+  return @($paths | Sort-Object -Unique)
+}
+
+function Assert-NoDirtyRuntimeInputs {
+  $dirty = @(Get-DirtyRuntimeInputPaths)
+  $provenanceEquivalence.runtimeDirtyPaths = $dirty
+  Write-ProvenanceEvidence
+  if ($dirty.Count -gt 0) {
+    throw "Dirty ürün/runtime girdileri aynı-build izole runtime'ı geçersiz kılıyor: $($dirty -join ', ')"
+  }
+}
+
 function Assert-M19BackupEvidence {
   if ([string]::IsNullOrWhiteSpace($backupId)) { throw "Gerçek MIGRATION_BACKUP_ID eksik." }
   if ([string]::IsNullOrWhiteSpace($backupManifest)) { throw "MIGRATION_BACKUP_MANIFEST eksik." }
@@ -114,7 +198,9 @@ function Assert-M19BackupEvidence {
   $metadata = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
   if ($metadata.backupId -ne $backupId) { throw "Backup manifest ID'si MIGRATION_BACKUP_ID ile eşleşmiyor." }
   if ($metadata.status -ne "VERIFIED" -or $metadata.restoreState -ne "RESTORE_TESTED") { throw "Backup manifest VERIFIED + RESTORE_TESTED değil." }
-  if ($metadata.sourceGitHead -ne $sourceHead) { throw "Backup sourceGitHead kaynak HEAD ile eşleşmiyor." }
+  if ($metadata.sourceGitHead -ne $sourceHead) {
+    Assert-M19RunnerOnlyProvenanceEquivalence ([string]$metadata.sourceGitHead) $sourceHead
+  }
   $source = $metadata.sourceDatabaseIdentity
   if ($source.host -ne "127.0.0.1" -or [string]$source.port -ne "$databasePort" -or $source.database -ne $databaseName -or $source.schema -ne $databaseSchema) {
     throw "Backup kaynak DB kimliği 127.0.0.1:$databasePort/$databaseName/$databaseSchema değil."
@@ -157,6 +243,7 @@ try {
     throw "Gerçek M19 MIGRATION_CHANGE_CONTROL_ID eksik."
   }
   Assert-M19BackupEvidence
+  Assert-NoDirtyRuntimeInputs
 
   Assert-DbUrl "API" $env:M19_DB_URL $expectedApiRole
   Assert-DbUrl "WORKER" $env:M19_WORKER_DB_URL $expectedWorkerRole

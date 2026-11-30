@@ -38,7 +38,7 @@ test("full-screen COMPANY copilot keeps a same-tenant agreement selection", () =
   );
   assert.match(
     drawerSource,
-    /setCopilotSelection\(selection\)[\s\S]{0,260}writeCopilotSharedState\(/u,
+    /setCopilotSelection\(handoffSelection\)[\s\S]{0,260}writeCopilotSharedState\(/u,
     "opening the full-screen route must publish the selected record before the SPA handoff",
   );
   assert.match(

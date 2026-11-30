@@ -23,7 +23,7 @@ import { getChatScrollbarMetrics, scrollTopFromScrollbarPointer } from "./chatSc
 import { buildPeopleImportPreview, parsePeopleImportFile, writePeopleImportHandoff } from "../../panels/company/shiftPeopleTabUtils.js";
 import { stashAgreementPrefill } from "../../utils/agreementPrefill.js";
 import InteractiveDraftCard from "./InteractiveDraftCard";
-import { buildInteractiveDraftCardModel, draftCardActionPrompt } from "./interactiveDraftCardModel.js";
+import { buildInteractiveDraftCardModel, draftCardActionPrompt, personnelPreparationHandoff } from "./interactiveDraftCardModel.js";
 
 const STORAGE_KEY = "psv1:copilot:drawer:v4";
 const HISTORY_KEY = "psv1:copilot:drawer:history:v4";
@@ -1990,10 +1990,21 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
           direction: String(prefill.direction || "").slice(0, 24),
           dateOrFrequency: String(prefill.dateOrFrequency || "").slice(0, 120),
           shiftRef: String(prefill.shiftRef || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64),
+          personnelPreparationMethod: ["FILE", "REGISTERED", "MANUAL"].includes(String(prefill.personnelPreparationMethod || "").toUpperCase())
+            ? String(prefill.personnelPreparationMethod).toUpperCase()
+            : "",
           note: String(prefill.note || "").slice(0, 180),
           clocks: Array.isArray(prefill.clocks)
             ? prefill.clocks.map((value) => String(value || "").trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
             : [],
+          ...(prefill.workHours && typeof prefill.workHours === "object" ? {
+            workHours: {
+              startTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.startTime || "").trim()) ? String(prefill.workHours.startTime).trim() : "",
+              endTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.endTime || "").trim()) ? String(prefill.workHours.endTime).trim() : "",
+              source: "user",
+            },
+          } : {}),
+          ...(String(prefill.scheduleSemantics || "").toUpperCase() === "WORK_HOURS" ? { scheduleSemantics: "WORK_HOURS" } : {}),
           weekMask: Number.isInteger(Number(prefill.weekMask)) && Number(prefill.weekMask) >= 1 && Number(prefill.weekMask) <= 127
             ? Number(prefill.weekMask)
             : null,
@@ -2836,6 +2847,21 @@ export default function FloatingCopilotDrawer({ path: propPath = "", routeContex
             <InteractiveDraftCard
               model={buildInteractiveDraftCardModel(m, { scope: { role: me?.role, companyId: me?.companyId, roomId: me?.roomId } })}
               onAction={(action) => {
+                if (action?.kind === "PERSONNEL_METHOD") {
+                  const method = String(action?.method?.key || "").toUpperCase();
+                  if (["FILE", "REGISTERED", "MANUAL"].includes(method)) {
+                    const handoff = action.model.handoff || personnelPreparationHandoff(action.model, method);
+                    if (!handoff) return;
+                    triggerQuickAction({
+                      ...handoff,
+                      prefill: {
+                        ...(handoff.prefill || {}),
+                        personnelPreparationMethod: method,
+                      },
+                    });
+                  }
+                  return;
+                }
                 if (action?.kind === "TRANSFER") {
                   if (action.model?.handoff) triggerQuickAction(action.model.handoff);
                   return;

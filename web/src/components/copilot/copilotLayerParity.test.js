@@ -13,6 +13,7 @@ test("shared Sefer Abi drawer stays interactive above route guidance", () => {
 
   const drawer = readFileSync(new URL("./FloatingCopilotDrawer.jsx", import.meta.url), "utf8");
   const draftCard = readFileSync(new URL("./InteractiveDraftCard.jsx", import.meta.url), "utf8");
+  const draftModel = readFileSync(new URL("./interactiveDraftCardModel.js", import.meta.url), "utf8");
   assert.match(drawer, /zIndex:\s*activeOverlayLayer === "copilot" \|\| \(guidedTargetActive && activeOverlayLayer !== "guide"\) \? 9130 : 4210/);
   assert.match(drawer, /const SCREEN_GUIDE_JOB_TYPES = new Set\(\["SCREEN_MENU_GUIDE", "BUTTON_ACTION_GUIDE", "ROLE_HELP_GUIDE"\]\)/u);
   assert.match(drawer, /entityType: isScreenGuide \? "screen" : \(selection\?\.entityType \|\| "screen"\)/u);
@@ -40,14 +41,22 @@ test("shared Sefer Abi drawer stays interactive above route guidance", () => {
   assert.match(drawer, /M19-COMPANY-DEMAND-FORM-PREP-01/u);
   assert.match(drawer, /personelImportPreview\.shiftId/gu);
   assert.match(drawer, /const demandScopeKey = copilotAuthScopeKey\(token, me\)/u);
+  assert.match(drawer, /personnelPreparationMethod/u);
+  assert.match(drawer, /PERSONNEL_METHOD/u);
   assert.doesNotMatch(drawer, /Önce Vardiyalar ekranında bir vardiya seç/u);
   assert.doesNotMatch(drawer, /importPeopleToBackendApi/u);
   assert.match(drawer, /listening:\s*false/u);
   assert.match(draftCard, /preparedRows:\s*"Hazırlanan personel"/u);
   assert.match(draftCard, /locationReadyRows:\s*"Konumu hazır personel"/u);
+  assert.match(draftCard, /copilot-personnel-preparation-methods/u);
+  assert.match(draftCard, /const send = \(kind, payload = null\)[\s\S]*method: payload/u);
+  assert.match(draftModel, /key: "FILE"[\s\S]*label: "Excel \/ CSV yükle"/u);
+  assert.match(draftModel, /key: "REGISTERED"[\s\S]*label: "Kayıtlı personelden seç"/u);
+  assert.match(draftModel, /key: "MANUAL"[\s\S]*label: "Elle personel ekle"/u);
 
   const panel = readFileSync(new URL("../../panels/shared/CopilotPanel.jsx", import.meta.url), "utf8");
   assert.match(panel, /OPEN_COMPANY_AGREEMENT_FORM/u);
   assert.match(panel, /stashAgreementPrefill/u);
   assert.match(panel, /startDate:.*effectiveDate/u);
+  assert.match(panel, /PERSONNEL_METHOD/u);
 });

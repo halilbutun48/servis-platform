@@ -154,6 +154,10 @@ export default function ChatMessageBubble({ message, onOpen, onGuide, onAsk, onC
                 onDraftAction?.(action);
                 return;
               }
+              if (action?.kind === "PERSONNEL_METHOD") {
+                onDraftAction?.(action);
+                return;
+              }
               if (action?.kind === "EDIT_VALUES") {
                 const prompt = action.prompt || draftCardEditPrompt(action.model, action.values);
                 if (onDraftAction) onDraftAction({ ...action, prompt });

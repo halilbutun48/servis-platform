@@ -4,6 +4,7 @@ import test from "node:test";
 import { validateGuidedHubCoordinates } from "./guidedPlanModalCoordinates.js";
 import {
   buildGuidedDraftCopilotSelection,
+  buildGuidedPlanModalDemandDraftPrefill,
   buildGuidedResumeCompanyOfferPatch,
   buildGuidedResumeFormState,
 } from "./guidedPlanModalUtils.js";
@@ -90,4 +91,23 @@ test("guided draft resume persists entered company budget without clearing omitt
   );
 
   assert.deepEqual(buildGuidedResumeCompanyOfferPatch({ draftAmount: "", draftNote: "" }), {});
+});
+
+test("guided demand handoff keeps work hours separate from service movement slots", () => {
+  const prefill = buildGuidedPlanModalDemandDraftPrefill({
+    launchContext: {
+      prefill: {
+        headcount: "35",
+        clocks: [],
+        workHours: { startTime: "08:00", endTime: "17:00", source: "user" },
+        scheduleSemantics: "WORK_HOURS",
+        note: "çalışma saatleri: 08:00 / 17:00",
+      },
+    },
+  });
+
+  assert.deepEqual(prefill.workHours, { startTime: "08:00", endTime: "17:00", source: "user" });
+  assert.equal(prefill.scheduleSemantics, "WORK_HOURS");
+  assert.equal(prefill.customSlots, null);
+  assert.match(prefill.info, /çalışma saati/u);
 });

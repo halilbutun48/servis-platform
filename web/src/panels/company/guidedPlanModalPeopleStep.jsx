@@ -19,6 +19,7 @@ export default function GuidedPeopleStopsStep({
   orgEstimatedPax,
   orgReturnType,
   orgFilledDestinations,
+  personnelPreparationMethod = "",
   companyGeoGate,
   setCompanyGeoGate,
   setStep,
@@ -85,7 +86,7 @@ export default function GuidedPeopleStopsStep({
         </>
       ) : (
         <div className="card">
-          <ShiftPeopleTab token={token} me={me} shifts={draftShifts} roomsById={roomsById} mirrorShiftIds={mirrorShiftIds} guidedMode hideGeoReviewLinks onSummaryChange={setCompanyGeoGate} />
+          <ShiftPeopleTab token={token} me={me} shifts={draftShifts} roomsById={roomsById} mirrorShiftIds={mirrorShiftIds} initialPersonnelMethod={personnelPreparationMethod} guidedMode hideGeoReviewLinks onSummaryChange={setCompanyGeoGate} />
         </div>
       )}
 

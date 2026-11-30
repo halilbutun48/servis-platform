@@ -2491,8 +2491,18 @@ function FinancialOperationsDetailPanel({ scope = "ROOM", overviewSummary = fals
   }, [roomCostFocus]);
   useEffect(() => {
     if (scope !== "COMPANY" || !authScopeKey || String(me?.role || "").toUpperCase() !== "COMPANY") return;
-    const next = readCompanyBudgetFormPrep(authScopeKey);
-    if (next) setBudgetPrepHandoff(next);
+    const applyBudgetPrepHandoff = () => {
+      const next = readCompanyBudgetFormPrep(authScopeKey);
+      if (next) setBudgetPrepHandoff(next);
+    };
+    applyBudgetPrepHandoff();
+    const handleBudgetFormOpen = (event) => {
+      const eventScopeKey = String(event?.detail?.scopeKey || "").trim();
+      if (eventScopeKey && eventScopeKey !== authScopeKey) return;
+      applyBudgetPrepHandoff();
+    };
+    window.addEventListener("psv1:company-budget-form-open", handleBudgetFormOpen);
+    return () => window.removeEventListener("psv1:company-budget-form-open", handleBudgetFormOpen);
   }, [authScopeKey, me?.role, scope]);
   const effectiveRoomCostFocus = useMemo(() => {
     if (

@@ -273,6 +273,8 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
     : {};
   const location = String(prefill.location || "").trim().slice(0, 120);
   const headcount = String(prefill.headcount || "").replace(/[^0-9]/g, "").slice(0, 4);
+  const sourceShiftIdValue = Number(String(prefill.shiftRef || "").trim());
+  const sourceShiftId = Number.isInteger(sourceShiftIdValue) && sourceShiftIdValue > 0 ? sourceShiftIdValue : 0;
   const direction = String(prefill.direction || "").toLowerCase();
   const returnType = direction === "round_trip" ? "RETURN_TO_START" : "END_AT_LAST";
   const slotDirection = direction === "outbound" ? "OUTBOUND" : "INBOUND";
@@ -280,6 +282,15 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
   const clocks = Array.isArray(prefill.clocks)
     ? prefill.clocks.filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(value || ""))).slice(0, 4)
     : [];
+  const workHours = prefill.workHours && typeof prefill.workHours === "object"
+    && /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.startTime || "").trim())
+    && /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.endTime || "").trim())
+    ? {
+      startTime: String(prefill.workHours.startTime).trim(),
+      endTime: String(prefill.workHours.endTime).trim(),
+      source: "user",
+    }
+    : null;
   const weekMaskValue = Number(prefill.weekMask);
   const hasWeekMask = Number.isInteger(weekMaskValue) && weekMaskValue >= 1 && weekMaskValue <= 127;
   const hasTwoClocks = clocks.length >= 2;
@@ -293,16 +304,21 @@ export function buildGuidedPlanModalDemandDraftPrefill({ launchContext, currentH
     orgEstimatedPax: headcount,
     orgReturnType: returnType,
     orgGatheringName: "Personel servis talep taslağı",
+    sourceShiftId,
     draftNote: note,
     packKey: hasTwoClocks ? "CUSTOM" : null,
     daysSel: hasWeekMask ? selectedFromMask(weekMaskValue) : null,
     customSlots: hasTwoClocks
       ? [{ label: "Taslak saatleri", startHHMM: clocks[0], endHHMM: clocks[1], direction: slotDirection, pattern: "ONE_WAY" }]
       : null,
+    workHours,
+    scheduleSemantics: workHours ? "WORK_HOURS" : "UNSPECIFIED",
     step: 0,
-    info: hasTwoClocks
-      ? "Sefer Abi taslağı ve iki doğrulanmış saat forma taşındı. Bilgileri kontrol et; bu aşamada kayıt veya gönderim yapılmadı."
-      : "Sefer Abi taslağı forma taşındı. Saat veya konum gibi eksik alanları kontrol et; bu aşamada kayıt veya gönderim yapılmadı.",
+    info: workHours
+      ? `Sefer Abi işbaşı ${workHours.startTime}, işten çıkış ${workHours.endTime} bilgisini çalışma saati olarak taşıdı. Servis hareket saatleri toplama/rota hesabından ayrıca doğrulanır; bu aşamada kayıt veya gönderim yapılmadı.`
+      : hasTwoClocks
+      ? `Sefer Abi taslağı${sourceShiftId ? ` (kaynak vardiya #${sourceShiftId})` : ""} ve iki doğrulanmış saat forma taşındı. Bilgileri kontrol et; bu aşamada kayıt veya gönderim yapılmadı.`
+      : `Sefer Abi taslağı${sourceShiftId ? ` (kaynak vardiya #${sourceShiftId})` : ""} forma taşındı. Saat veya konum gibi eksik alanları kontrol et; bu aşamada kayıt veya gönderim yapılmadı.`,
   };
 }
 

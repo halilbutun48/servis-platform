@@ -17,7 +17,7 @@ import MenuPurposeCard from "../../components/copilot/MenuPurposeCard";
 import ButtonGuidesCard from "../../components/copilot/ButtonGuidesCard";
 import ScreenMenusCard from "../../components/copilot/ScreenMenusCard";
 import ChatThread from "../../components/copilot/ChatThread";
-import { draftCardActionPrompt } from "../../components/copilot/interactiveDraftCardModel.js";
+import { draftCardActionPrompt, personnelPreparationHandoff } from "../../components/copilot/interactiveDraftCardModel.js";
 import ChatInputBox from "../../components/copilot/ChatInputBox";
 import ChatQualitySummary from "../../components/copilot/ChatQualitySummary";
 import CopilotAdvancedResultCard from "../../components/copilot/CopilotAdvancedResultCard";
@@ -35,6 +35,7 @@ import { resolveCopilotScreenContext } from "../../copilot/screenRegistry";
 import { canUseRouteBoundCopilotContext, routeContextKey, useCopilotRouteContext } from "../../copilot/routeContext";
 import { humanizeUserFacingText } from "../../utils/terminology";
 import { roomQuoteFloorFormPrefillToQuery } from "./roomQuoteFloorFormPrep.js";
+import { stashAgreementPrefill } from "../../utils/agreementPrefill.js";
 import {
   canUseEntityChat,
   defaultChatEntityType,
@@ -483,7 +484,8 @@ export default function CopilotPanel() {
   const [chatSelection, setChatSelection] = useState(() => {
     const shared = readCopilotSharedState(authScopeKey);
     const routeSelection = readCopilotRouteSelection();
-    const current = mergeCopilotSelection(routeSelection, readCopilotSelection()) || shared?.selection || shared?.selectedContext || null;
+    const sharedSelection = readCopilotSelection() || shared?.selection || shared?.selectedContext || null;
+    const current = mergeCopilotSelection(routeSelection, sharedSelection);
     const path = screenMetadata.path || "";
     const isFullWorkspace = isFullWorkspaceRoute(path);
     return canUseFullRouteContext && (isFullWorkspace ? Boolean(routeSelection) : selectionApplies(current, path)) ? current : null;
@@ -997,15 +999,28 @@ export default function CopilotPanel() {
         mode: 'COPILOT_DEMAND_DRAFT',
         draftOnly: action?.draftOnly === true,
         noWriteAction: action?.noWriteAction === true,
+        preferNewPlan: true,
         prefill: {
           location: String(prefill.location || '').slice(0, 120),
           headcount: String(prefill.headcount || '').replace(/[^0-9]/g, '').slice(0, 4),
           direction: String(prefill.direction || '').slice(0, 24),
           dateOrFrequency: String(prefill.dateOrFrequency || '').slice(0, 120),
+          shiftRef: String(prefill.shiftRef || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64),
+          personnelPreparationMethod: ['FILE', 'REGISTERED', 'MANUAL'].includes(String(prefill.personnelPreparationMethod || '').toUpperCase())
+            ? String(prefill.personnelPreparationMethod).toUpperCase()
+            : '',
           note: String(prefill.note || '').slice(0, 180),
           clocks: Array.isArray(prefill.clocks)
             ? prefill.clocks.map((value) => String(value || '').trim()).filter((value) => /^([01]\d|2[0-3]):[0-5]\d$/u.test(value)).slice(0, 4)
             : [],
+          ...(prefill.workHours && typeof prefill.workHours === 'object' ? {
+            workHours: {
+              startTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.startTime || '').trim()) ? String(prefill.workHours.startTime).trim() : '',
+              endTime: /^([01]\d|2[0-3]):[0-5]\d$/u.test(String(prefill.workHours.endTime || '').trim()) ? String(prefill.workHours.endTime).trim() : '',
+              source: 'user',
+            },
+          } : {}),
+          ...(String(prefill.scheduleSemantics || '').toUpperCase() === 'WORK_HOURS' ? { scheduleSemantics: 'WORK_HOURS' } : {}),
           weekMask: Number.isInteger(Number(prefill.weekMask)) && Number(prefill.weekMask) >= 1 && Number(prefill.weekMask) <= 127
             ? Number(prefill.weekMask)
             : null,
@@ -1077,7 +1092,41 @@ export default function CopilotPanel() {
         setTimeout(() => setCopyMsg(''), 1800);
         return;
       }
+      window.dispatchEvent(new CustomEvent('psv1:company-budget-form-open', {
+        detail: { scopeKey: authScopeKey, source: 'copilot-budget-form-prep' },
+      }));
       navigate(normalizeCompanyPath(me, '/company/financial-operations'));
+      return;
+    }
+    if (String(action?.actionKind || '').toUpperCase() === 'OPEN_COMPANY_AGREEMENT_FORM') {
+      if (String(me?.role || '').toUpperCase() !== 'COMPANY' || !authScopeKey) {
+        setCopyMsg('Bu sözleşme formu yalnızca yetkili COMPANY oturumunda açılabilir.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const prefill = action?.prefill && typeof action.prefill === 'object' ? action.prefill : {};
+      const sourceShiftId = Number(prefill.sourceShiftId);
+      if (!Number.isSafeInteger(sourceShiftId) || sourceShiftId <= 0) {
+        setCopyMsg('Sözleşme taslağında yetkili kaynak vardiya bulunamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      const payload = {
+        source: 'COPILOT_AGREEMENT_PARAMETERS_DRAFT',
+        sourceShiftId,
+        sourceSummary: String(prefill.sourceSummary || `Vardiya #${sourceShiftId}`).trim().slice(0, 240),
+        existingContractRef: String(prefill.existingContractRef || '').trim().slice(0, 32),
+        effectiveDate: /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.effectiveDate || '').trim()) ? String(prefill.effectiveDate).trim() : '',
+        startDate: /^\d{4}-\d{2}-\d{2}$/u.test(String(prefill.effectiveDate || '').trim()) ? String(prefill.effectiveDate).trim() : '',
+        draftOnly: true,
+        noWriteAction: true,
+      };
+      if (!stashAgreementPrefill(payload)) {
+        setCopyMsg('Sözleşme taslağı bu oturumda hazırlanamadı.');
+        setTimeout(() => setCopyMsg(''), 1800);
+        return;
+      }
+      navigate(normalizeCompanyPath(me, '/company/agreements'));
       return;
     }
     if (String(action?.actionKind || '').toUpperCase() === 'APPLY_REPORT_FILTER') {
@@ -1286,6 +1335,21 @@ export default function CopilotPanel() {
               onAsk={runAskAction}
               onCopy={copyText}
               onDraftAction={(action) => {
+                if (action?.kind === "PERSONNEL_METHOD") {
+                  const method = String(action?.method?.key || "").toUpperCase();
+                  if (["FILE", "REGISTERED", "MANUAL"].includes(method)) {
+                    const handoff = action.model.handoff || personnelPreparationHandoff(action.model, method);
+                    if (!handoff) return;
+                    openGuideAction({
+                      ...handoff,
+                      prefill: {
+                        ...(handoff.prefill || {}),
+                        personnelPreparationMethod: method,
+                      },
+                    });
+                  }
+                  return;
+                }
                 if (action?.kind === "TRANSFER") {
                   if (action.model?.handoff) openGuideAction(action.model.handoff);
                   return;

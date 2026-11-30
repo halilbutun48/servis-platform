@@ -116,6 +116,7 @@ export default function GuidedPlanModal({
   const appliedLaunchNonceRef = useRef(0);
   const routeRefreshMode = String(launchContext?.mode || "").toUpperCase() === "ROUTE_REFRESH";
   const companyDemandDraftMode = String(launchContext?.mode || "").toUpperCase() === "COPILOT_DEMAND_DRAFT";
+  const preferNewCompanyDemandPlan = companyDemandDraftMode && launchContext?.preferNewPlan === true;
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -509,7 +510,7 @@ export default function GuidedPlanModal({
       const resumeMode = resumeStep != null && Number(resumeNonce || 0) > 0;
       const lingeringIds = readGuidedTempShiftIds();
       let candidates = [];
-      if (shouldDiscoverGuidedDraftCandidates({ token, routeRefreshMode })) {
+      if (!preferNewCompanyDemandPlan && shouldDiscoverGuidedDraftCandidates({ token, routeRefreshMode })) {
         try {
           candidates = await loadGuidedDraftCandidates({ token });
         } catch {
@@ -575,7 +576,7 @@ export default function GuidedPlanModal({
       // cannot diverge into a silent replacement/new-plan path.  Local state
       // may still restore an unsaved new-plan form (no server draft ids), and
       // an explicit resume flow may restore its selected server draft.
-      const mayRestoreLocalState = resumeMode || !savedIds.length || !candidates.length;
+      const mayRestoreLocalState = !preferNewCompanyDemandPlan && (resumeMode || !savedIds.length || !candidates.length);
       if (savedState && mayRestoreLocalState && (!savedIds.length || savedIdsValid)) {
         restoreState(savedState, resumeMode ? resumeStep : null);
         if (candidates.length && !savedIds.length && !resumeMode) {
@@ -586,7 +587,7 @@ export default function GuidedPlanModal({
         return;
       }
 
-      if (savedState && savedIds.length && !savedIdsValid) {
+      if (!preferNewCompanyDemandPlan && savedState && savedIds.length && !savedIdsValid) {
         clearGuidedPlanModalDraftState(guidedPlanDraftStorageKey);
         _writeGuidedTempShiftIds([]);
         setInfo("Önceki yerel taslak bağlantısı artık geçerli değil; mevcut server taslaklarını kontrol edebilirsin.");
@@ -608,7 +609,7 @@ export default function GuidedPlanModal({
           setDraftShifts([]);
           setInfo("Taslak ayrıntıları alınamadı; güvenli başlangıç adımından devam edebilirsin.");
         }
-      } else if (candidates.length) {
+      } else if (!preferNewCompanyDemandPlan && candidates.length) {
         setResumeCandidates(candidates);
         setResumeChooserOpen(true);
       } else if (resumeMode && lingeringIds.length) {
@@ -646,7 +647,7 @@ export default function GuidedPlanModal({
     return () => {
       alive = false;
     };
-  }, [open, token, resumeStep, resumeNonce, isPristineGuidedPlanDraft, guidedPlanDraftStorageKey, routeRefreshMode]);
+  }, [open, token, resumeStep, resumeNonce, isPristineGuidedPlanDraft, guidedPlanDraftStorageKey, routeRefreshMode, preferNewCompanyDemandPlan]);
 
   useEffect(() => {
     if (!open || !hubLoaded) return;
@@ -685,6 +686,37 @@ export default function GuidedPlanModal({
     const nonce = Number(launchNonce || 0);
     if (!nonce || appliedLaunchNonceRef.current === nonce) return;
     if (!isPristineGuidedPlanDraft) {
+      if (preferNewCompanyDemandPlan) {
+        const prefill = buildGuidedPlanModalDemandDraftPrefill({
+          launchContext,
+          currentHubLat: hubLat,
+          currentHubLng: hubLng,
+        });
+        // An explicit "Forma aktar" is a user-authorized new-plan handoff.
+        // Clear only the local in-progress form pointer; server-backed saved
+        // drafts remain available for a later chooser/resume flow.
+        setResumeChooserOpen(false);
+        setResumeCandidates([]);
+        setDraftShiftIds([]);
+        setDraftShifts([]);
+        setGuidedBatchIdempotencyKey(createGuidedBatchIdempotencyKey());
+        resumedFromServerRef.current = false;
+        _writeGuidedTempShiftIds([]);
+        setStep(prefill.step);
+        setAddr(prefill.addr);
+        setHubLat(prefill.hubLat || hubLat);
+        setHubLng(prefill.hubLng || hubLng);
+        setOrgEstimatedPax(prefill.orgEstimatedPax);
+        setOrgReturnType(prefill.orgReturnType);
+        setOrgGatheringName(prefill.orgGatheringName);
+        setDraftNote(prefill.draftNote);
+        if (prefill.daysSel) setDaysSel(prefill.daysSel);
+        if (prefill.packKey) setPackKey(prefill.packKey);
+        if (prefill.customSlots) setCustomSlots(prefill.customSlots);
+        setInfo(prefill.info);
+        appliedLaunchNonceRef.current = nonce;
+        return;
+      }
       setInfo("Mevcut taslak korunuyor. Sefer Abi taslağını mevcut formdaki alanlarla karşılaştırıp kendin seçebilirsin.");
       appliedLaunchNonceRef.current = nonce;
       return;
@@ -1079,6 +1111,14 @@ export default function GuidedPlanModal({
           </div>
         </div>
       ) : null}
+      {companyDemandDraftMode && !resumeChooserOpen && launchContext?.prefill?.shiftRef ? (
+        <div className="card" style={{ marginTop: 10, border: "1px solid rgba(88,166,255,.28)" }}>
+          <div style={{ fontWeight: 800 }}>Taslak bağlamı</div>
+          <div className="muted" style={{ marginTop: 6 }}>
+            Kaynak vardiya #{String(launchContext.prefill.shiftRef)} · Sefer Abi taslağı yeni plan alanlarına aktarıldı. Kayıtlı taslaklar korunur; bu ekranda henüz kayıt veya gönderim yapılmadı.
+          </div>
+        </div>
+      ) : null}
 
       {/* Step-0: Konum */}
       {!resumeChooserOpen && step === 0 ? (
@@ -1176,6 +1216,7 @@ export default function GuidedPlanModal({
           orgEstimatedPax={orgEstimatedPax}
           orgReturnType={orgReturnType}
           orgFilledDestinations={orgFilledDestinations}
+          personnelPreparationMethod={launchContext?.prefill?.personnelPreparationMethod || ""}
           companyGeoGate={companyGeoGate}
           setCompanyGeoGate={setCompanyGeoGate}
           setStep={setStep}
