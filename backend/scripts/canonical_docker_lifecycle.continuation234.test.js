@@ -254,6 +254,27 @@ test("rollback restores the source identity derived from the actual previous ima
   assert.match(deploy, /Assert-RunningContainerImageIdentity/u);
 });
 
+test("legacy fallback rollback captures and revalidates the actual image identity", () => {
+  const deploy = fs.readFileSync(deployPath, "utf8");
+  assert.match(
+    deploy,
+    /if \(-not \$stableApi -and \$oldApiContainers\.Count -eq 1\) \{[\s\S]*?\$previousApiImage\s*=\s*Get-ImageReference[\s\S]*?\$previousApiSourceHead\s*=\s*Get-ImageSourceHead/u,
+  );
+  assert.match(
+    deploy,
+    /if \(-not \$stableFrontend -and \$oldFrontendContainers\.Count -eq 1\) \{[\s\S]*?\$previousFrontendImage\s*=\s*Get-ImageReference[\s\S]*?\$previousFrontendSourceHead\s*=\s*Get-ImageSourceHead/u,
+  );
+  assert.match(deploy, /Assert-LegacyFallbackContainerIdentity/u);
+  assert.match(
+    deploy,
+    /if \(-not \$stableApi -and \$oldApiContainers\.Count -eq 1\) \{[\s\S]*?Assert-LegacyFallbackContainerIdentity/u,
+  );
+  assert.match(
+    deploy,
+    /if \(-not \$stableFrontend -and \$oldFrontendContainers\.Count -eq 1\) \{[\s\S]*?Assert-LegacyFallbackContainerIdentity/u,
+  );
+});
+
 test("deployment provenance separates the deployment owner HEAD from product image HEAD", () => {
   const deploy = fs.readFileSync(deployPath, "utf8");
   assert.match(deploy, /\[string\]\$ProductSourceHead/u);

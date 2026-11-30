@@ -18,6 +18,33 @@ param(
 
 $ErrorActionPreference = "Stop"
 $cutoff = (Get-Date).ToUniversalTime().AddHours(-$MinimumAgeHours)
+
+function ConvertTo-UtcDateTime {
+  param([Parameter(Mandatory = $true)][string]$Value)
+
+  if ($Value -match '^/Date\((?<milliseconds>\d+)\)/$') {
+    return ([DateTimeOffset]::FromUnixTimeMilliseconds([Int64]$Matches.milliseconds)).UtcDateTime
+  }
+
+  try {
+    return ([DateTimeOffset]::Parse(
+      $Value,
+      [Globalization.CultureInfo]::InvariantCulture,
+      [Globalization.DateTimeStyles]::AllowWhiteSpaces
+    )).UtcDateTime
+  } catch {
+    try {
+      return ([DateTimeOffset]::Parse(
+        $Value,
+        [Globalization.CultureInfo]::CurrentCulture,
+        [Globalization.DateTimeStyles]::AllowWhiteSpaces
+      )).UtcDateTime
+    } catch {
+      throw "Unable to parse lifecycle timestamp '$Value' using invariant or current culture."
+    }
+  }
+}
+
 $requiredLabels = @(
   "com.seferpakt.scope",
   "com.seferpakt.owner",
@@ -62,7 +89,7 @@ foreach ($id in $ids | Where-Object { $_ }) {
   if ($LASTEXITCODE -ne 0) { throw "Unable to inspect temporary container $id" }
   $item = ($raw -join "") | ConvertFrom-Json | Select-Object -First 1
   $labels = $item.Config.Labels
-  $created = [DateTime]::Parse($item.Created).ToUniversalTime()
+  $created = ConvertTo-UtcDateTime ([string]$item.Created)
   $mounts = @($item.Mounts | Where-Object { $null -ne $_ })
   $hasMounts = $mounts.Count -gt 0
   $mountPolicy = if ($record -and $record.mountPolicy) { [string]$record.mountPolicy } else { [string]$labels.'com.seferpakt.mount-policy' }
@@ -73,8 +100,8 @@ foreach ($id in $ids | Where-Object { $_ }) {
   $rollbackUntil = $null
   $dateError = $null
   try {
-    $retentionUntil = [DateTime]::Parse([string]$labels.'com.seferpakt.retention-until').ToUniversalTime()
-    $rollbackUntil = [DateTime]::Parse([string]$labels.'com.seferpakt.rollback-until').ToUniversalTime()
+    $retentionUntil = ConvertTo-UtcDateTime ([string]$labels.'com.seferpakt.retention-until')
+    $rollbackUntil = ConvertTo-UtcDateTime ([string]$labels.'com.seferpakt.rollback-until')
   } catch {
     $dateError = $_.Exception.Message
   }

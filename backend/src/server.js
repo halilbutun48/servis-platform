@@ -461,6 +461,13 @@ async function startServer() {
   }
   const workerIdentity = await ensureWorkerDatabaseReady({ workerClient: workerPrisma });
   logger.info(`[startup] worker database ready current_user=${workerIdentity.currentUser || "unknown"} session_user=${workerIdentity.sessionUser || "unknown"}`);
+  if (String(process.env.SEFERPAKT_DATABASE_MODE || "").trim() === "isolated") {
+    await runtimeWriteFreezeController.ensureInitialized({
+      owner: "isolated-runtime-bootstrap",
+      changeControlId: "ISOLATED_RUNTIME_BOOTSTRAP",
+    });
+    logger.info("[startup] isolated write-freeze state verified");
+  }
   stopMonitors = startMonitors(io, {
     writeFreezeController: runtimeWriteFreezeController,
     workerPrisma,

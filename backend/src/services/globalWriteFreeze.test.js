@@ -24,6 +24,19 @@ class FakeRedis {
     }
     if (cmd === "EVAL") {
       const key = String(args[2]);
+      if (String(args[0]).includes("ISOLATED_INITIALIZE_OPEN")) {
+        const hash = this.hashes.get(key) || {};
+        if (hash.state) return 0;
+        this.hashes.set(key, {
+          state: "OPEN",
+          token: "0",
+          owner: String(args[3]),
+          reason: "isolated runtime bootstrap",
+          changedAt: String(args[4]),
+          changeControlId: String(args[5]),
+        });
+        return 1;
+      }
       const nextState = String(args[3]);
       const expectedState = String(args[4]);
       const hash = this.hashes.get(key) || {};
@@ -94,6 +107,37 @@ test("Redis freeze anahtarı kaybolduğunda yazma fail-closed reddedilir", async
     controller.assertWritable({ operation: "TEST_WRITE" }),
     (error) => error?.code === "WRITE_FREEZE_STATE_UNAVAILABLE"
   );
+});
+
+test("izole runtime bootstrap eksik freeze anahtarını OPEN olarak hazırlar", async () => {
+  const redis = new FakeRedis();
+  const controller = createWriteFreezeController({ redis, namespace: "test:isolated-bootstrap" });
+
+  const state = await controller.ensureInitialized({
+    owner: "isolated-runtime-bootstrap",
+    changeControlId: "ISOLATED_RUNTIME_BOOTSTRAP",
+  });
+
+  assert.equal(state.state, "OPEN");
+  assert.equal(state.owner, "isolated-runtime-bootstrap");
+  assert.equal(state.changeControlId, "ISOLATED_RUNTIME_BOOTSTRAP");
+});
+
+test("izole runtime bootstrap mevcut FROZEN durumunu açmaz", async () => {
+  const redis = new FakeRedis();
+  const controller = createWriteFreezeController({ redis, namespace: "test:isolated-bootstrap-frozen" });
+
+  await controller.markOpen({ owner: "test-owner", changeControlId: "cc-open" });
+  await controller.beginFencing({ owner: "test-owner", reason: "fixture", changeControlId: "cc-freeze" });
+  await controller.markFrozen({ owner: "test-owner", reason: "fixture", changeControlId: "cc-freeze" });
+
+  const state = await controller.ensureInitialized({
+    owner: "isolated-runtime-bootstrap",
+    changeControlId: "ISOLATED_RUNTIME_BOOTSTRAP",
+  });
+
+  assert.equal(state.state, "FROZEN");
+  assert.equal(state.changeControlId, "cc-freeze");
 });
 
 test("yetkisiz freeze veya unfreeze kontrolü reddedilir", async () => {

@@ -208,6 +208,25 @@ function Assert-RunningContainerImageIdentity {
   }
 }
 
+function Assert-LegacyFallbackContainerIdentity {
+  param(
+    [Parameter(Mandatory)]$Inspection,
+    [Parameter(Mandatory)][string]$ExpectedSourceHead
+  )
+  if ($DryRun -or $null -eq $Inspection) { return }
+  if (-not $Inspection.State.Running) {
+    throw "Legacy rollback container $($Inspection.Name) is not running."
+  }
+  Assert-RunningContainerImageIdentity -Inspection $Inspection
+  $imageHead = Get-ImageSourceHead -Image (Get-ImageReference -Inspection $Inspection)
+  $expected = $ExpectedSourceHead.Trim().ToLowerInvariant()
+  $actual = $imageHead.Trim().ToLowerInvariant()
+  if ([string]::IsNullOrWhiteSpace($expected) -or
+      (-not $actual.StartsWith($expected) -and -not $expected.StartsWith($actual))) {
+    throw "Legacy rollback source identity mismatch for $($Inspection.Name): expected=$ExpectedSourceHead, image=$imageHead."
+  }
+}
+
 function Assert-ImageExists {
   param([Parameter(Mandatory)][string]$Image)
   if ($DryRun) { return }
@@ -595,6 +614,17 @@ try {
     throw "Stable frontend is absent and exactly one active legacy frontend container is required for safe cutover; found $($oldFrontendContainers.Count)."
   }
 
+  if (-not $stableApi -and $oldApiContainers.Count -eq 1) {
+    $legacyApiInspection = Get-ContainerInspection -Name $oldApiContainers[0]
+    $previousApiImage = Get-ImageReference -Inspection $legacyApiInspection
+    $previousApiSourceHead = Get-ImageSourceHead -Image $previousApiImage
+  }
+  if (-not $stableFrontend -and $oldFrontendContainers.Count -eq 1) {
+    $legacyFrontendInspection = Get-ContainerInspection -Name $oldFrontendContainers[0]
+    $previousFrontendImage = Get-ImageReference -Inspection $legacyFrontendInspection
+    $previousFrontendSourceHead = Get-ImageSourceHead -Image $previousFrontendImage
+  }
+
   if ([string]::IsNullOrWhiteSpace($ApiImage)) {
     $ApiImage = if ($stableApi) { $previousApiImage } else { Get-ImageReference -Inspection (Get-ContainerInspection -Name $oldApiContainers[0]) }
   }
@@ -704,8 +734,14 @@ try {
       $stableFrontendNow = Get-ContainerByExactName -Name $stableFrontendName
       if ($stableApiNow -and $stableApiNow.State.Running) { Invoke-DockerCommand -Arguments @("stop", $stableApiName) | Out-Null }
       if ($stableFrontendNow -and $stableFrontendNow.State.Running) { Invoke-DockerCommand -Arguments @("stop", $stableFrontendName) | Out-Null }
-      if (-not $stableApi -and $oldApiContainers.Count -eq 1) { Invoke-DockerCommand -Arguments @("start", $oldApiContainers[0]) | Out-Null }
-      if (-not $stableFrontend -and $oldFrontendContainers.Count -eq 1) { Invoke-DockerCommand -Arguments @("start", $oldFrontendContainers[0]) | Out-Null }
+      if (-not $stableApi -and $oldApiContainers.Count -eq 1) {
+        Invoke-DockerCommand -Arguments @("start", $oldApiContainers[0]) | Out-Null
+        Assert-LegacyFallbackContainerIdentity -Inspection (Get-ContainerInspection -Name $oldApiContainers[0]) -ExpectedSourceHead $previousApiSourceHead
+      }
+      if (-not $stableFrontend -and $oldFrontendContainers.Count -eq 1) {
+        Invoke-DockerCommand -Arguments @("start", $oldFrontendContainers[0]) | Out-Null
+        Assert-LegacyFallbackContainerIdentity -Inspection (Get-ContainerInspection -Name $oldFrontendContainers[0]) -ExpectedSourceHead $previousFrontendSourceHead
+      }
       if ($stableApi -and $previousApiImage) {
         $env:CLEAN_DEMO_API_IMAGE = $previousApiImage
         $env:CLEAN_DEMO_SOURCE_HEAD = $previousApiSourceHead

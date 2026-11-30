@@ -22,12 +22,34 @@ $webStderr = Join-Path $evidenceRoot "web.stderr.log"
 $runtimeEvidence = Join-Path $evidenceRoot "runtime-launch.json"
 $apiProcess = $null
 $webProcess = $null
-$keepRuntime = $false
+$keepRuntime = [string]$env:M19_KEEP_RUNTIME -eq "1"
 
 function Stop-StartedProcess([object]$process) {
   if ($null -ne $process -and -not $process.HasExited) {
     Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
   }
+}
+
+function Wait-PortReleased([int]$port, [int]$timeoutSeconds = 20) {
+  $deadline = (Get-Date).AddSeconds($timeoutSeconds)
+  do {
+    $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if (-not $listener) { return }
+    Start-Sleep -Milliseconds 250
+  } while ((Get-Date) -lt $deadline)
+  throw "M19 geçici runtime portu serbest kalmadı: $port"
+}
+
+function Update-RuntimeEvidence([string]$phase, [hashtable]$details) {
+  if (-not (Test-Path -LiteralPath $runtimeEvidence)) { return }
+  $current = Get-Content -Raw -LiteralPath $runtimeEvidence | ConvertFrom-Json
+  $current | Add-Member -NotePropertyName lifecycle -NotePropertyValue ([pscustomobject]@{
+    phase = $phase
+    keepRuntime = $keepRuntime
+    ports = @($apiPort, $webPort)
+    details = [pscustomobject]$details
+  }) -Force
+  $current | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 -LiteralPath $runtimeEvidence
 }
 
 function Invoke-Checked([string]$label, [string]$file, [string[]]$arguments) {
@@ -202,7 +224,6 @@ try {
   $evidence | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 $runtimeEvidence
 
   Invoke-Checked "M19 Playwright form-transfer acceptance" "node.exe" @("backend\scripts\m19_form_transfer_acceptance_browser.mjs")
-  $keepRuntime = $true
   Write-Output ($evidence | ConvertTo-Json -Depth 8)
 } catch {
   if ($apiProcess) { Stop-StartedProcess $apiProcess }
@@ -212,5 +233,10 @@ try {
   if (-not $keepRuntime) {
     if ($apiProcess) { Stop-StartedProcess $apiProcess }
     if ($webProcess) { Stop-StartedProcess $webProcess }
+    Wait-PortReleased $apiPort
+    Wait-PortReleased $webPort
+    Update-RuntimeEvidence "CLEANED" @{ absenceReadback = $true }
+  } else {
+    Update-RuntimeEvidence "RETAINED_FOR_EXPLICIT_OPERATOR_REVIEW" @{ absenceReadback = $false }
   }
 }

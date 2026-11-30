@@ -20,12 +20,46 @@ const requiredFragments = [
   'killSignal: "SIGTERM"',
   'finally',
   'readFixturePresence',
+  'preflightRuntime',
+  'PREFLIGHT',
+  'AUTO_PREPARE',
+  'EXECUTE',
+  'VERIFY',
+  'CLEANUP',
+  'PRESERVE',
+  'CONTINUE',
+  'failureClass',
+  'PRODUCT_DEFECT',
+  'HARNESS_DEFECT',
+  'ENVIRONMENT_BLOCK',
+  'AUTH_BLOCK',
   'readDriverAssignment',
   '"/api/driver/shifts/today"',
   'ASSIGNED_SHIFT_FIXTURE_BLOCKED',
   'hasValidShift',
+  'request("POST", "/api/vehicles"',
+  'request("POST", "/api/shifts"',
+  'request("PUT", `/api/shifts/${fixture.shiftId}/approve`',
+  'request("PUT", `/api/shifts/${fixture.shiftId}/reject`',
+  'readFixtureRelationPresence',
+  'readFixtureRoute',
+  'routeSnapshotInputHash',
+  'hubLat',
+  'hubLng',
+  'vehicleId',
   'absence.present === false',
   'secretOutput: "OMITTED"',
+  'DEFAULT_PRODUCER_TIMEOUT_MS',
+  '"all-panels": 600000',
+  'cleanupOnly',
+  'CLEANED_WITH_HISTORICAL_RETENTION',
+  'driverHistoricalRetained',
+  'includeArchived=1',
+  'shiftAbsent',
+  'ALREADY_ABSENT',
+  'cleanup-only recovery',
+  'cleanup-room-reauth-',
+  'never ask for a second credential',
   '/^\\d{6}$/',
 ];
 
@@ -36,7 +70,18 @@ for (const fragment of requiredFragments) {
 assert.ok(!source.includes("$queryRaw"), "fixture runner must not use direct SQL");
 assert.ok(!source.includes("prisma."), "fixture runner must not use direct Prisma writes");
 assert.ok(source.includes('request("POST", "/api/drivers"'), "fixture must use the supported driver create route");
+assert.ok(source.includes('request("DELETE", `/api/vehicles/${fixture.vehicleId}`'), "fixture must use the supported vehicle cleanup route");
 assert.ok(source.includes('request("DELETE", `/api/drivers/${fixture.driverId}`'), "fixture must use the supported driver cleanup route");
+const vehicleIndex = source.indexOf('request("POST", "/api/vehicles"');
+const shiftIndex = source.indexOf('request("POST", "/api/shifts"');
+const approvalIndex = source.indexOf('request("PUT", `/api/shifts/${fixture.shiftId}/approve`');
+const assignmentIndex = source.indexOf('assignmentPreflight = await readDriverAssignment(fixture)');
+assert.ok(vehicleIndex >= 0 && shiftIndex > vehicleIndex && approvalIndex > shiftIndex && assignmentIndex > approvalIndex,
+  "fixture must prepare vehicle, create shift, approve assignment, then read the driver assignment");
+assert.ok(source.includes("DRIVER_FIXTURE_SHIFT_CREDENTIAL_BLOCKED"), "fixture must fail closed without the authorized COMPANY planning credential");
+assert.ok(!source.includes("console.log(companyPassword)"), "company fixture secret must never be logged");
+assert.ok(source.includes('const port = Number(url.port || "5432")'), "database preflight must bind scope to the resolved loopback port");
+assert.ok(source.includes('(database === "seferpakt_clean_demo" && port === 55471)'), "canonical database port must remain rejected for isolated fixture runs");
 
 const negativeEnv = {
   ...process.env,

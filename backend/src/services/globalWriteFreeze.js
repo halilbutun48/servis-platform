@@ -68,6 +68,24 @@ return nextToken
 `;
 }
 
+function isolatedInitializationScript() {
+  return `
+-- ISOLATED_INITIALIZE_OPEN
+local current = redis.call('HGET', KEYS[1], 'state')
+if current and current ~= '' then
+  return 0
+end
+redis.call('HSET', KEYS[1],
+  'state', 'OPEN',
+  'token', '0',
+  'owner', ARGV[1],
+  'reason', 'isolated runtime bootstrap',
+  'changedAt', ARGV[2],
+  'changeControlId', ARGV[3])
+return 1
+`;
+}
+
 export function isWriteOperation(operation) {
   return WRITE_OPERATIONS.has(String(operation || ""));
 }
@@ -144,6 +162,30 @@ export function createWriteFreezeController({
     return state;
   }
 
+  async function ensureInitialized({ owner, changeControlId } = {}) {
+    if (!authorizeControl({ owner, changeControlId })) {
+      throw freezeError("WRITE_FREEZE_CONTROL_UNAUTHORIZED", "Yazma dondurma işlemi yetkili değil.", 403);
+    }
+    if (!redis?.send) throw freezeError("WRITE_FREEZE_STATE_UNAVAILABLE", "Yazma güvenlik durumu yazılamıyor.");
+    try {
+      await redis.send(
+        "EVAL",
+        isolatedInitializationScript(),
+        "1",
+        key,
+        String(owner),
+        nowIso(clock),
+        String(changeControlId),
+      );
+      return readState();
+    } catch (error) {
+      if (error?.code === "WRITE_FREEZE_CONTROL_UNAUTHORIZED") throw error;
+      const wrapped = freezeError("WRITE_FREEZE_STATE_UNAVAILABLE", "Yazma güvenlik durumu başlatılamadı.");
+      wrapped.cause = error;
+      throw wrapped;
+    }
+  }
+
   return {
     key,
     readState,
@@ -153,6 +195,7 @@ export function createWriteFreezeController({
     markFrozen: (input) => transition(FROZEN, FENCING, input),
     beginUnfreeze: (input) => transition(UNFENCING, FROZEN, input),
     markOpen: (input) => transition(OPEN, UNFENCING, input),
+    ensureInitialized,
   };
 }
 
