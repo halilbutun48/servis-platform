@@ -322,6 +322,40 @@ async function readFixturePresence(fixture) {
   return { ok: true, status: rows.status, present };
 }
 
+async function finalizeActiveFixtureShift(fixture, relation) {
+  const status = String(relation?.shiftBinding?.status || "").toUpperCase();
+  if (!fixture?.shiftId || !fixture?.driverToken || !["APPROVED", "ACTIVE"].includes(status)) {
+    return { ok: status === "DONE" || status === "REJECTED", status: status || "NO_SHIFT" };
+  }
+
+  const route = await request("GET", `/api/driver/shifts/${fixture.shiftId}/route`, { token: fixture.driverToken });
+  if (!route.ok) return { ok: false, status: `cleanup-route-${route.status}` };
+
+  const routeStops = Array.isArray(route.json?.routeStops)
+    ? route.json.routeStops
+    : (Array.isArray(route.json?.stops) ? route.json.stops : []);
+  const pendingStops = routeStops.filter((stop) => String(stop?.state || "PENDING").toUpperCase() === "PENDING" && Number(stop?.id) > 0);
+  for (const stop of pendingStops) {
+    const skipped = await request("POST", `/api/driver/shifts/${fixture.shiftId}/stops/${stop.id}/skip`, {
+      token: fixture.driverToken,
+      body: {},
+    });
+    if (!skipped.ok && skipped.status !== 409) {
+      return { ok: false, status: `cleanup-stop-${skipped.status}` };
+    }
+  }
+
+  const completed = await request("POST", `/api/driver/shifts/${fixture.shiftId}/complete`, {
+    token: fixture.driverToken,
+    body: {},
+  });
+  return {
+    ok: completed.ok || completed.status === 409,
+    status: completed.ok ? "COMPLETED_BY_DRIVER_FLOW" : `cleanup-complete-${completed.status}`,
+    skippedStopCount: pendingStops.length,
+  };
+}
+
 async function cleanupFixture(fixture) {
   if (!fixture?.roomToken || !fixture?.driverId) {
     return { ok: true, status: "NO_FIXTURE", relationAbsent: true, vehicleAbsent: true };
@@ -365,11 +399,16 @@ async function cleanupFixture(fixture) {
       shiftRejected = rejected.ok || rejected.status === 404 || rejected.status === 409;
     }
 
-    const relation = fixture.shiftId
+    let relation = fixture.shiftId
       ? await readFixtureRelationPresence(fixture)
       : { ok: true, present: false, state: "NO_SHIFT_CREATED" };
-    if (!shiftRejected || !relation.ok || relation.present) {
-      return { ok: false, status: "cleanup-relation-blocked", relation, shiftRejected };
+    let shiftFinalized = null;
+    if (!shiftRejected && relation.ok && relation.present) {
+      shiftFinalized = await finalizeActiveFixtureShift(fixture, relation);
+      if (shiftFinalized.ok) relation = await readFixtureRelationPresence(fixture);
+    }
+    if (!relation.ok || relation.present) {
+      return { ok: false, status: "cleanup-relation-blocked", relation, shiftRejected, shiftFinalized };
     }
 
     let vehicleDeleted = true;
@@ -394,7 +433,7 @@ async function cleanupFixture(fixture) {
       const retainedVehicle = allRows.find((item) => Number(item?.id) === Number(fixture.vehicleId)) || null;
       vehicleArchived = Boolean(deletedVehicle.json?.archived === true || retainedVehicle?.archivedAt);
       if (vehicleAbsent && vehicleArchived) vehicleActionStatus = "ARCHIVED_READBACK";
-      if (!vehicleAbsent) return { ok: false, status: "cleanup-vehicle-blocked", vehicleDeleted, vehicleAbsent, vehicleArchived, vehicleActionStatus, relationAbsent: true };
+      if (!vehicleAbsent) return { ok: false, status: "cleanup-vehicle-blocked", vehicleDeleted, vehicleAbsent, vehicleArchived, vehicleActionStatus, relationAbsent: true, shiftFinalized };
     }
 
     const beforeDrivers = await request("GET", "/api/drivers", { token: fixture.roomToken });
@@ -433,6 +472,7 @@ async function cleanupFixture(fixture) {
         driverAbsent,
         driverHistoricalRetained,
         deviceReset: deviceReset?.ok === true,
+        shiftFinalized,
       };
     }
     return {
@@ -445,6 +485,7 @@ async function cleanupFixture(fixture) {
       driverAbsent,
       driverHistoricalRetained,
       deviceReset: deviceReset?.ok === true,
+      shiftFinalized,
       relation: absence,
     };
   } catch {
@@ -478,9 +519,13 @@ async function readFixtureRelationPresence(fixture) {
         || driverRow?.nextShift?.id
         || String(driverRow?.ops?.assignmentState || "NONE").toUpperCase() !== "NONE"),
   );
+  const shiftStatus = String(shift.json?.status || "").toUpperCase();
+  const activeShiftBinding = shift.ok
+    && ["APPROVED", "ACTIVE"].includes(shiftStatus)
+    && (Number(shift.json?.driverId || 0) === Number(fixture.driverId) || Number(shift.json?.vehicleId || 0) === Number(fixture.vehicleId));
   const relationPresent = Boolean(
     (today?.ok && Number(assigned?.id || 0) === Number(fixture.shiftId)) ||
-    (shift.ok && (Number(shift.json?.driverId || 0) === Number(fixture.driverId) || Number(shift.json?.vehicleId || 0) === Number(fixture.vehicleId))) ||
+    activeShiftBinding ||
     activeDriverRelation,
   );
   const routeReady = Boolean(
@@ -665,6 +710,7 @@ async function main() {
         vehicleArchived: cleanup.vehicleArchived === true,
         driverAbsent: cleanup.driverAbsent === true,
         driverHistoricalRetained: cleanup.driverHistoricalRetained === true,
+        shiftFinalized: cleanup.shiftFinalized ?? null,
       });
     } catch (error) {
       cleanup = { ok: false, status: "cleanup-exception", relationAbsent: false, vehicleAbsent: false };

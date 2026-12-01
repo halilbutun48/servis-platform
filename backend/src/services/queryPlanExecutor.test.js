@@ -91,6 +91,34 @@ test("selected shift route lookup reports planned stops and distance without cla
   assert.doesNotMatch(result.reply, /konum: yetkili kayıtta yok/iu);
 });
 
+test("selected shift economic context reports verified empty distance, HGS class and missing route tariff without writing", async () => {
+  const result = await executeSemanticQueryPlan({
+    plan: {
+      family: "ENTITY_LOOKUP",
+      planStatus: "READY",
+      role: "ROOM",
+      requestedDomains: ["SHIFTS", "VEHICLES", "OPERATIONS"],
+      entity: { type: "shift", id: 3 },
+      entities: [{ type: "shift", id: 3 }],
+      requestedFields: [
+        { key: "EMPTY_DISTANCE_KM", domain: "SHIFTS" },
+        { key: "HGS_CLASS", domain: "VEHICLES" },
+        { key: "ROUTE_TARIFF_STATUS", domain: "OPERATIONS" },
+      ],
+    },
+    readDomain: async (domain) => {
+      if (domain === "SHIFTS") return { facts: [{ id: 3, shiftId: 3, vehicleId: 1, emptyDistanceKm: 4.8 }] };
+      if (domain === "VEHICLES") return { facts: [{ id: 1, vehicleId: 1, hgsClass: 2 }] };
+      return { facts: [{ id: 3, shiftId: 3, routeText: "6,25 km planlanan rota" }] };
+    },
+  });
+
+  assert.match(result.reply, /boş kilometre: 4\.8/iu);
+  assert.match(result.reply, /HGS sınıfı: 2/iu);
+  assert.match(result.reply, /resmî rota tarifesi kanıtı: yetkili kayıtta yok/iu);
+  assert.equal(result.status, "RESOLVED");
+});
+
 test("authorized selected shift access credentials are summarized without exposing token values", async () => {
   const result = await executeSemanticQueryPlan({
     plan: {

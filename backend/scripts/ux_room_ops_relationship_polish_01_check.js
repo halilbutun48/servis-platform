@@ -25,6 +25,61 @@ function normalize(text) {
     .toLowerCase();
 }
 
+function stripSourceComments(text) {
+  const source = String(text || "");
+  let result = "";
+  let state = "code";
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (state === "line-comment") {
+      if (char === "\n") {
+        state = "code";
+        result += "\n";
+      }
+      continue;
+    }
+    if (state === "block-comment") {
+      if (char === "*" && next === "/") {
+        index += 1;
+        state = "code";
+      } else if (char === "\n") {
+        result += "\n";
+      }
+      continue;
+    }
+    if (state === "single-quote" || state === "double-quote" || state === "template") {
+      result += char;
+      if (char === "\\" && index + 1 < source.length) {
+        result += source[index + 1];
+        index += 1;
+      } else if ((state === "single-quote" && char === "'")
+        || (state === "double-quote" && char === '"')
+        || (state === "template" && char === "`")) {
+        state = "code";
+      }
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      result += char;
+      state = char === "'" ? "single-quote" : char === '"' ? "double-quote" : "template";
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      index += 1;
+      state = "line-comment";
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      index += 1;
+      state = "block-comment";
+      continue;
+    }
+    result += char;
+  }
+  return result;
+}
+
 function ok(label) {
   console.log(`OK ${label}`);
 }
@@ -131,7 +186,8 @@ function main() {
     read("web/src/panels/company/ShiftPeopleTab.jsx"),
     read("web/src/panels/company/AgreementWizard.jsx"),
   ].join("\n\n");
-  const hubVisibleUserText = hubVisible.replace(/data-copilot-target="[^"]*"/gi, "");
+  const hubVisibleUiText = stripSourceComments(hubVisible);
+  const hubVisibleUserText = hubVisibleUiText.replace(/data-copilot-target="[^"]*"/gi, "");
   mustContains(read("web/src/components/geo/HubMapPicker.jsx"), 'subjectLabel = "Toplanma Konumu"', "HubMapPicker defaults to Toplanma Konumu");
   mustContains(read("web/src/components/AgreementOpsBridgeCard.jsx"), "Toplanma Konumu", "AgreementOpsBridgeCard shows Toplanma Konumu label");
   mustContains(hubVisible, "Taşımacılık Firması Konumu", "Hub UI shows room-specific Konum label");
@@ -149,20 +205,22 @@ function main() {
   mustContains(hubVisible, "Firma konumu kaydedildi.", "Hub UI shows translated company save feedback");
   mustContains(hubVisible, "Toplanma Konumu eksik • teklif engeli değil", "Hub UI shows translated room fallback copy");
   mustContains(hubVisible, "Toplanma Konumu eksik; rota tahmini durak sırasına göre gösteriliyor.", "Route preview keeps translated hub fallback");
-  mustNotContains(hubVisible, "Room Hub", "Hub UI removes room hub copy");
-  mustNotContains(hubVisible, "Company Hub", "Hub UI removes company hub copy");
+  mustNotContains(stripSourceComments("/* Company Hub */\n// Room Hub"), "Company Hub", "comment-only hub copy is ignored");
+  mustContains(stripSourceComments("<span>Company Hub</span>"), "Company Hub", "real JSX hub copy remains detectable");
+  mustNotContains(hubVisibleUiText, "Room Hub", "Hub UI removes room hub copy");
+  mustNotContains(hubVisibleUiText, "Company Hub", "Hub UI removes company hub copy");
   mustNotContains(hubVisibleUserText, "Hub:", "Hub UI removes raw visible colon label");
-  mustNotContains(hubVisible, "Hub Lat", "Hub UI removes raw lat label");
-  mustNotContains(hubVisible, "Hub Lng", "Hub UI removes raw lng label");
-  mustNotContains(hubVisible, "Hub konumu", "Hub UI removes raw hub location copy");
-  mustNotContains(hubVisible, "Mevcut Hub", "Hub UI removes raw current hub label");
-  mustNotContains(hubVisible, "Hub eksik", "Hub UI removes raw hub fallback copy");
-  mustNotContains(hubVisible, "Sadece hub", "Hub UI removes raw hub-only copy");
-  mustNotContains(hubVisible, "Hub uygulandı", "Hub UI removes raw applied hub copy");
-  mustNotContains(hubVisible, "Toplanma Yeri", "Hub UI removes old yer wording");
-  mustNotContains(hubVisible, "Oda Yeri", "Hub UI removes old room yer wording");
-  mustNotContains(hubVisible, "Şirket Yeri", "Hub UI removes old company yer wording");
-  mustNotContains(hubVisible, "Buluşma Yeri", "Hub UI removes old meeting yer wording");
+  mustNotContains(hubVisibleUiText, "Hub Lat", "Hub UI removes raw lat label");
+  mustNotContains(hubVisibleUiText, "Hub Lng", "Hub UI removes raw lng label");
+  mustNotContains(hubVisibleUiText, "Hub konumu", "Hub UI removes raw hub location copy");
+  mustNotContains(hubVisibleUiText, "Mevcut Hub", "Hub UI removes raw current hub label");
+  mustNotContains(hubVisibleUiText, "Hub eksik", "Hub UI removes raw hub fallback copy");
+  mustNotContains(hubVisibleUiText, "Sadece hub", "Hub UI removes raw hub-only copy");
+  mustNotContains(hubVisibleUiText, "Hub uygulandı", "Hub UI removes raw applied hub copy");
+  mustNotContains(hubVisibleUiText, "Toplanma Yeri", "Hub UI removes old yer wording");
+  mustNotContains(hubVisibleUiText, "Oda Yeri", "Hub UI removes old room yer wording");
+  mustNotContains(hubVisibleUiText, "Şirket Yeri", "Hub UI removes old company yer wording");
+  mustNotContains(hubVisibleUiText, "Buluşma Yeri", "Hub UI removes old meeting yer wording");
 
   must(!normalize(hubVisible).includes("runtime-data"), "Hub UI files avoid runtime-data");
   must(!normalize(hubVisible).includes("prisma"), "Hub UI files avoid prisma");

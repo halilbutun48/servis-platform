@@ -1051,3 +1051,29 @@ test("kanıtlı rota geçiş ücreti senaryo maliyetine bir kez eklenir; kanıts
   assert.equal(preview.scenario.componentBreakdown.find((item) => item.key === "route_fees")?.amountMinor, 12_000);
   assert.equal(preview.baseline.componentBreakdown.find((item) => item.key === "route_fees")?.includedInBaseline, false);
 });
+
+test("senaryo rota kanıtı boş kilometreyi koruyarak toplam mesafeyi tutarlı taşır", () => {
+  const preview = buildCostScenarioPreview({
+    baselineInput: {
+      ...BASELINE_INPUT,
+      serviceDistanceKm: 10,
+      emptyDistanceKm: 2,
+      totalDistanceKm: 12,
+      fuelConsumptionLitersPer100Km: 10,
+    },
+    scenarioOverrides: {},
+    context: {
+      ...CONTEXT,
+      actualCostInputs: [],
+      actualEvidence: null,
+      routeEvidence: {
+        baseline: { distanceKm: 10, durationMinutes: 30, stopCount: 2, source: "DB_ROUTE_SNAPSHOT" },
+        scenario: { distanceKm: 10, durationMinutes: 30, stopCount: 2, source: "DB_ROUTE_SNAPSHOT" },
+      },
+    },
+  });
+
+  assert.equal(preview.dimensions.totalDistanceKm.baseline, 12);
+  assert.equal(preview.dimensions.totalDistanceKm.scenario, 12);
+  assert.equal(preview.warnings.some((item) => /mesafe.*çelişiyor/i.test(item)), false);
+});

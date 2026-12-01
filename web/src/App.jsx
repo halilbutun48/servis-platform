@@ -271,11 +271,11 @@ function LoginCard() {
                 <li><strong>Hizmet Alan Firma:</strong> company@demo.com / demo123</li>
                 <li><strong>Okul:</strong> school@demo.com / demo123</li>
                 <li><strong>Organizasyon:</strong> organization@demo.com / demo123</li>
-                <li><strong>Sürücü:</strong> driver@demo.com / demo123</li>
+                <li><strong>Sürücü:</strong> ROOM yönetiminden verilen Sürücü Kodu + geçici PIN</li>
                 <li><strong>Personel:</strong> personel@demo.com / demo123</li>
               </ul>
               <div className="authDemoFoot">
-                Sürücü akışında ayrıca Sürücü Kodu + PIN girişi desteklenir.
+                Sürücü adı ve sabit demo şifresi giriş kimliği değildir. ROOM yöneticisinin verdiği Sürücü Kodu ve geçici PIN ile giriş yapılır; ilk girişte kişisel PIN belirlenir.
               </div>
             </div>
           </details>

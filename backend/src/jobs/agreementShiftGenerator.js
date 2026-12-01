@@ -89,6 +89,14 @@ function agreementDateYmd(value) {
   return normalizeYmd(value?.toISOString?.());
 }
 
+export function agreementServiceDayBounds(startAt) {
+  const serviceDay = ymdTR(new Date(startAt));
+  return {
+    start: atTR(serviceDay, 0),
+    end: atTR(addDaysTR(serviceDay, 1), 0),
+  };
+}
+
 function sourceShiftValidation(agreement, sourceShift) {
   const source = sourceShift?.shift || null;
   if (!source) return { ok: false, code: "SOURCE_SHIFT_MISSING", message: "Agreement kaynak vardiyası bulunamadı." };
@@ -142,13 +150,27 @@ function emitCreatedShift(io, created) {
   });
 }
 
+export async function findExistingAgreementOperationShift(db, { agreementId, startAt } = {}) {
+  const existingAtExactStart = await db.shift.findFirst({
+    where: { agreementId, startAt },
+    select: { id: true, agreementId: true, startAt: true, endAt: true, status: true, companyId: true, roomId: true, vehicleId: true, driverId: true },
+  });
+  const serviceDay = agreementServiceDayBounds(startAt);
+  return existingAtExactStart || await db.shift.findFirst({
+    where: {
+      agreementId,
+      startAt: { gte: serviceDay.start, lt: serviceDay.end },
+      status: { in: ["APPROVED", "ACTIVE", "DONE"] },
+    },
+    select: { id: true, agreementId: true, startAt: true, endAt: true, status: true, companyId: true, roomId: true, vehicleId: true, driverId: true },
+    orderBy: [{ startAt: "asc" }, { id: "asc" }],
+  });
+}
+
 async function createAgreementOperationShift({ agreement, sourceShift, startAt, endAt, db, io }) {
   const run = async (tx) => {
-    const existing = await tx.shift.findFirst({
-      where: { agreementId: agreement.id, startAt },
-      select: { id: true, agreementId: true, startAt: true, endAt: true, status: true, companyId: true, roomId: true, vehicleId: true, driverId: true },
-    });
-    if (existing?.id) return { created: false, shift: existing };
+    const existingOnServiceDay = await findExistingAgreementOperationShift(tx, { agreementId: agreement.id, startAt });
+    if (existingOnServiceDay?.id) return { created: false, shift: existingOnServiceDay };
 
     if (agreement.driverId || agreement.vehicleId) {
       const conflicts = await checkShiftConflicts({

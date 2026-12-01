@@ -4,6 +4,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { getCanonicalBackupSourceIdentity } from "../src/ops/databaseBackupService.js";
 
 let chromium;
 
@@ -22,12 +23,14 @@ const EXPECTED_SNAPSHOT_ROLE = String(process.env.M19_EXPECTED_SNAPSHOT_ROLE || 
 const MIGRATION_BACKUP_ID = String(process.env.MIGRATION_BACKUP_ID || "").trim();
 const MIGRATION_BACKUP_MANIFEST = String(process.env.MIGRATION_BACKUP_MANIFEST || "").trim();
 const MIGRATION_BACKUP_ARCHIVE = String(process.env.MIGRATION_BACKUP_ARCHIVE || "").trim();
+const BACKUP_SOURCE_HEAD = String(process.env.M19_BACKUP_SOURCE_HEAD || "").trim();
 const M19_TARGET = Object.freeze(ACCEPTANCE_PROFILE === "CANONICAL_DEMO"
   ? { host: "127.0.0.1", port: "55471", database: "seferpakt_clean_demo", schema: "public" }
   : { host: "127.0.0.1", port: "55463", database: "m19_copilot", schema: "public" });
 const ACCEPTANCE_TARGET_LABEL = ACCEPTANCE_PROFILE === "CANONICAL_DEMO"
   ? "127.0.0.1:55471/seferpakt_clean_demo"
   : "127.0.0.1:55463/m19_copilot";
+const ACCEPTANCE_DATABASE_IDENTITY_LABEL = `${M19_TARGET.host}:${M19_TARGET.port}/${M19_TARGET.database}/${M19_TARGET.schema}`;
 const OUTPUT_ROOT = path.resolve(process.env.M19_FORM_TRANSFER_OUTPUT || "backend/artifacts/browser-smoke/m19-form-transfer");
 const PASSWORD = process.env.M19_DEMO_PASSWORD || "demo123";
 const CHROMIUM_EXECUTABLE = String(process.env.M19_CHROMIUM_EXECUTABLE || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "")).trim();
@@ -96,11 +99,26 @@ async function verifyBackupEvidence() {
   if (metadata.status !== "VERIFIED" || metadata.restoreState !== "RESTORE_TESTED") {
     fail("backup manifest VERIFIED + RESTORE_TESTED değil");
   }
-  if (metadata.sourceGitHead !== SOURCE_HEAD) fail("backup sourceGitHead runner HEAD ile eşleşmiyor");
+  if (ACCEPTANCE_PROFILE === "CANONICAL_DEMO") {
+    if (!BACKUP_SOURCE_HEAD) fail("canonical backup için M19_BACKUP_SOURCE_HEAD gerekli");
+    if (metadata.sourceGitHead !== BACKUP_SOURCE_HEAD) {
+      fail("canonical backup sourceGitHead üretici HEAD ile eşleşmiyor");
+    }
+    const currentBackupSourceIdentity = getCanonicalBackupSourceIdentity();
+    const evidenceBackupSourceIdentity = metadata.sourceProvenanceIdentity;
+    if (!evidenceBackupSourceIdentity?.digest) {
+      fail("canonical backup sourceProvenanceIdentity eksik");
+    }
+    if (evidenceBackupSourceIdentity.digest !== currentBackupSourceIdentity.digest) {
+      fail("canonical backup sourceProvenanceIdentity güncel üreticiyle eşleşmiyor");
+    }
+  } else if (metadata.sourceGitHead !== SOURCE_HEAD) {
+    fail("backup sourceGitHead runner HEAD ile eşleşmiyor");
+  }
   const source = metadata.sourceDatabaseIdentity || {};
   if (source.host !== M19_TARGET.host || String(source.port) !== M19_TARGET.port
     || source.database !== M19_TARGET.database || source.schema !== M19_TARGET.schema) {
-    fail("backup kaynak DB kimliği 127.0.0.1:55463/m19_copilot/public değil");
+    fail(`backup kaynak DB kimliği ${ACCEPTANCE_DATABASE_IDENTITY_LABEL} değil`);
   }
   const archivePath = path.resolve(MIGRATION_BACKUP_ARCHIVE || path.join(path.dirname(manifestPath), String(metadata.backupFile || "")));
   let archiveBytes;
@@ -121,6 +139,8 @@ async function verifyBackupEvidence() {
     restoreState: metadata.restoreState,
     sourceDatabaseIdentity: source,
     sourceGitHead: metadata.sourceGitHead,
+    runnerSourceHead: SOURCE_HEAD,
+    sourceProvenanceDigest: metadata.sourceProvenanceIdentity?.digest || null,
   };
 }
 
@@ -173,7 +193,7 @@ async function inspectDatabaseConnection(label, rawUrl, expectedRole) {
   if (!rawUrl) fail(`${label} bağlantısı eksik`);
   const target = normalizeDbTarget(rawUrl);
   assertAllowedDbTarget(target, `${label}_DATABASE_URL`);
-  if (!isM19Target(target)) fail(`${label} bağlantısı 127.0.0.1:55463/m19_copilot değil`);
+  if (!isM19Target(target)) fail(`${label} bağlantısı ${ACCEPTANCE_DATABASE_IDENTITY_LABEL} değil`);
   if (!expectedRole) fail(`${label} beklenen rolü eksik`);
   const prisma = new PrismaClient({ datasources: { db: { url: rawUrl } } });
   try {

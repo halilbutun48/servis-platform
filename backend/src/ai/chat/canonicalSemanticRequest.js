@@ -928,6 +928,47 @@ function hasSelectedShiftRouteLookupCue(text, ui = {}) {
   return routeCue && lookupCue && !writeCue && !hasRouteOrderVerificationCue(text);
 }
 
+// Economic context is a read-only projection of the selected shift. Keep the
+// three questions together so a natural Turkish request cannot lose the
+// empty-kilometre or explicit HGS-class dependency and silently fall back to
+// the generic route field.
+function hasSelectedShiftEconomicContextLookupCue(text, ui = {}) {
+  if (!ui?.selectedId || String(ui?.selectedType || '').toUpperCase() !== 'SHIFT') return false;
+  const emptyDistanceCue = /\b(?:bos|boş)\s+kilomet(?:re|resi|resini|resiyle)\b/iu.test(text);
+  const hgsClassCue = /\bhgs\b[\s\S]{0,36}\b(?:sinif|sınıf)(?:ı|i|u|ü)?\b/iu.test(text)
+    || /\b(?:sinif|sınıf)(?:ı|i|u|ü)?\b[\s\S]{0,36}\bhgs\b/iu.test(text);
+  const tariffCue = /\b(?:resm(?:i|î)|resmi)\b[\s\S]{0,24}\b(?:rota|gecis|geçiş|gişe|tarife|ucret|ücret)\b/iu.test(text)
+    || /\b(?:tarife|ucret|ücret|gişe|gecis|geçiş)\b/iu.test(text);
+  const lookupCue = /\b(?:ne|nedir|var|yok|goster|göster|detay|kanıt|kanit|dogrulanmis|doğrulanmış|acikca|açıkça)\b/iu.test(text);
+  return (emptyDistanceCue || hgsClassCue || tariffCue) && lookupCue;
+}
+
+function selectedShiftEconomicContextLookupShape(text) {
+  const requestedFields = [];
+  if (/\b(?:bos|boş)\s+kilomet(?:re|resi|resini|resiyle)\b/iu.test(text)) {
+    requestedFields.push({ key: "EMPTY_DISTANCE_KM", domain: "SHIFTS" });
+  }
+  if (/\bhgs\b[\s\S]{0,36}\b(?:sinif|sınıf)(?:ı|i|u|ü)?\b/iu.test(text)
+    || /\b(?:sinif|sınıf)(?:ı|i|u|ü)?\b[\s\S]{0,36}\bhgs\b/iu.test(text)) {
+    requestedFields.push({ key: "HGS_CLASS", domain: "VEHICLES" });
+  }
+  if (/\b(?:resm(?:i|î)|resmi)\b[\s\S]{0,24}\b(?:rota|gecis|geçiş|gişe|tarife|ucret|ücret)\b/iu.test(text)
+    || /\b(?:tarife|ucret|ücret|gişe|gecis|geçiş)\b/iu.test(text)) {
+    requestedFields.push({ key: "ROUTE_TARIFF_STATUS", domain: "OPERATIONS" });
+  }
+  return {
+    taskType: "FIELD_LOOKUP",
+    confidence: 0.99,
+    domain: "SHIFTS",
+    requestedDomains: ["SHIFTS", "VEHICLES", "OPERATIONS"],
+    targetEntityType: "SHIFT",
+    requestedFields,
+    requestedFieldsAuthoritative: true,
+    selectedRecordIntent: true,
+    explicitTaskIntent: true,
+  };
+}
+
 // A selected shift's stop count is a direct read-only field lookup.  Keep it
 // ahead of the broader route cue because Turkish questions such as
 // "bu taslakta kaç durak var?" contain both a stop word and a cardinality
@@ -4665,6 +4706,8 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
       scopeTarget: "CURRENT_SCREEN",
     };
   }
+  const selectedEconomicContextLookup = hasSelectedShiftEconomicContextLookupCue(text, ui);
+  if (selectedEconomicContextLookup) return selectedShiftEconomicContextLookupShape(text);
   const selectedRelationTargetType = selectedRelationshipTraversalTarget(text, ui);
   if (selectedRelationTargetType) {
     return {
@@ -6048,7 +6091,10 @@ function inferTask({ text, rawText = text, ui, conversationState = null }) {
   // relation traversal so a financial follow-up reaches the authorized cost
   // evidence reader instead of the relation-missing fallback.
   if (hasCostAnalysisCue(text, conversationState, ui) && !hasExplicitCauseQuestion(text)) return { taskType: "RISK", confidence: 0.9, domain: "BUDGET", requestedTasks: ["RISK"], explicitTaskIntent: true };
-  if (!hasQuoteFloorAnalysisCue(text, conversationState, ui) && hasDirectFieldLookupCue(text) && !hasCardinalityCue(text)) {
+  if (!hasQuoteFloorAnalysisCue(text, conversationState, ui)
+    && hasDirectFieldLookupCue(text)
+    && !hasSelectedShiftEconomicContextLookupCue(text, ui)
+    && !hasCardinalityCue(text)) {
     return directFieldLookupShape(text, ui);
   }
   // Relation grammar is more specific than a bare cardinality predicate

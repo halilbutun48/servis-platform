@@ -9,7 +9,7 @@ import CollapsibleSection from "../../components/CollapsibleSection";
 import { useAutoReload } from "../../live/useAutoReload";
 import { useSession } from "../../state/session";
 import { openNextStopNavigation, openFullRouteNavigation, routeStats, isReachedStop } from "../../utils/navigation";
-import { nowIsoTR } from "../../utils/time";
+import { formatDateTimeTR, nowIsoTR } from "../../utils/time";
 import { clearCopilotSelection, setCopilotSelection } from "../../utils/copilotSelection";
 import { buildMapFacts } from "../../utils/copilotFacts";
 import { boardingChangeCopilotSelectionIdentity, boardingChangeRouteRefreshLabel, boardingChangeRouteRefreshNote } from "../shared/boardingChangeUi";
@@ -859,7 +859,7 @@ async function undoLast() {
         </div>
       ) : null}
 
-      {data?.routeStops?.length ? (
+      {orderedStops.length ? (
       <MapView
         vehicles={data?.vehicle && data?.last ? [{
           id: data.vehicle.id,
@@ -868,10 +868,10 @@ async function undoLast() {
           gpsState: { lastSource: data?.liveLocation?.officialSource || data?.liveLocation?.backendVehicleGps?.source || null },
           liveLocation: data?.liveLocation || null,
         }] : []}
-        stops={data.routeStops}
+        stops={orderedStops}
         selectedVehicleId={data?.vehicle?.id ?? null}
         onSelectVehicle={() => {}}
-          fitKey={`driverRoute:${shift?.id ?? "x"}:${(data.routeStops || []).length}:${data?.last?.at ?? ""}`}
+          fitKey={`driverRoute:${shift?.id ?? "x"}:${orderedStops.length}:${data?.last?.at ?? ""}`}
           height="320px"
         />
       ) : null}
@@ -887,7 +887,7 @@ async function undoLast() {
                   {paused ? `${displayStatusLabel(shift.status)} (MOLA)` : displayStatusLabel(shift.status)}
                 </span>
               </div>
-              <div className="muted">Başlangıç: {String(shift.startAt)} | Bitiş: {String(shift.endAt)}</div>
+              <div className="muted">Başlangıç: {formatDateTimeTR(shift.startAt)} | Bitiş: {formatDateTimeTR(shift.endAt)}</div>
 
               {progress ? (
                 <>

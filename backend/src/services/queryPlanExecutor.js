@@ -89,6 +89,9 @@ function fieldValue(fact, key) {
     ETA: ["eta", "etaText"],
     GPS: ["gps", "gpsStatus", "location", "locationStatus"],
     ROUTE: ["routeText", "plannedRouteText", "route", "nextStop", "stopCount"],
+    EMPTY_DISTANCE_KM: ["emptyDistanceKm"],
+    HGS_CLASS: ["hgsClass"],
+    ROUTE_TARIFF_STATUS: ["routeTariffStatusText", "routePassageStatusText", "tariffEvidenceText"],
     STOP_COUNT: ["stopCount"],
     PERSONNEL_COUNT: ["personnelCount", "personelCount", "peopleCount"],
     PASSENGER_COUNT: ["passengerCount", "personnelCount", "personelCount", "peopleCount"],
@@ -158,6 +161,9 @@ function fieldLabel(key) {
     ETA: "ETA",
     GPS: "konum",
     ROUTE: "rota/durak",
+    EMPTY_DISTANCE_KM: "boş kilometre",
+    HGS_CLASS: "doğrulanmış HGS sınıfı",
+    ROUTE_TARIFF_STATUS: "resmî rota tarifesi kanıtı",
     STOP_COUNT: "durak sayısı",
     PERSONNEL_COUNT: "personel sayısı",
     PASSENGER_COUNT: "yolcu sayısı",
@@ -259,6 +265,18 @@ function factsForField(items, entity, field) {
       || (fact?.plannedRouteText != null && String(fact.plannedRouteText).trim() !== "")
     ));
     if (nativeRouteFacts.length) return nativeRouteFacts;
+  }
+  if (String(field.key || "").toUpperCase() === "HGS_CLASS"
+    && String(entity?.type || "").toLowerCase() === "shift") {
+    const shiftFacts = entityFacts;
+    const vehicleId = shiftFacts.map((fact) => fact?.vehicleId).find((value) => Number(value) > 0);
+    if (vehicleId != null) {
+      const vehicleFacts = items
+        .filter((item) => item?.domain === "VEHICLES")
+        .flatMap((item) => item.facts || [])
+        .filter((fact) => Number(fact?.vehicleId ?? fact?.id) === Number(vehicleId));
+      if (vehicleFacts.length) return vehicleFacts;
+    }
   }
   const domainFacts = items
     .filter((item) => item?.domain === field.domain)

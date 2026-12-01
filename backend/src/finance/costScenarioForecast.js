@@ -1792,10 +1792,20 @@ function applyRouteEvidence(values, routeEvidence, side) {
   const evidence = routeEvidence?.[side] || null;
   if (!evidence) return next;
   const distanceKm = numberOrNull(evidence.distanceKm);
+  const evidenceTotalDistanceKm = numberOrNull(evidence.totalDistanceKm);
+  const existingEmptyDistanceKm = numberOrNull(next.emptyDistanceKm);
   const durationMinutes = numberOrNull(evidence.durationMinutes);
   if (evidence.distanceKm !== null && evidence.distanceKm !== undefined && distanceKm !== null) {
     next.serviceDistanceKm = distanceKm;
-    next.totalDistanceKm = distanceKm;
+    // Route evidence describes the service route. Preserve a separately
+    // derived garage/empty leg when the scenario has one; otherwise a route
+    // refresh silently turns service distance into total distance and makes
+    // the fuel/operational-cost model internally contradictory.
+    next.totalDistanceKm = evidenceTotalDistanceKm !== null
+      ? evidenceTotalDistanceKm
+      : existingEmptyDistanceKm !== null
+        ? Number((distanceKm + existingEmptyDistanceKm).toFixed(4))
+        : distanceKm;
   }
   if (evidence.durationMinutes !== null && evidence.durationMinutes !== undefined && durationMinutes !== null) next.routeDurationMinutes = durationMinutes;
   if (integerOrNull(evidence.stopCount) !== null) next.stopCount = Number(evidence.stopCount);

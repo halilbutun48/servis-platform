@@ -2803,8 +2803,11 @@ async function readShifts(user, role, onlyMissingAssignment = false, plan = null
       routeSnapshotDistanceM: true,
       routeSnapshotDurationSec: true,
       routeSnapshotValidatedAt: true,
+      emptyDistanceKm: true,
+      emptyDistanceEvidenceRef: true,
+      emptyDistanceReason: true,
       room: { select: { id: true, name: true } },
-      vehicle: { select: { plate: true } },
+      vehicle: { select: { plate: true, hgsClass: true } },
       driver: { select: { fullName: true } },
       people: {
         select: {
@@ -2891,6 +2894,11 @@ async function readShifts(user, role, onlyMissingAssignment = false, plan = null
     plannedRouteDistanceM: Number.isFinite(routeDistanceM) && routeDistanceM > 0 ? routeDistanceM : null,
     plannedRouteDurationSec: Number(row.routeSnapshotDurationSec) > 0 ? Number(row.routeSnapshotDurationSec) : null,
     plannedRouteValidatedAt: row.routeSnapshotValidatedAt || null,
+    emptyDistanceKm: row.emptyDistanceKm != null && row.emptyDistanceEvidenceRef && row.emptyDistanceReason
+      ? Number(row.emptyDistanceKm)
+      : null,
+    emptyDistanceEvidenceRef: row.emptyDistanceEvidenceRef || null,
+    emptyDistanceReason: row.emptyDistanceReason || null,
     passengerCount: Number(row._count?.people || 0),
     personnelCount: Number(row._count?.people || 0),
     personelCount: Number(row._count?.people || 0),
@@ -3030,7 +3038,7 @@ async function readVehicles(user, role, plan = null) {
     where,
     take: 100,
     orderBy: { plate: "asc" },
-    select: { id: true, plate: true, gpsLast: { select: { at: true, status: true } }, gpsState: { select: { lastUiStatus: true } } },
+    select: { id: true, plate: true, hgsClass: true, gpsLast: { select: { at: true, status: true } }, gpsState: { select: { lastUiStatus: true } } },
   });
   const issues = rows.filter(staleGps);
   const explicitVehicle = vehicleEntities.length > 0;
@@ -3047,6 +3055,8 @@ async function readVehicles(user, role, plan = null) {
       vehicleId: row.id,
       plate: row.plate,
       vehiclePlate: row.plate,
+      hgsClass: row.hgsClass,
+      hgsClassVerified: row.hgsClass != null,
       gpsStatus: statusBand,
       gpsAt: row.gpsLast?.at || null,
       freshness: gpsFreshness(row),

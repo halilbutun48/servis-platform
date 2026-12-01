@@ -20,6 +20,12 @@ const requiredFragments = [
   'killSignal: "SIGTERM"',
   'finally',
   'readFixturePresence',
+  'finalizeActiveFixtureShift',
+  '`/api/driver/shifts/${fixture.shiftId}/route`',
+  '`/api/driver/shifts/${fixture.shiftId}/stops/${stop.id}/skip`',
+  '`/api/driver/shifts/${fixture.shiftId}/complete`',
+  'COMPLETED_BY_DRIVER_FLOW',
+  'activeShiftBinding',
   'preflightRuntime',
   'PREFLIGHT',
   'AUTO_PREPARE',
@@ -82,6 +88,14 @@ assert.ok(source.includes("DRIVER_FIXTURE_SHIFT_CREDENTIAL_BLOCKED"), "fixture m
 assert.ok(!source.includes("console.log(companyPassword)"), "company fixture secret must never be logged");
 assert.ok(source.includes('const port = Number(url.port || "5432")'), "database preflight must bind scope to the resolved loopback port");
 assert.ok(source.includes('(database === "seferpakt_clean_demo" && port === 55471)'), "canonical database port must remain rejected for isolated fixture runs");
+
+const finalizeIndex = source.indexOf('async function finalizeActiveFixtureShift');
+const relationIndex = source.indexOf('let relation = fixture.shiftId');
+const cleanupReadbackIndex = source.indexOf('relation = await readFixtureRelationPresence(fixture)', relationIndex);
+assert.ok(finalizeIndex >= 0 && relationIndex > finalizeIndex && cleanupReadbackIndex > relationIndex,
+  "cleanup must finalize an active temporary shift through the existing DRIVER flow and read absence again");
+assert.ok(source.includes('if (!relation.ok || relation.present)'),
+  "cleanup must fail closed when active fixture relation absence cannot be proven");
 
 const negativeEnv = {
   ...process.env,
