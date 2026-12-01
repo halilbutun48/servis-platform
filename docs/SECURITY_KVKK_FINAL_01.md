@@ -10,6 +10,18 @@ Canonical check: `check:securitykvkkfinal01`
 Check script: `node backend\scripts\security_kvkk_final_01_check.js`
 Probe gerekli değildir; bu milestone static policy/doc/code inventory ile yaşar.
 
+## Current owner status — 2026-12-01
+
+This document preserves its historical technical/security evidence and does
+not by itself close the current production owner. The approved final scope is
+owned by #35: Passkey integration, trusted-device lifecycle, SUPER_ADMIN
+offline recovery, second-device/account recovery, TOTP removal only after safe
+alternatives are fully proven, and positive/negative security acceptance.
+Current status remains `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`.
+Existing TOTP, Cloudflare Access, role/tenant/KVKK controls and prior device or
+recovery evidence remain protected. No new enrollment is requested by this
+status reconciliation.
+
 ## 2) Problem statement
 - PII, token, cookie, password, provider credential ve raw GPS trace yüzeyleri görünür ve ölçülebilir kalmalıdır.
 - Public lead, personel, parent, school, organization ve driver verileri tenant/scope sınırını aşmamalıdır.

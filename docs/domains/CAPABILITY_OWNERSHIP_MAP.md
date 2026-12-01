@@ -61,3 +61,14 @@ MFA/TOTP policy and production acceptance, separate physical owner-device proof,
 and production hardening/public same-build proof remain respectively
 `BLOCKING_NOT_PROVEN` under #35/#36/#38. M18 does not remove TOTP, create a
 physical-device proof or declare production readiness.
+
+### Approved owner-scope reconciliation — 2026-12-01
+
+The development baseline preserves existing authentication, RBAC/tenant/KVKK,
+TOTP, Cloudflare Access, Passkey source and prior device/recovery evidence.
+The final owners remain: #35 for Passkey/trusted-device/SUPER_ADMIN recovery,
+second-device recovery, post-alternative TOTP removal and security proof; #36
+for Windows Hello, Android Passkey, separate owner-device and cross-platform
+proof; and #38 for production HTTPS, RP/origin/provider/secret-vault and
+deployment hardening. All remain `BLOCKING_NOT_PROVEN` with
+`SAFE_TO_PROMOTE=false`; no historical PASS is reopened or relabelled.

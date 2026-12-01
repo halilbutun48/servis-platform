@@ -28,6 +28,27 @@ manifest matches real file hashes, the security checker is 261/261, and the
 new role-bound Sefer Abi positive path is proven without reopening prior PASS
 evidence.
 
+### Approved development-security and production-security reconciliation (2026-12-01)
+
+The product remains in development. M18 preserves basic authentication,
+role/tenant isolation, authorization/KVKK controls, existing TOTP and security
+mechanisms, Cloudflare Access, Passkey source and prior real-device, recovery
+and security-regression evidence. No new operator Passkey, Windows Hello,
+Android or recovery enrollment is requested at this stage.
+
+The final security work stays with the existing owners: #35
+`SECURITY-KVKK-FINAL-01` owns final Passkey integration, trusted-device
+lifecycle, SUPER_ADMIN offline recovery, second-device/account recovery,
+post-alternative TOTP removal and positive/negative security acceptance; #36
+`MOBILE-WEB-FINAL-01` owns Windows Hello, Android Passkey, separate owner-device
+and cross-platform proof; #38 `PROD-HARDENING-01` owns production HTTPS,
+RP/origin/provider/secret-vault configuration and hardened deployment.
+
+The three owner gates are `BLOCKING_NOT_PROVEN` and
+`SAFE_TO_PROMOTE=false`. This reconciliation does not relabel historical
+evidence, create a new owner, or prevent bounded M18/M19/V2 technical closure;
+M18/M19/V2 still must close before #20 begins.
+
 ### M18 final hygiene and sustainability exit (2026-11-27)
 
 The bounded exit preserves the distinction between repository/runtime hygiene

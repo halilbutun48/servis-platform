@@ -1,5 +1,29 @@
 # NEXT BACKLOG V1
 
+## Approved security ownership reconciliation — 2026-12-01
+
+The approved development-versus-production decision is recorded against the
+existing active frontier; it creates no milestone, parallel ledger or new
+governance owner. M18 keeps basic authentication, role/tenant/KVKK controls,
+current TOTP/security mechanisms, Cloudflare Access, Passkey source and prior
+device/recovery evidence. No new enrollment or recovery operation is requested
+in this scope.
+
+- **#35 `SECURITY-KVKK-FINAL-01`:** final Passkey integration, trusted-device
+  lifecycle, SUPER_ADMIN offline recovery, second-device/account recovery,
+  TOTP removal only after safe alternatives are proven, and positive/negative
+  security acceptance.
+- **#36 `MOBILE-WEB-FINAL-01`:** Windows Hello, Android Passkey, separate owner
+  device and cross-platform acceptance.
+- **#38 `PROD-HARDENING-01`:** production HTTPS, RP/origin/provider/secret-vault
+  configuration and hardened deployment.
+
+Current state for all three is `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`.
+These are production gates and are not to be marked PASS/CLOSED by inference.
+They remain separate from bounded M18/M19/V2 technical progress. Existing
+acceptance evidence stays immutable; the existing verify, ownership and active
+frontier mechanisms remain authoritative.
+
 ## M18–M21 product requirements addendum — 2026-11-30
 
 The user-approved requirements are now part of the existing active-frontier

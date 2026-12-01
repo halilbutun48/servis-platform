@@ -154,5 +154,54 @@
     "M38": "BLOCKING_NOT_PROVEN",
     "SAFE_TO_PROMOTE": false
   },
+  "securityOwnershipReconciliation": {
+    "approvedAt": "2026-12-01",
+    "developmentBaselinePreserved": [
+      "basic authentication",
+      "role and tenant isolation",
+      "authorization and KVKK controls",
+      "existing TOTP and security mechanisms",
+      "Cloudflare Access protection",
+      "Passkey source and prior device/recovery/security regression evidence"
+    ],
+    "owners": {
+      "#35": {
+        "name": "SECURITY-KVKK-FINAL-01",
+        "scope": [
+          "final Passkey integration",
+          "trusted-device lifecycle",
+          "SUPER_ADMIN offline recovery",
+          "second-device and account recovery",
+          "TOTP removal only after safe alternatives are fully proven",
+          "positive and negative security acceptance"
+        ],
+        "status": "BLOCKING_NOT_PROVEN"
+      },
+      "#36": {
+        "name": "MOBILE-WEB-FINAL-01",
+        "scope": [
+          "Windows Hello real-device acceptance",
+          "Android Passkey final acceptance",
+          "separate owner device",
+          "cross-platform user experience"
+        ],
+        "status": "BLOCKING_NOT_PROVEN"
+      },
+      "#38": {
+        "name": "PROD-HARDENING-01",
+        "scope": [
+          "production security configuration",
+          "HTTPS, RP/origin and provider settings",
+          "secret/vault management",
+          "secure deployment and production hardening"
+        ],
+        "status": "BLOCKING_NOT_PROVEN"
+      }
+    },
+    "safeToPromote": false,
+    "operatorEnrollmentRequested": false,
+    "historicalAcceptanceReopened": false,
+    "parallelOwnerCreated": false
+  },
   "ledgerNote": "The historical ledger path named by repository governance is not present in this checkout; no replacement ledger was created. The existing active frontier, checklist and historical evidence remain authoritative."
 }

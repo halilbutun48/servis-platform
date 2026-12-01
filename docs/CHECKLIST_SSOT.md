@@ -8,6 +8,23 @@
 - The M19 isolated result does not close M18, authorize public/canonical cutover or authorize merge.
 - #35/#36/#38 remain `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`.
 
+### Approved security ownership reconciliation — 2026-12-01
+
+M18 retains basic authentication, role/tenant/KVKK controls, current TOTP and
+security mechanisms, Cloudflare Access, Passkey source and prior device,
+recovery and security-regression evidence. No new Passkey, Windows Hello,
+Android or recovery enrollment is requested by this checklist update.
+
+| Owner | Mandatory transferred scope | Current state |
+| --- | --- | --- |
+| #35 `SECURITY-KVKK-FINAL-01` | Final Passkey integration, trusted-device lifecycle, SUPER_ADMIN offline recovery, second-device/account recovery, post-alternative TOTP-removal decision, positive/negative proof | `BLOCKING_NOT_PROVEN` |
+| #36 `MOBILE-WEB-FINAL-01` | Windows Hello, Android Passkey, separate owner device and cross-platform acceptance | `BLOCKING_NOT_PROVEN` |
+| #38 `PROD-HARDENING-01` | Production HTTPS, RP/origin/provider/secret-vault configuration and hardened deployment | `BLOCKING_NOT_PROVEN` |
+
+`SAFE_TO_PROMOTE=false`. These conditions remain production gates, are not
+reclassified by technical M18/M19/V2 evidence, and do not create a parallel
+ledger or prevent bounded work in their approved scope.
+
 Historical checklist entries remain unchanged below and are not silently reclassified.
 
 ### Binding decision check

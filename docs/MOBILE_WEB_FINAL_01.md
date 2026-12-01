@@ -6,6 +6,15 @@ Branch snapshot: `m90d1_web_lint_inventory`
 
 > Bu belge final mobile acceptance audit'in report-only özetidir. Amaç yeni business flow açmak değil; mevcut mobile shell + all-roles audit + premium smoke sonuçlarını son kabul katmanında tek yerde toplamak, PASS- kalanlarını backlog olarak ayırmak ve commit/branch sınırlarını netleştirmektir.
 
+## Current owner status — 2026-12-01
+
+This historical report remains immutable evidence for its recorded checks. The
+current #36 owner additionally requires real Windows Hello, Android Passkey,
+separate owner-device and cross-platform acceptance. Those conditions remain
+`BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`. No new enrollment is requested
+by this reconciliation, and existing authentication, TOTP, Access, RBAC/tenant
+and KVKK controls remain in force.
+
 ## 1) Final Kabul Özeti
 
 Kabul kapısı şu şekildedir:

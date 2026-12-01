@@ -8,6 +8,23 @@ M19 bounded ROOM/COMPANY natural-language form-preparation acceptance is `PASS` 
 
 The controlled M18-M19 candidate remains gated on M18 mandatory security ownership. #35/#36/#38 are `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`; they must remain separate from the M19 implementation result until their owners provide current proof.
 
+### Approved security ownership reconciliation — 2026-12-01
+
+The product is in development and the existing M18 security baseline remains in
+force: basic authentication, role/tenant/KVKK isolation, current TOTP and
+security controls, Cloudflare Access, Passkey source and prior device/recovery
+regressions are preserved. No new Passkey, Windows Hello, Android or recovery
+enrollment is requested here.
+
+The existing owners carry the final conditions: #35
+`SECURITY-KVKK-FINAL-01` owns final Passkey/trusted-device/offline-recovery and
+post-alternative TOTP-removal proof; #36 `MOBILE-WEB-FINAL-01` owns Windows
+Hello, Android Passkey, separate owner-device and cross-platform proof; #38
+`PROD-HARDENING-01` owns production HTTPS, RP/origin/provider/secret-vault and
+hardened deployment proof. Each remains `BLOCKING_NOT_PROVEN`, and
+`SAFE_TO_PROMOTE=false`. Historical PASS evidence is immutable; no new owner,
+milestone or parallel acceptance mechanism is created.
+
 The older milestone overlays below are historical freeze/provenance material and do not override this current handoff.
 
 ### Binding decision reference

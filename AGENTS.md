@@ -38,6 +38,29 @@ concrete dependency or regression evidence. M18/M19/V2 closure precedes #20;
 future #20/#21 requirements must not be implemented early. `#35/#36/#38`
 remain `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`.
 
+## Approved development-security and production-security reconciliation (2026-12-01)
+
+SeferPakt is still in development. M18 preserves basic authentication,
+role/tenant isolation, authorization/KVKK controls, existing TOTP and other
+security mechanisms, Cloudflare Access protection, Passkey source and prior
+technical/device/recovery regression evidence. This does not request a new
+Passkey, Windows Hello, Android or recovery enrollment.
+
+Final production ownership is fixed in the existing roadmap: #35
+`SECURITY-KVKK-FINAL-01` owns final Passkey integration, trusted-device and
+SUPER_ADMIN offline-recovery lifecycle, second-device/account recovery, the
+post-alternative TOTP-removal decision, and positive/negative security proof;
+#36 `MOBILE-WEB-FINAL-01` owns real Windows Hello, Android Passkey, separate
+owner-device and cross-platform acceptance; #38 `PROD-HARDENING-01` owns
+production HTTPS, RP/origin/provider/secret-vault configuration and hardened
+deployment.
+
+These three owners remain `BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`.
+Their transferred conditions must never be relabelled PASS/CLOSED or used to
+block bounded M18/M19/V2 technical work beyond the approved roadmap gate.
+Existing verification, ownership, acceptance and immutable evidence paths stay
+in force; no parallel governance, harness or ledger is created.
+
 ## V2 independent assurance and result-correctness lock (2026-11-30)
 
 Every current and future milestone must verify critical calculations against an

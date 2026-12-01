@@ -106,6 +106,29 @@ dependency or regression evidence. M18, M19 and V2 closure remain prerequisites
 for #20; no #20/#21 implementation is pulled forward. #35/#36/#38 remain
 `BLOCKING_NOT_PROVEN` and `SAFE_TO_PROMOTE=false`.
 
+### Approved security-scope reconciliation — 2026-12-01
+
+The product is in development. M18 keeps basic authentication, role/tenant and
+KVKK boundaries, current TOTP/security controls, Cloudflare Access, Passkey
+source and prior device/recovery regression evidence. No new Passkey, Windows
+Hello, Android or recovery enrollment is requested by this reconciliation.
+
+The existing milestone owners are explicit: #35
+`SECURITY-KVKK-FINAL-01` owns final Passkey integration, trusted-device and
+SUPER_ADMIN offline recovery, second-device/account recovery, the decision to
+remove TOTP only after safe alternatives are proven, and positive/negative
+security acceptance. #36 `MOBILE-WEB-FINAL-01` owns Windows Hello, Android
+Passkey, separate owner-device and cross-platform acceptance. #38
+`PROD-HARDENING-01` owns production HTTPS, RP/origin/provider/secret-vault
+configuration and hardened deployment.
+
+All transferred conditions remain mandatory production gates with status
+`BLOCKING_NOT_PROVEN`; `SAFE_TO_PROMOTE=false`. Do not turn them into PASS or
+CLOSED, and do not use them to erase bounded M18/M19/V2 technical progress.
+Use only the existing active frontier, milestone registry, checklist,
+acceptance evidence, ownership and verify chains; do not create a parallel
+governance owner, ledger or harness.
+
 ### V2 independent assurance and result-correctness lock (2026-11-30)
 
 Critical calculations are accepted only when their outputs are compared with an
