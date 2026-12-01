@@ -24,6 +24,24 @@ They remain separate from bounded M18/M19/V2 technical progress. Existing
 acceptance evidence stays immutable; the existing verify, ownership and active
 frontier mechanisms remain authoritative.
 
+## UX design scope reconciliation — 2026-12-01
+
+The active bounded implementation queue keeps only the approved ROOM driver
+card, new-driver form, driver login-code and temporary-PIN experience,
+driver-management responsive fixes and concrete UX defects found in current
+acceptance. These use the existing panel owners and do not change backend,
+API, database, security, finance or business-write behavior.
+
+The comprehensive visual redesign of all eight roles is assigned to the
+existing #36 `MOBILE-WEB-FINAL-01` owner: menus, screens, forms, cards, tables,
+modals, detail views and final responsive/usability acceptance. It remains
+`BLOCKING_NOT_PROVEN`; this transferred scope is not an M18/M19/V2 closure
+blocker and is not to be marked PASS/CLOSED before its own user-approved design
+and real-browser evidence. The existing UX contract in
+`docs/UX_PANEL_STANDARD_ARCHITECTURE_01.md` remains the only shared design
+standard. No parallel design system, milestone, inventory, harness or ledger
+is opened, and proven evidence is not reopened without concrete impact.
+
 ## M18–M21 product requirements addendum — 2026-11-30
 
 The user-approved requirements are now part of the existing active-frontier

@@ -25,6 +25,22 @@ hardened deployment proof. Each remains `BLOCKING_NOT_PROVEN`, and
 `SAFE_TO_PROMOTE=false`. Historical PASS evidence is immutable; no new owner,
 milestone or parallel acceptance mechanism is created.
 
+### Approved UX scope reconciliation — 2026-12-01
+
+The current bounded product queue covers only the approved ROOM driver card,
+new-driver form, driver login-code and temporary-PIN experience,
+driver-management responsive fixes and concrete acceptance UX defects. The
+existing panel and regression owners remain authoritative.
+
+The comprehensive visual redesign of all eight roles—menus, screens, forms,
+cards, tables, modals, detail views and final responsive/usability
+acceptance—is assigned to the existing #36 `MOBILE-WEB-FINAL-01` owner. #36
+remains `BLOCKING_NOT_PROVEN`; this transferred scope is not an M18/M19/V2
+closure condition and must not be represented as PASS/CLOSED before its own
+approved design and real-browser acceptance. The existing UX panel standard is
+the sole shared design contract; no parallel design system, milestone,
+inventory, harness or ledger is created.
+
 The older milestone overlays below are historical freeze/provenance material and do not override this current handoff.
 
 ### Binding decision reference

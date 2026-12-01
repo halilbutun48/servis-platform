@@ -656,8 +656,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7",
       "historicalNormalizedSha256": "1D7D17CCD4C13F15EC846A1BBA2F3F4B111CDED0708434DD26BCE452E0D096F7",
-      "rawSha256": "AF4CD2172D691D21E7BE787FF2A1A3E01E086142768C8BD3E0C4757AF0C313D7",
-      "normalizedSha256": "AF4CD2172D691D21E7BE787FF2A1A3E01E086142768C8BD3E0C4757AF0C313D7"
+      "rawSha256": "12526608A56C460E12B44CAB5A9AA8669E12D94CF33C66EB50E3E59F9BA5AE07",
+      "normalizedSha256": "12526608A56C460E12B44CAB5A9AA8669E12D94CF33C66EB50E3E59F9BA5AE07"
     },
     {
       "path": "docs/evidence/m19-isolated-migration-change-control-review-record.md",
@@ -786,8 +786,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "A1120CBBD831BC33553E6965E8A573DB5FF92832083B5B75B29484B819130C42",
       "historicalNormalizedSha256": "A1120CBBD831BC33553E6965E8A573DB5FF92832083B5B75B29484B819130C42",
-      "rawSha256": "E1CA8F15EDD3C59440D17F9B64A2C1D8DC40E99D7D5CED02D4C0579FFE2184A3",
-      "normalizedSha256": "E1CA8F15EDD3C59440D17F9B64A2C1D8DC40E99D7D5CED02D4C0579FFE2184A3"
+      "rawSha256": "DD6335A96FD4E04B1001207C0D2AA7F7CC2E180BD29B5416D14BDFF3B2C92450",
+      "normalizedSha256": "DD6335A96FD4E04B1001207C0D2AA7F7CC2E180BD29B5416D14BDFF3B2C92450"
     },
     {
       "path": "web/src/panels/company/ShiftPeopleTab.jsx",
@@ -872,8 +872,8 @@
       "currentHeadScope": true,
       "preReconciliationRawSha256": "3139903C2169FE3E3426691C0A05BF119310CDEA48A974CAC7D227F672692E64",
       "preReconciliationNormalizedSha256": "3139903C2169FE3E3426691C0A05BF119310CDEA48A974CAC7D227F672692E64",
-      "rawSha256": "5820B5FD95E16A73E1EB3E141CD787C8FE2E138C019C87DDA4BD10AA260C2065",
-      "normalizedSha256": "5820B5FD95E16A73E1EB3E141CD787C8FE2E138C019C87DDA4BD10AA260C2065"
+      "rawSha256": "D62D45465F41833D0A54C7167CB7DFE02D4CDF6CBB2B1DB57EE11F3EC7DE046F",
+      "normalizedSha256": "D62D45465F41833D0A54C7167CB7DFE02D4CDF6CBB2B1DB57EE11F3EC7DE046F"
     },
     {
       "path": "README.md",
@@ -912,8 +912,8 @@
       "currentHeadScope": true,
       "preReconciliationRawSha256": "2836299E6B6AB17A570859270B1974A1E10C9628F1B6699FB016307CB306C01E",
       "preReconciliationNormalizedSha256": "2836299E6B6AB17A570859270B1974A1E10C9628F1B6699FB016307CB306C01E",
-      "rawSha256": "DCA1605E0AF3C2992665AA70406F583D9EF24FCB69B85048806C790E1607D00C",
-      "normalizedSha256": "DCA1605E0AF3C2992665AA70406F583D9EF24FCB69B85048806C790E1607D00C"
+      "rawSha256": "F331348DAC2968FFAD31029D9ACAA810723C08F8F79D3D8CA036C1EDF28F4F38",
+      "normalizedSha256": "F331348DAC2968FFAD31029D9ACAA810723C08F8F79D3D8CA036C1EDF28F4F38"
     },
     {
       "path": "docs/CHECKLIST_SSOT.md",
@@ -998,8 +998,8 @@
       "historicalAuthority": "PRE18_CURRENT_HEAD_POLICY",
       "historicalRawSha256": "FE71FF691FA5667F17A65285DBC752D905986428D37577A397235AC66BDBB870",
       "historicalNormalizedSha256": "FE71FF691FA5667F17A65285DBC752D905986428D37577A397235AC66BDBB870",
-      "rawSha256": "97222D01AF043C8A1D387D799CC719C682D9DBB41633790C631C85E4EE5E9C12",
-      "normalizedSha256": "97222D01AF043C8A1D387D799CC719C682D9DBB41633790C631C85E4EE5E9C12"
+      "rawSha256": "0BDF761AC229FBB504FADC5F0856AB27092A52A64835DF9FB263FCFEEF549DEE",
+      "normalizedSha256": "0BDF761AC229FBB504FADC5F0856AB27092A52A64835DF9FB263FCFEEF549DEE"
     },
     {
       "path": "docs/NEXT_BACKLOG_V1.md",
@@ -1017,8 +1017,8 @@
       "historicalNormalizedSha256": "005EBCA3B7EF33B675436CE0F881D1C0034216142FBD9AD9BED5A93B731F7E99",
       "preReconciliationRawSha256": "9E13480BA6976470FBFF38B2661A55FD6CDBFE3F71C39BBA06F6639CCFA60A3B",
       "preReconciliationNormalizedSha256": "9E13480BA6976470FBFF38B2661A55FD6CDBFE3F71C39BBA06F6639CCFA60A3B",
-      "rawSha256": "06A3E1A7063C41791BF031641DEB3A5D445ECCFE7D3F0329583DFF3D2CCF812E",
-      "normalizedSha256": "06A3E1A7063C41791BF031641DEB3A5D445ECCFE7D3F0329583DFF3D2CCF812E"
+      "rawSha256": "8B183E694919A2CB81C6D807F3FB54650CE30C9BF98FDBCC03D3A99768672F22",
+      "normalizedSha256": "8B183E694919A2CB81C6D807F3FB54650CE30C9BF98FDBCC03D3A99768672F22"
     },
     {
       "path": "docs/PRIMER_SSOT.md",
@@ -1557,8 +1557,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "FFD39EB08FD14E3C1D352D6F1D4DE5C151F1395940414737E4285C7F1B9C9791",
-      "normalizedSha256": "FFD39EB08FD14E3C1D352D6F1D4DE5C151F1395940414737E4285C7F1B9C9791"
+      "rawSha256": "2297683547162DF17C6D57FBB06BC565741F3549F62CCE66E690F551585C88A4",
+      "normalizedSha256": "2297683547162DF17C6D57FBB06BC565741F3549F62CCE66E690F551585C88A4"
     },
     {
       "path": "backend/scripts/m18_isolated_driver_fixture_runner_01_check.mjs",
@@ -1569,8 +1569,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_HARNESS",
       "currentHeadScope": true,
-      "rawSha256": "CAB8B93AD357F4B7DDC43266AF53BE5E6064914376C9229FE0631B4EE07A1386",
-      "normalizedSha256": "CAB8B93AD357F4B7DDC43266AF53BE5E6064914376C9229FE0631B4EE07A1386"
+      "rawSha256": "145B3AA04D30D94B5E2E1770816F966FD53CF66FF11A24B5FE0FAB548D9A345E",
+      "normalizedSha256": "145B3AA04D30D94B5E2E1770816F966FD53CF66FF11A24B5FE0FAB548D9A345E"
     },
     {
       "path": "backend/src/ai/chat/userFacingLanguageNormalizer.test.js",
@@ -1617,8 +1617,8 @@
       "identityRegistered": true,
       "lifecycle": "ACTIVE_MILESTONE_EVIDENCE",
       "currentHeadScope": true,
-      "rawSha256": "32FD02917B46EF934B401715046EC1DF0674231A587015C2201D34C885AAE47C",
-      "normalizedSha256": "32FD02917B46EF934B401715046EC1DF0674231A587015C2201D34C885AAE47C",
+      "rawSha256": "E2E329FB47FF63CD40DD4BD8AC06EBEA14390319ADCE998C027B4F5ACC872265",
+      "normalizedSha256": "E2E329FB47FF63CD40DD4BD8AC06EBEA14390319ADCE998C027B4F5ACC872265",
       "historicalAcceptance": "PRESERVED_NOT_REOPENED"
     },
     {
@@ -1632,6 +1632,126 @@
       "currentHeadScope": true,
       "rawSha256": "828C3DEA46748D94BFD2373DEC18C6ED716E4AD7EF100E92BB02783A1E03BA6A",
       "normalizedSha256": "828C3DEA46748D94BFD2373DEC18C6ED716E4AD7EF100E92BB02783A1E03BA6A"
+    },
+    {
+      "path": "backend/src/routes/drivers.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/m18-canonical-source-recovery-checkpoint-20261118.json",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "8B863CC43B645638F68BFB2D4B08FF93C96D4E2F48187EEE0100CF6146119068",
+      "normalizedSha256": "8B863CC43B645638F68BFB2D4B08FF93C96D4E2F48187EEE0100CF6146119068"
+    },
+    {
+      "path": "web/src/App.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M18_CURRENT_SOURCE_BROWSER_RUNTIME_REPROOF",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "F1868A39B1C71AACAF14798B3BCC69E4A1B0709F783AE4118479BC438A21EC34",
+      "normalizedSha256": "F1868A39B1C71AACAF14798B3BCC69E4A1B0709F783AE4118479BC438A21EC34"
+    },
+    {
+      "path": "web/src/panels/driver/RoutePanel.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M18_CURRENT_SOURCE_OWNERSHIP_RECONCILIATION_01",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "9620676F2E873A33A595F672F2C802A19F8C19A688E167ADD2CF2FFF495646AA",
+      "normalizedSha256": "9620676F2E873A33A595F672F2C802A19F8C19A688E167ADD2CF2FFF495646AA"
+    },
+    {
+      "path": "backend/src/finance/costScenarioForecast.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/room-finance-demo-final-acceptance-20261030.md",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "56A316B06D274892C7B850DF5236E382BA5D11E1DFBA344580010F6797D1963E",
+      "normalizedSha256": "56A316B06D274892C7B850DF5236E382BA5D11E1DFBA344580010F6797D1963E"
+    },
+    {
+      "path": "backend/src/finance/costScenarioForecast.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/room-finance-demo-final-acceptance-20261030.md",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "6AEB5EE0A25FEB5A3428A7C86EF1CAABBDE7E13320BE8FB79201529F5C961BB0",
+      "normalizedSha256": "6AEB5EE0A25FEB5A3428A7C86EF1CAABBDE7E13320BE8FB79201529F5C961BB0"
+    },
+    {
+      "path": "web/src/panels/room/DriversPanel.jsx",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/room-finance-demo-final-acceptance-20261030.md",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "E870B684DB3C1B57C5DEEE452F1B9D8840A81126AA62DE12D967DCAAB300796D",
+      "normalizedSha256": "E870B684DB3C1B57C5DEEE452F1B9D8840A81126AA62DE12D967DCAAB300796D"
+    },
+    {
+      "path": "backend/src/jobs/agreementShiftGenerator.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/m18-canonical-source-recovery-checkpoint-20261118.json",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_PRODUCT_SOURCE",
+      "currentHeadScope": true,
+      "rawSha256": "3F502A3424798A0A7C083E2878917DB8D92A7F64333752A4DBFD52F0F96880EB",
+      "normalizedSha256": "3F502A3424798A0A7C083E2878917DB8D92A7F64333752A4DBFD52F0F96880EB"
+    },
+    {
+      "path": "backend/src/routes/drivers.create-audit.continuation162.test.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "docs/evidence/m18-canonical-source-recovery-checkpoint-20261118.json",
+      "currentSourceEvidence": "d42fd09b",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_TEST",
+      "currentHeadScope": true,
+      "rawSha256": "D5CF940BD5411120B37584A71A477B3A0D637E4D7A564DAA111B41E8F2C40CBF",
+      "normalizedSha256": "D5CF940BD5411120B37584A71A477B3A0D637E4D7A564DAA111B41E8F2C40CBF"
+    },
+    {
+      "path": "docs/UX_PANEL_STANDARD_ARCHITECTURE_01.md",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M18_M21_SECURITY_SCOPE_RECONCILIATION_20261201",
+      "currentSourceEvidence": "docs/UX_PANEL_STANDARD_ARCHITECTURE_01.md",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_DOCUMENTATION",
+      "currentHeadScope": true,
+      "rawSha256": "5B6B5B9C72E1999D7183C76C1134AB04C9A02985AA337479B6D07BFED0802E1A",
+      "normalizedSha256": "5B6B5B9C72E1999D7183C76C1134AB04C9A02985AA337479B6D07BFED0802E1A"
+    },
+    {
+      "path": "backend/scripts/hot_file_split_web_panels_01_check.js",
+      "owner": "M19_COPILOT_NATURAL_LANGUAGE_FORM_PREP_01",
+      "acceptance": "PASS",
+      "acceptanceEvidence": "M19_PACKAGE_06_V2_MAINLINE_GOVERNANCE",
+      "currentSourceEvidence": "backend/scripts/hot_file_split_web_panels_01_check.js",
+      "identityRegistered": true,
+      "lifecycle": "ACTIVE_MILESTONE_HARNESS",
+      "currentHeadScope": true,
+      "rawSha256": "CA0C51BAA9E928B19F28359254E9943026A4F77279B66CD96AFEA3728AD20881",
+      "normalizedSha256": "CA0C51BAA9E928B19F28359254E9943026A4F77279B66CD96AFEA3728AD20881"
     }
   ]
 }

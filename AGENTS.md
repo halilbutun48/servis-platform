@@ -61,6 +61,31 @@ block bounded M18/M19/V2 technical work beyond the approved roadmap gate.
 Existing verification, ownership, acceptance and immutable evidence paths stay
 in force; no parallel governance, harness or ledger is created.
 
+## Approved UX scope reconciliation — 2026-12-01
+
+The current implementation scope is intentionally narrow: preserve and apply
+the approved ROOM driver card, new-driver form, driver login-code and temporary
+PIN experience, the driver-management responsive corrections, and concrete UX
+defects found in the active acceptance flow. These changes stay with the
+existing `DriversPanel`/driver management owners and must preserve role,
+tenant, credential, device-binding and audit boundaries.
+
+The broad visual redesign is transferred to the existing #36
+`MOBILE-WEB-FINAL-01` owner: all eight roles' menus, screens, forms, cards,
+tables, modals, detail views, final responsive behavior and usability
+acceptance. #36 remains `BLOCKING_NOT_PROVEN`; this transferred design scope is
+not an M18/M19/V2 closure blocker and must not be marked PASS or CLOSED before
+its own approved design and real-browser acceptance.
+
+The existing `docs/UX_PANEL_STANDARD_ARCHITECTURE_01.md` remains the canonical
+shared design contract: dark navy/gold brand, simple/premium/readable Turkish
+UI, content-width-aware responsive layout, no lost function/data/action,
+Sefer Abi context continuity, and strong internal controls with a simple user
+surface. No second design system, milestone, inventory, harness or parallel
+state owner is created. Existing backend/API/DB/security/finance behavior and
+proven acceptance remain unchanged unless concrete UX regression evidence
+requires a bounded corrective.
+
 ## V2 independent assurance and result-correctness lock (2026-11-30)
 
 Every current and future milestone must verify critical calculations against an
@@ -111,6 +136,17 @@ not permission for broad cleanup.
 - Preserve the user's dirty worktree: tracked, untracked and relevant ignored worktree files belong to the user unless explicit scope says otherwise. Do not use destructive reset, clean, checkout, restore or overwrite operations without explicit authorization; do not delete another active task's changes, and do not commit, tag or push without user instruction.
 - Keep the existing 40-step roadmap and its state owners; stable rules belong here and changing progress belongs in `docs/NEXT_BACKLOG_V1.md`.
 - Keep total monthly infrastructure cost within 15,000 TL.
+
+## Permanent DRIVER DEMO/test access recovery
+
+When a bounded DRIVER browser or role-acceptance run is blocked by device binding, a missing test PIN, or a stale test-device session, recover access only through the existing canonical fixture and ROOM management paths:
+
+- Prove that the target is local DEMO/TEST or the explicitly isolated loopback proof runtime, and use only the synthetic DRIVER fixture. Never apply this recovery to a real user's device or account.
+- In the authorized ROOM DEMO UI use `ROOM → Sürücüler → Yönetim detayları`; use `PIN üret` and, only when the test fixture is device-bound, `Cihaz sıfırla`. The existing tenant/RBAC, device-binding, first-PIN-change and audit controls remain active.
+- Pass the issued test PIN only through the existing secure environment/process-memory handoff used by `backend/scripts/m18_isolated_driver_fixture_runner_01.mjs` and its existing producers. Never print, log, screenshot, persist, commit or report the PIN, tokens or session secrets.
+- Keep the fixture lifecycle traceable. The runner must prove the authorized ROOM creation/readback, use the temporary DRIVER credential, and perform the supported cleanup/absence readback after evidence is durable. Do not reset, delete or mutate an accepted persistent DEMO driver merely to satisfy a checker.
+- Direct SQL, guessed PINs, authorization bypasses, new fixture stores, a second harness, or running the isolated fixture runner against `SEFERPAKT_DATABASE_MODE=canonical_demo` are forbidden. Missing isolated runtime or missing authorized ROOM fixture credentials remains `AUTH_FIXTURE_BLOCKED`/`NOT_PROVEN`, not a reason to weaken a gate.
+- This rule unblocks independent local test prerequisites without waiting for a real user's device. Human intervention is required only for an unavailable authorized ROOM credential, an unavailable isolated runtime, or a real-user/device acceptance explicitly outside this synthetic fixture boundary.
 
 ## Permanent pre-launch DEMO/TEST data policy (user-approved 2026-10-30)
 

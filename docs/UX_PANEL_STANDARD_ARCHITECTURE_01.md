@@ -3,6 +3,28 @@
 Tarih: 2026-05-31
 Repo: `servis-platform`
 
+## Current scope ownership and sequencing — 2026-12-01
+
+This document is the existing shared UX contract, not an instruction to
+redesign every listed panel in the current milestone. The immediate bounded
+implementation scope is the approved ROOM driver card, new-driver form,
+driver-code and temporary-PIN experience, driver-management responsive fixes,
+and concrete UX defects found in active acceptance.
+
+The comprehensive redesign of all eight roles—menus, screens, forms, cards,
+tables, modals, detail views and final responsive/usability acceptance—belongs
+to the existing #36 `MOBILE-WEB-FINAL-01` owner. It remains
+`BLOCKING_NOT_PROVEN` and is not pulled into M18, M19 or V2 closure. Existing
+audit rows and PASS/PASS- evidence remain historical/canonical evidence and
+are not reopened without concrete regression or dependency evidence.
+
+The shared standard remains: dark navy/gold brand identity; simple, premium,
+readable Turkish; actual content-width-aware desktop, half-screen, tablet and
+mobile layouts; no lost information or actions; Sefer Abi context continuity;
+and strong backend/security/finance controls behind a simple user surface.
+This scope note creates no new design system, route, API, database, milestone,
+harness or acceptance owner.
+
 ## 1) Standard
 
 1. Üst özet bandı

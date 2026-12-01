@@ -129,6 +129,29 @@ Use only the existing active frontier, milestone registry, checklist,
 acceptance evidence, ownership and verify chains; do not create a parallel
 governance owner, ledger or harness.
 
+### Approved UX scope reconciliation — 2026-12-01
+
+Current bounded implementation remains limited to the already approved ROOM
+driver card, new-driver form, driver login-code and temporary-PIN experience,
+driver-management responsive fixes and concrete UX defects found in active
+acceptance. The existing driver panel, credential/device controls, tenant/RBAC
+checks and audit path remain the canonical owners.
+
+The comprehensive visual redesign is assigned to the existing #36
+`MOBILE-WEB-FINAL-01` owner. That scope covers the eight roles' menus, screens,
+forms, cards, tables, modals, detail views and final responsive/usability
+acceptance, with ChatGPT design proposals approved by the user before Codex
+applies them. It remains `BLOCKING_NOT_PROVEN`; do not pull it into M18, M19 or
+V2 closure, and do not represent it as PASS/CLOSED early.
+
+`docs/UX_PANEL_STANDARD_ARCHITECTURE_01.md` is the single shared UX contract
+for this work: preserve the dark navy/gold identity, simple premium Turkish
+language, actual content-width responsive behavior, accessible actions and
+Sefer Abi context continuity. It changes no route, API, database, security,
+finance or business-write owner. No parallel design system, inventory,
+milestone, harness or acceptance ledger may be created; existing PASS evidence
+is reopened only by concrete regression or dependency evidence.
+
 ### V2 independent assurance and result-correctness lock (2026-11-30)
 
 Critical calculations are accepted only when their outputs are compared with an
@@ -196,6 +219,18 @@ If any precondition is missing, risky or unverifiable, return `RESTART_BLOCKED_S
 The repository owner may explicitly authorize a bounded change in the current task for this local, pre-field-launch Docker development environment. When the current task names the scope and the target is verified DEMO/TEST, that authorization may cover the required build and controlled recreate of the named SeferPakt development API/frontend service, plus the directly required health, security and real-browser checks. It does not authorize production/customer changes, another Codex session's WIP, repository reset/clean/stash/overwrite, database reset/restore/reseed, unrelated service restarts, or an unapproved migration.
 
 For a task that explicitly authorizes a schema migration, the migration remains bounded to the named migration only and requires isolated migration acceptance, a verified canonical backup, a separate restore proof, a no-data-loss preflight and post-migration verification. The concrete task/evidence ID is the change-control reference; no synthetic business approval or hidden bypass may be created. Frontend/avatar ownership and all tenant/RBAC/KVKK, scheduler and business-write gates remain unchanged.
+
+### Canonical DRIVER DEMO/test access recovery
+
+DRIVER cihaz bağı, PIN veya test oturumu nedeniyle bir rol/Chromium kabulü başlayamıyorsa mevcut ürün ve fixture sahipleri kullanılır; yeni harness veya paralel erişim mekanizması oluşturulmaz.
+
+1. Hedefin local DEMO/TEST veya açıkça izole loopback proof runtime olduğu doğrulanır. Gerçek kullanıcı DRIVER hesabı ve cihazı bu akışın dışındadır.
+2. Yetkili ROOM DEMO hesabıyla mevcut `ROOM → Sürücüler → Yönetim detayları` ekranı açılır. Yalnız test fixture'ı için gerektiğinde `PIN üret`, cihaz bağı engeliyorsa `Cihaz sıfırla` kullanılır. Tenant/RBAC, cihaz bağı, ilk PIN değişimi, oturum iptali ve audit kontrolleri aynen çalışır.
+3. Geçici PIN, `backend/scripts/m18_isolated_driver_fixture_runner_01.mjs` içindeki mevcut process-memory/secure-environment sözleşmesiyle üreticiye aktarılır. `DRIVER_DEMO_PIN`, token, oturum veya başka gizli değer kanıta, loga, ekrana, dosyaya ya da commit'e yazılmaz.
+4. Runner'ın ROOM oluşturma/readback, DRIVER giriş, bağlı vardiya önkoşulu ve üretici kabulü tamamlanır; kanıt kalıcılaştıktan sonra mevcut desteklenen cleanup ve absence readback çalışır. Kabul edilmiş kalıcı DEMO sürücüsü yalnız checker için sıfırlanmaz veya silinmez.
+5. Runner yalnız loopback `SEFERPAKT_DATABASE_MODE=isolated`, `M18_DRIVER_FIXTURE_SCOPE=ISOLATED_DEMO_READONLY` ve açık fixture onayıyla çalışır. `canonical_demo` runtime'a fixture yazılmaz; doğrudan SQL, PIN tahmini, yetki bypass'ı veya ikinci fixture deposu kullanılmaz. Önkoşul yoksa sonuç `AUTH_FIXTURE_BLOCKED`/`NOT_PROVEN` olarak korunur.
+
+Bu yol, mevcut `m18_isolated_driver_fixture_runner_01.mjs`, `m18_cont349_room_driver_acceptance.mjs` ve `m18_cont349_room_driver_security.mjs` üreticilerinin kalıcı çalışma kuralıdır. İnsan müdahalesi yalnız yetkili ROOM fixture kimliği/secret'ı veya izole runtime sağlanamadığında ya da gerçek kullanıcı cihazı kabulü istendiğinde gerekir; bağımsız yerel kabul işleri bu bekleme nedeniyle durdurulmaz.
 
 ### Coordinated holdout, D-Level and mobile acceptance
 

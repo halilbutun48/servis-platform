@@ -245,11 +245,17 @@ async function main() {
     .split(/\r?\n/)
     .map((line) => line.slice(3).trim().replace(/\\/g, "/"))
     .filter((entry) => entry.startsWith(canonicalRuntimeDataPrefix));
+  const trackedRuntimeData = gitLines(["ls-files", "--", canonicalRuntimeDataPrefix])
+    .split(/\r?\n/)
+    .map((entry) => entry.trim().replace(/\\/g, "/"))
+    .filter(Boolean)
+    .filter((entry) => entry.startsWith(canonicalRuntimeDataPrefix));
   if (cleanCloneRuntimeData) {
     if (repoRuntimeDataStatus.length) fail(`unexpected repo-owned runtime-data status in clean-clone verification: ${repoRuntimeDataStatus.join(", ")}`);
     ok("runtime-data is external for clean-clone verification");
   } else {
-    must(statusShort, canonicalRuntimeDataPrefix, "runtime-data artifacts remain in working tree");
+    if (!trackedRuntimeData.length) fail("canonical runtime-data files are not tracked in the protected runtime-data area");
+    ok(`canonical runtime-data remains tracked and protected (${trackedRuntimeData.length} files)`);
   }
   mustNot(statusShort, "debug.log", "debug.log absent from git status");
   assertCleanOutput(["diff", "--cached", "--name-only"], "stage remains empty");

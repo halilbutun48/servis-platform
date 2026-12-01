@@ -44,6 +44,17 @@ Kapsam dışı:
 - Copilot canlı kabul turu aynı anda çalıştırılabilir durumda olmalı.
 - Panel / mobile / backend tarafında ek patch beklenmemeli.
 
+## DRIVER test erişimi engelinde canonical recovery
+
+Bu bölüm yalnız sentetik DEMO/test DRIVER kabulü içindir; gerçek kullanıcı hesabı veya cihazı için kullanılmaz.
+
+- Cihaz bağı, eksik PIN veya eski test oturumu nedeniyle erişim durursa yetkili ROOM DEMO hesabıyla `ROOM → Sürücüler → Yönetim detayları` açılır.
+- Sadece test fixture'ında gerektiğinde `PIN üret`, cihaz bağı varsa `Cihaz sıfırla` kullanılır. Ürün tenant/RBAC, cihaz eşleştirme, ilk PIN değişimi, oturum iptali ve audit kontrolleri atlanmaz.
+- Geçici PIN yalnız mevcut `backend/scripts/m18_isolated_driver_fixture_runner_01.mjs` üreticisinin güvenli environment/process-memory akışıyla aktarılır. PIN, token veya oturum sırrı loglanmaz, ekran görüntüsüne alınmaz, kalıcı dosyaya yazılmaz.
+- İzole fixture runner için loopback API, `SEFERPAKT_DATABASE_MODE=isolated`, `M18_DRIVER_FIXTURE_SCOPE=ISOLATED_DEMO_READONLY`, açık fixture onayı ve yetkili ROOM fixture parolası gerekir. Bu değerler secret/environment mekanizmasından sağlanır; sohbet veya komut geçmişine yazılmaz.
+- Runner'ın oluşturma, giriş, bağlı vardiya kontrolü, gerçek üretici kabulü ve kanıt sonrası cleanup/absence readback adımları birlikte geçmelidir. Kabul edilmiş kalıcı DEMO sürücüsü checker uğruna sıfırlanmaz veya silinmez.
+- İzole runtime veya yetkili ROOM fixture kimliği yoksa sonuç `AUTH_FIXTURE_BLOCKED`/`NOT_PROVEN` olur. Canonical runtime'a doğrudan fixture yazılmaz; SQL, PIN tahmini ve güvenlik bypass'ı yasaktır.
+
 ## Kullanılacak Hesaplar
 - Super Admin
 - DEMO Firma

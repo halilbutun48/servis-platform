@@ -15,6 +15,13 @@ separate owner-device and cross-platform acceptance. Those conditions remain
 by this reconciliation, and existing authentication, TOTP, Access, RBAC/tenant
 and KVKK controls remain in force.
 
+The #36 owner also carries the user-approved comprehensive visual redesign of
+all eight roles: menus, screens, forms, cards, tables, modals, detail views and
+final responsive/usability acceptance. The current M18/M19/V2 queue remains
+limited to the approved ROOM driver UX and concrete active-acceptance UX fixes;
+the broad redesign is not an interim M18/M19/V2 closure blocker and must not be
+marked PASS/CLOSED before its own design approval and real-browser evidence.
+
 ## 1) Final Kabul Özeti
 
 Kabul kapısı şu şekildedir:
