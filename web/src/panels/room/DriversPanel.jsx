@@ -762,14 +762,9 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
           defaultOpen={false}
         >
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1.45fr 1fr",
-              gap: 12,
-              alignItems: "start",
-            }}
+            className="roomDriversManagementGrid"
           >
-          <div className="card">
+          <div className="card roomDriversManagementForm">
             <h3>Yeni Sürücü</h3>
             <form onSubmit={createDriver} className="grid">
               <div className="col">
@@ -793,7 +788,7 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
             </form>
           </div>
 
-          <div>
+          <div className="roomDriversManagementList">
             {issuedCreds ? (
               <div className="card" style={{ marginBottom: 12, borderLeft: "5px solid #2563eb" }}>
                 <h3 style={{ marginTop: 0 }}>Giriş Bilgileri</h3>
@@ -809,9 +804,9 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
               </div>
             ) : null}
 
-            <div className="card" style={{ overflowX: "auto" }}>
+            <div className="card roomDriversManagementTable">
               <h3>Liste</h3>
-              <table className="tbl" style={{ whiteSpace: "nowrap", fontSize: 12 }}>
+              <table className="tbl">
                 <thead>
                   <tr>
                     <th>Kayıt</th>
@@ -866,7 +861,7 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
                           )}
                         </td>
                         <td className="muted">{line}</td>
-                        <td style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <td className="roomDriversManagementActions">
                           <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); openEdit(d); }}>Düzenle</button>
                           <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); deleteDriver(d); }}>Sil</button>
                           <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); resetPin(d); }}>PIN üret</button>

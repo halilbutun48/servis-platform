@@ -98,6 +98,79 @@ img, svg, canvas, video { max-width: 100%; height: auto; }
 .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 900px){ .grid{ grid-template-columns: 1fr; } }
 
+/* ROOM driver management keeps the form, credentials and list in one
+   shrinkable layout. The table remains the only local overflow boundary. */
+.roomDriversManagementGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+}
+
+.roomDriversManagementGrid > *,
+.roomDriversManagementForm,
+.roomDriversManagementList,
+.roomDriversManagementTable {
+  min-width: 0;
+}
+
+.roomDriversManagementTable {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.roomDriversManagementTable .tbl {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  white-space: normal;
+}
+
+.roomDriversManagementTable .tbl th,
+.roomDriversManagementTable .tbl td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.roomDriversManagementActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.roomDriversManagementActions > button {
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  .roomDriversManagementGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .roomDriversManagementTable .tbl {
+    font-size: 11px;
+  }
+
+  .roomDriversManagementTable .tbl th,
+  .roomDriversManagementTable .tbl td {
+    padding: 7px 5px;
+  }
+
+  .roomDriversManagementActions > button {
+    flex-basis: 100%;
+  }
+}
+
 .seferpaktLogo {
   display: flex;
   flex-direction: column;
