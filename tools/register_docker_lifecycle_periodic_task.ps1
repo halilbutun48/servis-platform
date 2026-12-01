@@ -38,10 +38,11 @@ function Assert-CanonicalTask($task) {
   if ($null -eq $action) { throw "$taskFullName exists without an action; refusing to overwrite" }
   $actualExecute = [string]$action.Execute
   $actualArguments = [string]$action.Arguments
-  $actualWorkingDirectory = [string]$action.WorkingDirectory
+  $actualWorkingDirectory = ([IO.Path]::GetFullPath([string]$action.WorkingDirectory) -replace '[\\/]+$','')
+  $expectedWorkingDirectory = ([IO.Path]::GetFullPath($resolvedRepoRoot) -replace '[\\/]+$','')
   if ([IO.Path]::GetFullPath($actualExecute) -ne [IO.Path]::GetFullPath($nodePath) -or
       $actualArguments -ne $arguments -or
-      [IO.Path]::GetFullPath($actualWorkingDirectory) -ne [IO.Path]::GetFullPath($resolvedRepoRoot)) {
+      $actualWorkingDirectory -ne $expectedWorkingDirectory) {
     throw "$taskFullName exists with a different action; refusing to overwrite"
   }
   if (@($task.Actions).Count -ne 1) { throw "$taskFullName has multiple actions; refusing to overwrite" }
@@ -53,13 +54,47 @@ function Assert-CanonicalTask($task) {
   if ($null -eq $trigger -or [string]$trigger.Repetition.Interval -ne "PT6H") {
     throw "$taskFullName has no six-hour repetition trigger; refusing to overwrite"
   }
+  if ([bool]$trigger.Repetition.StopAtDurationEnd) {
+    throw "$taskFullName has a finite repetition trigger; refusing to treat it as canonical"
+  }
   if (@($task.Triggers).Count -ne 1) { throw "$taskFullName has multiple triggers; refusing to overwrite" }
   return $true
 }
 
+function New-CanonicalTask {
+  $action = New-ScheduledTaskAction -Execute $nodePath -Argument $arguments -WorkingDirectory $resolvedRepoRoot
+  $trigger = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(5)) -RepetitionInterval (New-TimeSpan -Hours 6)
+  $trigger.Repetition.StopAtDurationEnd = $false
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
+  return New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Description "SeferPakt exact-owner Docker lifecycle reconciliation; containers only; no images, volumes, networks or databases."
+}
+
 $existing = Get-ExistingTask
 if ($existing) {
-  [void](Assert-CanonicalTask $existing)
+  try {
+    [void](Assert-CanonicalTask $existing)
+  } catch {
+    if ($_.Exception.Message -notmatch "finite repetition trigger") { throw }
+    if ($VerifyOnly) { throw }
+    $repairedTask = New-CanonicalTask
+    Register-ScheduledTask -TaskPath $taskPath -TaskName $taskName -InputObject $repairedTask -Force | Out-Null
+    $existing = Get-ExistingTask
+    [void](Assert-CanonicalTask $existing)
+    [pscustomobject]@{
+      status = "PASS"
+      action = "EXISTING_TASK_REPAIRED_AND_VERIFIED"
+      task = $taskFullName
+      node = $nodePath
+      entrypoint = $entrypoint
+      arguments = $arguments
+      workingDirectory = $resolvedRepoRoot
+      interval = "PT6H"
+      persistent = $true
+      verifyOnly = [bool]$VerifyOnly
+    } | ConvertTo-Json -Depth 5
+    exit 0
+  }
   [pscustomobject]@{
     status = "PASS"
     action = "EXISTING_CANONICAL_TASK_VERIFIED"
@@ -69,6 +104,7 @@ if ($existing) {
     arguments = $arguments
     workingDirectory = $resolvedRepoRoot
     interval = "PT6H"
+    persistent = $true
     verifyOnly = [bool]$VerifyOnly
   } | ConvertTo-Json -Depth 5
   exit 0
@@ -79,12 +115,7 @@ if ($VerifyOnly) {
   exit 2
 }
 
-$startAt = (Get-Date).AddMinutes(5)
-$action = New-ScheduledTaskAction -Execute $nodePath -Argument $arguments -WorkingDirectory $resolvedRepoRoot
-$trigger = New-ScheduledTaskTrigger -Once -At $startAt -RepetitionInterval (New-TimeSpan -Hours 6) -RepetitionDuration (New-TimeSpan -Days 1)
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
-$task = New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Description "SeferPakt exact-owner Docker lifecycle reconciliation; containers only; no images, volumes, networks or databases."
+$task = New-CanonicalTask
 Register-ScheduledTask -TaskPath $taskPath -TaskName $taskName -InputObject $task -Force:$false | Out-Null
 
 $registered = Get-ExistingTask
@@ -98,6 +129,6 @@ $registered = Get-ExistingTask
   arguments = $arguments
   workingDirectory = $resolvedRepoRoot
   interval = "PT6H"
-  startsAt = $startAt.ToString("o")
+  persistent = $true
   verifyOnly = $false
 } | ConvertTo-Json -Depth 5
