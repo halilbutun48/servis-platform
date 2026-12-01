@@ -142,8 +142,11 @@ export default function DriversPanel() {
   });
 
   // Create
+  const [createOpen, setCreateOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [createVehicleId, setCreateVehicleId] = useState("");
   const [deviceInfo, setDeviceInfo] = useState("");
   const [issuedCreds, setIssuedCreds] = useState(null);
 
@@ -305,6 +308,12 @@ export default function DriversPanel() {
     return m;
   }, [drivers, vehicles]);
 
+  const availableCreateVehicles = useMemo(() => (
+    (Array.isArray(vehicles) ? vehicles : [])
+      .filter((vehicle) => !vehicle?.archivedAt && !vehicle?.driverId)
+      .sort((a, b) => String(a?.plate || "").localeCompare(String(b?.plate || ""), "tr"))
+  ), [vehicles]);
+
   const driverStatus = useCallback((driverId) => {
     const bv = boundVehicleByDriverId.get(Number(driverId)) ?? null;
     if (!bv) return null;
@@ -409,27 +418,60 @@ export default function DriversPanel() {
       const body = {
         fullName: upperTr(fullName),
         phone: phone.trim(),
+        email: email.trim() || undefined,
         deviceInfo: upperTr(deviceInfo),
       };
 
       const created = await apiWithPasskeyStepUp("/api/drivers", { method: "POST", token, body }, "ROOM_DRIVER_CREATE");
 
+      let assignedVehicle = null;
+      let assignmentError = "";
+      if (createVehicleId && created?.id) {
+        try {
+          const bound = await apiWithPasskeyStepUp(`/api/vehicles/${createVehicleId}/bind-driver`, {
+            method: "PUT",
+            token,
+            body: { driverId: Number(created.id) },
+          }, "VEHICLE_DRIVER_BIND");
+          assignedVehicle = bound?.vehicle || null;
+        } catch (bindError) {
+          assignmentError = getErrMsg(bindError);
+        }
+      }
+
       setFullName("");
       setPhone("");
+      setEmail("");
+      setCreateVehicleId("");
       setDeviceInfo("");
       setIssuedCreds(created?.issuedCredentials ? {
         driverId: created?.id,
         fullName: roomDriverVisibleLabel(created?.fullName),
+        loginEmail: created?.issuedCredentials?.loginEmail || created?.user?.email || "",
+        assignedVehiclePlate: assignedVehicle?.plate || null,
         ...created.issuedCredentials,
       } : null);
+      setCreateOpen(false);
 
-      showToast("Sürücü eklendi");
+      showToast(assignmentError ? "Sürücü oluşturuldu; araç ataması tamamlanamadı" : "Sürücü başarıyla oluşturuldu", assignmentError ? "warn" : "ok");
       await load({ force: true });
+       if (assignmentError) setErr(`Sürücü oluşturuldu; araç atanamadı. ${assignmentError}`);
     } catch (e2) {
       setErr(getErrMsg(e2));
     } finally {
       setBusy(false);
     }
+  }
+
+  function closeCreateDriver() {
+    if (busy) return;
+    setCreateOpen(false);
+    setFullName("");
+    setPhone("");
+    setEmail("");
+    setCreateVehicleId("");
+    setDeviceInfo("");
+       setErr("");
   }
 
   async function resetPin(driver) {
@@ -475,7 +517,30 @@ export default function DriversPanel() {
     if (!issuedCreds?.driverCode || !issuedCreds?.temporaryPin) return;
     const text = `Sürücü Kodu: ${issuedCreds.driverCode}
 Geçici PIN: ${issuedCreds.temporaryPin}`;
-    navigator.clipboard?.writeText(text).then(() => showToast("Giriş bilgileri kopyalandı")).catch(() => showToast("Kopyalama açılamadı", "warn"));
+    const write = navigator.clipboard?.writeText?.(text);
+    if (!write) {
+      showToast("Kopyalama açılamadı", "warn");
+      return;
+    }
+    write.then(() => showToast("Giriş bilgileri kopyalandı")).catch(() => showToast("Kopyalama açılamadı", "warn"));
+  }
+
+  async function shareIssuedCreds() {
+    if (!issuedCreds?.driverCode || !issuedCreds?.temporaryPin) return;
+    if (typeof navigator.share !== "function") {
+      showToast("Bu tarayıcı güvenli paylaşımı desteklemiyor; Kopyala seçeneğini kullan.", "warn");
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title: "SeferPakt sürücü giriş bilgileri",
+        text: `Sürücü Kodu: ${issuedCreds.driverCode}\nGeçici PIN: ${issuedCreds.temporaryPin}`,
+      });
+      showToast("Güvenli paylaşım ekranı açıldı");
+    } catch (shareError) {
+      if (shareError?.name !== "AbortError") showToast("Güvenli paylaşım açılamadı", "warn");
+    }
   }
 
   function copyDriverCode(driver) {
@@ -780,69 +845,86 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
 
 {/* YÖNETİM */}
       {tab === "manage" ? (
-        <CollapsibleSection
-          title="Yönetim detayları"
-          subtitle="Yeni sürücü formu, giriş bilgileri ve liste işlemleri."
-          badge={`${filteredDrivers.length}`}
-          defaultOpen={false}
-        >
+        <>
+          <div className="roomDriversManagementToolbar">
+            <button type="button" onClick={() => { setErr(""); setCreateOpen(true); }}>+ Yeni Sürücü</button>
+          </div>
+
+          {createOpen ? (
+            <div className="roomDriversCreateOverlay" role="dialog" aria-modal="true" aria-labelledby="room-drivers-create-title">
+              <section className="roomDriversCreateDialog">
+                <div className="roomDriversCreateDialogHeader">
+                  <div>
+                    <h3 id="room-drivers-create-title">Yeni Sürücü</h3>
+                    <p className="muted">Giriş bilgileri oluşturulur; kişisel PIN ilk girişte sürücü tarafından belirlenir.</p>
+                  </div>
+                  <button type="button" onClick={closeCreateDriver} disabled={busy} aria-label="Yeni sürücü formunu kapat">Kapat</button>
+                </div>
+                <form onSubmit={createDriver} className="grid">
+                  <div className="col">
+                    <label htmlFor="room-driver-create-name">Adı Soyadı <span aria-hidden="true">*</span></label>
+                    <input id="room-driver-create-name" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ali Veli" autoComplete="name" />
+                  </div>
+                  <div className="col">
+                    <label htmlFor="room-driver-create-phone">Telefon numarası <span aria-hidden="true">*</span></label>
+                    <input id="room-driver-create-phone" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05xx..." autoComplete="tel" />
+                  </div>
+                  <div className="col">
+                    <label htmlFor="room-driver-create-email">E-posta <span className="muted">(isteğe bağlı)</span></label>
+                    <input id="room-driver-create-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="surucu@ornek.com" autoComplete="email" />
+                  </div>
+                  <div className="col">
+                    <label htmlFor="room-driver-create-vehicle">Araç ataması <span className="muted">(isteğe bağlı)</span></label>
+                    <select id="room-driver-create-vehicle" value={createVehicleId} onChange={(e) => setCreateVehicleId(e.target.value)}>
+                      <option value="">Araç ataması yapma</option>
+                      {availableCreateVehicles.map((vehicle) => (
+                        <option key={vehicle.id} value={String(vehicle.id)}>{vehicle.plate}{vehicle.type ? ` • ${vehicle.type}` : ""}</option>
+                      ))}
+                    </select>
+                    <span className="muted">Yalnızca boşta olan araçlar gösterilir.</span>
+                  </div>
+                  <div className="roomDriversCreateDialogActions">
+                    <button type="button" onClick={closeCreateDriver} disabled={busy}>İptal</button>
+                    <button disabled={busy} type="submit">{busy ? "Oluşturuluyor..." : "Sürücü Oluştur"}</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+          ) : null}
+
+          {issuedCreds ? (
+            <div className="card roomDriversCredentialsCard" role="status" aria-live="polite">
+              <h3> Sürücü başarıyla oluşturuldu </h3>
+              <div><b>Adı Soyadı:</b> {roomDriverVisibleLabel(issuedCreds.fullName) || "Sürücü kaydı"}</div>
+              <div><b>Giriş adresi:</b> <code>{issuedCreds.loginEmail || "Sürücü kodu ile giriş yapılır"}</code></div>
+              <div className="roomDriversManagementCode" style={{ marginTop: 8 }}>
+                <div><b>Giriş kimliği:</b> Sürücü kodu</div>
+                <div><b>Giriş kodu:</b> <code>{issuedCreds.driverCode || "-"}</code></div>
+                <button type="button" onClick={() => copyDriverCode(issuedCreds)} disabled={!issuedCreds.driverCode}>Kodu kopyala</button>
+              </div>
+              {issuedCreds.temporaryPin ? <div style={{ marginTop: 4 }}><b>Geçici PIN:</b> {issuedCreds.temporaryPin}</div> : null}
+              <div className="muted" style={{ marginTop: 8 }}>
+                İlk girişte sürücü kendi kişisel PIN'ini belirler. Kişisel PIN daha sonra görüntülenmez.
+              </div>
+              <div className="roomDriversCredentialsActions">
+                {issuedCreds.temporaryPin ? <button type="button" onClick={copyIssuedCreds}>Giriş bilgilerini kopyala</button> : null}
+                {issuedCreds.temporaryPin ? <button type="button" onClick={shareIssuedCreds}>Güvenli paylaş</button> : null}
+              </div>
+              {issuedCreds.assignedVehiclePlate ? <div className="muted" style={{ marginTop: 8 }}>Atanan araç: {issuedCreds.assignedVehiclePlate}</div> : null}
+            </div>
+          ) : null}
+
+          <CollapsibleSection
+            title="Yönetim detayları"
+            subtitle="Sürücü kartları, giriş bilgileri ve düzenleme işlemleri."
+            badge={`${filteredDrivers.length}`}
+            defaultOpen={false}
+          >
           <div className="roomDriversManagementScope">
             <div
               className="roomDriversManagementGrid"
             >
-          <div className="card roomDriversManagementForm">
-            <h3>Yeni Sürücü</h3>
-            <form onSubmit={createDriver} className="grid">
-              <div className="col">
-                <label className="muted">Ad Soyad</label>
-                <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ali Veli" />
-              </div>
-              <div className="col">
-                <label className="muted">Telefon</label>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05xx..." />
-              </div>
-              <div className="col" style={{ gridColumn: "1 / -1" }}>
-                <div className="muted">
-                  Kaydedince sistem sürücü için otomatik <b>Sürücü Kodu</b> ve <b>Geçici PIN</b> üretir.
-                  Sürücü girişte bunları kullanır.
-                </div>
-              </div>
-
-              <div className="col" style={{ justifyContent: "end" }}>
-                <button disabled={busy} type="submit">{busy ? "..." : "Ekle"}</button>
-              </div>
-            </form>
-          </div>
-
           <div className="roomDriversManagementList">
-            {issuedCreds ? (
-              <div className="card" style={{ marginBottom: 12, borderLeft: "5px solid #2563eb" }}>
-                <h3 style={{ marginTop: 0 }}>Giriş Bilgileri</h3>
-                <div><b>Sürücü:</b> {roomDriverVisibleLabel(issuedCreds.fullName) || "Sürücü kaydı"}</div>
-                <div className="roomDriversManagementCode" style={{ marginTop: 8 }}>
-                  <div><b>Giriş kimliği:</b> Sürücü kodu</div>
-                  <div><b>Giriş kodu:</b> <code>{issuedCreds.driverCode || "-"}</code></div>
-                  <button type="button" onClick={() => copyDriverCode(issuedCreds)} disabled={!issuedCreds.driverCode}>Kodu kopyala</button>
-                </div>
-                <div style={{ marginTop: 8 }}><b>Sistem kanıtı:</b> Hazır</div>
-                {issuedCreds.temporaryPin ? (
-                  <div style={{ marginTop: 4 }}><b>Geçici PIN:</b> {issuedCreds.temporaryPin}</div>
-                ) : (
-                  <div className="muted" style={{ marginTop: 4 }}>
-                    PIN durumu: {issuedCreds.temporary ? "Geçici PIN aktif; yeni PIN üretildiğinde yalnızca o anda gösterilir." : "Kişisel PIN belirlendi."}
-                  </div>
-                )}
-                <div className="muted" style={{ marginTop: 8 }}>
-                  İlk girişte sürücü kendi yeni PIN'ini belirler.
-                </div>
-                <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {issuedCreds.temporaryPin ? (
-                    <button type="button" onClick={copyIssuedCreds}>Giriş bilgilerini kopyala</button>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-
             <div className="card roomDriversManagementCardsPanel">
               <h3>Sürücü kartları</h3>
               <div className="roomDriversManagementCards">
@@ -916,7 +998,8 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
             </div>
           </div>
           </div>
-        </CollapsibleSection>
+          </CollapsibleSection>
+        </>
       ) : null}
 
       {/* VARDİYALAR */}

@@ -13,6 +13,11 @@ function buildAliasEmail(driverCode) {
   return `${String(driverCode || "").trim().toLowerCase()}@driver.local`;
 }
 
+function normalizeDriverEmail(value) {
+  const email = String(value || "").trim().toLowerCase();
+  return email || null;
+}
+
 function makeTempPin() {
   return String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
 }
@@ -95,34 +100,43 @@ export function driversRouter(io) {
     return d;
   }
 
-  async function issueDriverCredentials({ db = prisma, driverId, roomId, fullName, phone, existingUserId = null, existingDriverCode = null }) {
+  async function issueDriverCredentials({ db = prisma, driverId, roomId, fullName, phone, email = null, existingUserId = null, existingDriverCode = null }) {
     const driverCode = existingDriverCode || (await generateDriverCode(db));
     const temporaryPin = makeTempPin();
     const passwordHash = await bcrypt.hash(temporaryPin, 10);
+    const requestedEmail = normalizeDriverEmail(email);
 
     let userId = existingUserId || null;
+    let loginEmail = requestedEmail;
     if (userId) {
-      await db.user.update({
+      const updatedUser = await db.user.update({
         where: { id: userId },
         data: {
           passwordHash,
           fullName,
           phone,
         },
+        select: { email: true },
       });
+      loginEmail = updatedUser?.email || requestedEmail;
     } else {
+      if (requestedEmail) {
+        const existing = await db.user.findUnique({ where: { email: requestedEmail }, select: { id: true } });
+        if (existing) throw new Error("Bu e-posta zaten kullanılıyor");
+      }
       const user = await db.user.create({
         data: {
-          email: buildAliasEmail(driverCode),
+          email: requestedEmail || buildAliasEmail(driverCode),
           passwordHash,
           role: "DRIVER",
           roomId,
           fullName,
           phone,
         },
-        select: { id: true },
+        select: { id: true, email: true },
       });
       userId = user.id;
+      loginEmail = user.email;
     }
 
     await db.driver.update({
@@ -135,7 +149,7 @@ export function driversRouter(io) {
       },
     });
 
-    return { driverCode, temporaryPin, userId };
+    return { driverCode, temporaryPin, userId, loginEmail };
   }
 
   // LIST (ROOM)
@@ -265,7 +279,7 @@ export function driversRouter(io) {
       });
     }
 
-    const { fullName, phone, deviceInfo } = parsed.data;
+    const { fullName, phone, deviceInfo, email } = parsed.data;
 
     try {
       const normalizedFullName = upperTr(fullName);
@@ -288,6 +302,7 @@ export function driversRouter(io) {
           roomId: u.roomId,
           fullName: normalizedFullName,
           phone,
+          email: email,
         });
 
         const driver = await tx.driver.findUnique({
@@ -318,6 +333,7 @@ export function driversRouter(io) {
         issuedCredentials: {
           driverCode: result.issued.driverCode,
           temporaryPin: result.issued.temporaryPin,
+          loginEmail: result.issued.loginEmail,
           temporary: true,
         },
       });
@@ -382,6 +398,7 @@ export function driversRouter(io) {
         issuedCredentials: {
           driverCode: result.issued.driverCode,
           temporaryPin: result.issued.temporaryPin,
+          loginEmail: result.issued.loginEmail,
           temporary: true,
         },
       });

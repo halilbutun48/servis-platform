@@ -18,6 +18,9 @@ test("ROOM driver creation keeps a tenant-scoped audit trail", () => {
   assert.match(createBlock, /entity:\s*["']Driver["']/);
   assert.match(createBlock, /entityId:\s*result\.driver\.id/);
   assert.match(createBlock, /roomId:\s*u\.roomId/);
+  assert.match(createBlock, /const \{ fullName, phone, deviceInfo, email \} = parsed\.data/);
+  assert.match(createBlock, /email\s*:\s*email/);
+  assert.match(createBlock, /loginEmail/);
 
   const auditStart = createBlock.indexOf("await audit(req");
   const emitStart = createBlock.indexOf("io?.to(`room:${u.roomId}`)");

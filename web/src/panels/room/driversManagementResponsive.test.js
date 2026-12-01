@@ -8,6 +8,15 @@ const cssSource = fs.readFileSync(new URL("../../index.css", import.meta.url), "
 
 test("ROOM driver management keeps cards and actions responsive without changing handlers", () => {
   assert.match(panelSource, /className="roomDriversManagementScope"/u);
+  assert.match(panelSource, /className="roomDriversManagementToolbar"/u);
+  assert.match(panelSource, /\+ Yeni Sürücü/u);
+  assert.match(panelSource, /role="dialog"/u);
+  assert.match(panelSource, /E-posta/u);
+  assert.match(panelSource, /Araç ataması/u);
+  assert.match(panelSource, /Sürücü Oluştur/u);
+  assert.match(panelSource, /VEHICLE_DRIVER_BIND/u);
+  assert.match(panelSource, /navigator\.share/u);
+  assert.match(panelSource, /Giriş adresi/u);
   assert.match(panelSource, /className="roomDriversManagementCards"/u);
   assert.match(panelSource, /className="roomDriversManagementCard"/u);
   assert.match(panelSource, /className="roomDriversManagementCardActions"/u);
@@ -25,7 +34,7 @@ test("ROOM driver management keeps cards and actions responsive without changing
   assert.doesNotMatch(copyDriverCodeBody, /temporaryPin/u);
   assert.match(panelSource, /<b>Giriş kodu:<\/b>[\s\S]*?issuedCreds\.driverCode/u);
   assert.match(panelSource, /Geçici PIN:<\/b>[\s\S]*?issuedCreds\.temporaryPin/u);
-  assert.match(panelSource, /İlk girişte sürücü kendi yeni PIN'ini belirler/u);
+  assert.match(panelSource, /İlk girişte sürücü kendi (?:yeni|kişisel) PIN'ini belirler/u);
   assert.doesNotMatch(panelSource, /issuedCreds\.personalPin/u);
   assert.match(cssSource, /\.roomDriversManagementCards\s*\{[^}]*display:\s*grid/su);
   assert.match(cssSource, /\.roomDriversManagementCardActions\s*\{[^}]*grid-template-columns:\s*repeat\(2,/su);
@@ -41,4 +50,6 @@ test("ROOM driver management keeps cards and actions responsive without changing
   assert.match(panelSource, /async function createDriver/u);
   assert.match(panelSource, /async function resetPin/u);
   assert.match(panelSource, /async function resetDevice/u);
+  assert.match(cssSource, /\.roomDriversCreateOverlay\s*\{[^}]*position:\s*fixed/su);
+  assert.match(cssSource, /\.roomDriversCreateDialog\s*\{[^}]*max-width:/su);
 });
