@@ -449,6 +449,11 @@ export const CURRENT_PACKAGE_DURABLE_CHECKER_ENTRIES = Object.freeze([
     sha256: "2AD400627A2ABE99AD52FE867C19D6FD406AF6D35214255C08813759860622F6",
   },
   {
+    path: "tools/check_m46_7_driver_code_login_rehber_first_repo_contract.ps1",
+    owner: "BACKEND_M46_7_DRIVER",
+    sha256: "517663F16B62D2853CBA823601CE06F9DC751874E352255F229FF9E4D93844DD",
+  },
+  {
     path: "backend/scripts/lib/packageOwnershipDeltaManifest.json",
     owner: "PRE_18_VERIFY_CHAIN_PACKAGE_OWNERSHIP_DELTA_GATE_01",
     sha256: "CONTRACT_SELF",

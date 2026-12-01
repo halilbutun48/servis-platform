@@ -8,6 +8,16 @@ function ReadText([string]$rel){
   $path = Join-Path $RepoRoot $rel
   return [IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8).Normalize()
 }
+function ReadPrismaSchema(){
+  $parts = @((ReadText 'backend\prisma\schema.prisma'))
+  $schemaDir = Join-Path $RepoRoot 'backend\prisma\schema'
+  if (Test-Path -LiteralPath $schemaDir) {
+    Get-ChildItem -LiteralPath $schemaDir -Filter '*.prisma' -File |
+      Sort-Object Name |
+      ForEach-Object { $parts += [IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8).Normalize() }
+  }
+  return ($parts -join "`n")
+}
 function MustExist([string]$rel){
   if (!(Test-Path (Join-Path $RepoRoot $rel))) { throw "FAIL missing $rel" }
   Write-Host "OK $rel exists"
@@ -54,7 +64,7 @@ MustContainText $shell 'FloatingCopilotDrawer' 'app shell mounts floating copilo
 MustContainAny $drawer @('ROOM','COMPANY','DRIVER','PERSONEL','PARENT') 'floating copilot drawer supports role guides'
 
 Write-Host 'INFO Checking driver code login backend'
-$schema = ReadText 'backend\prisma\schema.prisma'
+$schema = ReadPrismaSchema
 $drivers = ReadText 'backend\src\routes\drivers.js'
 $auth = ReadText 'backend\src\routes\auth.js'
 $me = ReadText 'backend\src\routes\me.js'
