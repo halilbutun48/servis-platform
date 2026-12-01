@@ -325,6 +325,37 @@ test("aynı operasyon kimliği iki kez gelirse hakediş kapsamı reddedilir", ()
   assert.equal(result.code, "INCOME_OPERATION_DUPLICATE");
 });
 
+test("aynı sözleşme gününde aynı araç ve sürücüyle çakışan DONE vardiyalar hakedişi reddeder", () => {
+  const result = calculateRoomHakedisPreview({
+    agreement: calculationAgreement,
+    periodStart: "2026-10-30",
+    periodEnd: "2026-10-30",
+    operations: [
+      {
+        id: 381,
+        status: "DONE",
+        startAt: "2026-10-30T03:00:00.000Z",
+        endAt: "2026-10-30T11:00:00.000Z",
+        vehicleId: 1,
+        driverId: 1,
+      },
+      {
+        id: 382,
+        status: "DONE",
+        startAt: "2026-10-30T06:00:00.000Z",
+        endAt: "2026-10-30T14:00:00.000Z",
+        vehicleId: 1,
+        driverId: 1,
+      },
+    ],
+    asOfDate: "2026-11-02",
+  });
+
+  assert.equal(result.status, "BLOCKED");
+  assert.equal(result.code, "INCOME_OPERATION_DUPLICATE");
+  assert.deepEqual(result.duplicateOperationIds, [381, 382]);
+});
+
 test("mutabakat önizlemesi otomatik hakediş hesabını kullanıcıya taşır", () => {
   const result = buildReconciliationPreview({
     agreement: calculationAgreement,

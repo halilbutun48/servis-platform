@@ -98,6 +98,35 @@ function operationIsCompleted(operation, asOfDate) {
   return Boolean(start && completedAt && asOf && start <= asOf && completedAt <= asOf);
 }
 
+function overlappingCompletedOperationIdsByServiceDate(dateRows, asOfDate) {
+  const ids = new Set();
+  const rows = dateRows.filter((operation) => operationIsCompleted(operation, asOfDate));
+  for (let index = 0; index < rows.length; index += 1) {
+    const left = rows[index];
+    const leftVehicleId = asInteger(left?.vehicleId);
+    const leftDriverId = asInteger(left?.driverId);
+    const leftStart = new Date(left?.startAt || '').getTime();
+    const leftEnd = new Date(left?.endAt || '').getTime();
+    if (!leftVehicleId || !leftDriverId || !Number.isFinite(leftStart) || !Number.isFinite(leftEnd) || leftEnd <= leftStart) continue;
+    for (let next = index + 1; next < rows.length; next += 1) {
+      const right = rows[next];
+      const rightVehicleId = asInteger(right?.vehicleId);
+      const rightDriverId = asInteger(right?.driverId);
+      const rightStart = new Date(right?.startAt || '').getTime();
+      const rightEnd = new Date(right?.endAt || '').getTime();
+      if (leftVehicleId !== rightVehicleId || leftDriverId !== rightDriverId) continue;
+      if (!Number.isFinite(rightStart) || !Number.isFinite(rightEnd) || rightEnd <= rightStart) continue;
+      if (leftStart < rightEnd && rightStart < leftEnd) {
+        const leftId = asInteger(left?.id);
+        const rightId = asInteger(right?.id);
+        if (leftId) ids.add(leftId);
+        if (rightId) ids.add(rightId);
+      }
+    }
+  }
+  return [...ids].sort((left, right) => left - right);
+}
+
 function normalizedNote(value) {
   return String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("tr-TR");
 }
@@ -209,6 +238,12 @@ export function calculateRoomHakedisPreview({ agreement = null, periodStart = nu
     .filter(([, rows]) => rows.length > 1)
     .map(([id]) => id);
   const completedOperations = eligibleOperations.filter((operation) => operationIsCompleted(operation, asOfDate));
+  const overlappingOperationIds = [...operationsByDate.values()]
+    .flatMap((rows) => overlappingCompletedOperationIdsByServiceDate(rows, asOfDate));
+  for (const id of overlappingOperationIds) {
+    if (!duplicateOperationIds.includes(id)) duplicateOperationIds.push(id);
+  }
+  duplicateOperationIds.sort((left, right) => left - right);
   const completedServiceDates = [...operationsByDate.entries()]
     .filter(([, rows]) => rows.length > 0 && rows.every((operation) => operationIsCompleted(operation, asOfDate)))
     .map(([date]) => date)
@@ -286,7 +321,7 @@ export function calculateRoomHakedisPreview({ agreement = null, periodStart = nu
     return { ...base, status: "BLOCKED", code: "INCOME_OPERATION_OUTSIDE_SCHEDULE", reason: "Takvim dışında kalan hizmet kaydı sözleşme hakedişine dahil edilmedi." };
   }
   if (duplicateOperationIds.length) {
-    return { ...base, status: "BLOCKED", code: "INCOME_OPERATION_DUPLICATE", reason: "Aynı gerçekleşmiş hizmet kaydı birden fazla kez bulundu; hakediş kapsamı netleşmeden hesap yapılmadı." };
+    return { ...base, status: "BLOCKED", code: "INCOME_OPERATION_DUPLICATE", reason: "Aynı hizmet gününde aynı araç ve sürücüyle çakışan veya tekrarlanan gerçekleşmiş hizmet bulundu; hakediş kapsamı netleşmeden hesap yapılmadı." };
   }
   if (!eligibleOperations.length) {
     return { ...base, status: "BLOCKED", code: "INCOME_OPERATION_NOT_COMPLETE", reason: "Seçilen dönemde hakedişe uygun operasyon bulunmuyor." };
@@ -652,7 +687,7 @@ export async function buildAgreementReconciliationPreview({ agreementId, invoice
       startAt: dateRangeWhere(period.periodStart, period.periodEnd),
       status: { notIn: ["DRAFT", "REJECTED"] },
     },
-    select: { id: true, status: true, startAt: true, endAt: true, progress: { select: { completedAt: true } } },
+    select: { id: true, status: true, startAt: true, endAt: true, vehicleId: true, driverId: true, progress: { select: { completedAt: true } } },
     orderBy: { startAt: "asc" },
   });
 
@@ -671,6 +706,8 @@ export async function buildAgreementReconciliationPreview({ agreementId, invoice
       status: shift.status,
       startAt: shift.startAt,
       endAt: shift.endAt,
+      vehicleId: shift.vehicleId,
+      driverId: shift.driverId,
       completed: String(shift.status || "").toUpperCase() === "DONE" || !!shift.progress?.completedAt,
     })),
     hakedisRecords: hakedisCandidates,
