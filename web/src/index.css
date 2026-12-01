@@ -99,7 +99,15 @@ img, svg, canvas, video { max-width: 100%; height: auto; }
 @media (max-width: 900px){ .grid{ grid-template-columns: 1fr; } }
 
 /* ROOM driver management keeps the form, credentials and list in one
-   shrinkable layout. The table remains the only local overflow boundary. */
+   shrinkable layout. The scope container measures the content area after the
+   navigation dock, not the browser viewport. */
+.roomDriversManagementScope {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
 .roomDriversManagementGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -111,41 +119,140 @@ img, svg, canvas, video { max-width: 100%; height: auto; }
 .roomDriversManagementGrid > *,
 .roomDriversManagementForm,
 .roomDriversManagementList,
-.roomDriversManagementTable {
+.roomDriversManagementCardsPanel {
   min-width: 0;
 }
 
-.roomDriversManagementTable {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-.roomDriversManagementTable .tbl {
-  width: 100%;
+.roomDriversManagementCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
   min-width: 0;
-  table-layout: fixed;
-  white-space: normal;
 }
 
-.roomDriversManagementTable .tbl th,
-.roomDriversManagementTable .tbl td {
+.roomDriversManagementCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 14px;
+  border: 1px solid #2b3d64;
+  border-top: 3px solid #d6ad5b;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #172642, #101b30);
+}
+
+.roomDriversManagementCard[data-selected="true"] {
+  border-color: #3a66ff;
+  border-top-color: #d6ad5b;
+  box-shadow: 0 0 0 2px rgba(58, 102, 255, .18) inset;
+}
+
+.roomDriversManagementCardHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.roomDriversManagementCardIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(214, 173, 91, .7);
+  border-radius: 12px;
+  background: #1b2b4b;
+  font-size: 21px;
+}
+
+.roomDriversManagementCardTitle {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.roomDriversManagementCardTitle h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #f7f8fb;
+  font-size: 16px;
+}
+
+.roomDriversManagementCardInfo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+
+.roomDriversManagementCardInfo > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(96, 125, 255, .22);
+  border-radius: 8px;
+  background: rgba(11, 19, 35, .42);
+}
+
+.roomDriversManagementCardInfo span {
+  color: #a9b7d6;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.roomDriversManagementCardInfo strong,
+.roomDriversManagementCardInfo code {
   min-width: 0;
   overflow-wrap: anywhere;
-  vertical-align: top;
+  word-break: break-word;
+  color: #f7f8fb;
+  font-size: 13px;
 }
 
-.roomDriversManagementActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+.roomDriversManagementCardCode {
+  grid-column: 1 / -1;
+}
+
+.roomDriversManagementCardActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   min-width: 0;
+  margin-top: auto;
 }
 
-.roomDriversManagementActions > button {
-  flex: 1 1 8.5rem;
+.roomDriversManagementCardActions > button {
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.roomDriversManagementCardsEmpty {
+  grid-column: 1 / -1;
+  padding: 18px 0;
+}
+
+.roomDriversManagementCode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.roomDriversManagementCode code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.roomDriversManagementCode > button {
   max-width: 100%;
   white-space: normal;
 }
@@ -154,20 +261,26 @@ img, svg, canvas, video { max-width: 100%; height: auto; }
   .roomDriversManagementGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .roomDriversManagementCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A half-screen window can have a wide viewport while the content box left
+   after the navigation dock is narrow. Keep the viewport fallback above, but
+   let the real management content width select the safe one-column layout. */
+@container (max-width: 900px) {
+  .roomDriversManagementGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roomDriversManagementCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 480px) {
-  .roomDriversManagementTable .tbl {
-    font-size: 11px;
-  }
-
-  .roomDriversManagementTable .tbl th,
-  .roomDriversManagementTable .tbl td {
-    padding: 7px 5px;
-  }
-
-  .roomDriversManagementActions > button {
-    flex-basis: 100%;
+  .roomDriversManagementCardInfo {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

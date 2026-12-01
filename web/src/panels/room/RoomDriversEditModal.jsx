@@ -6,6 +6,7 @@ export default function RoomDriversEditModal({
   setEditForm,
   drivers,
   saveEdit,
+  deleteDriver,
   displayDriverName,
 }) {
   if (!editOpen) return null;
@@ -65,6 +66,9 @@ export default function RoomDriversEditModal({
           <div className="col" style={{ display: "flex", gap: 8, justifyContent: "end" }}>
             <button type="button" disabled={busy} onClick={() => setEditOpen(false)}>
               İptal
+            </button>
+            <button type="button" disabled={busy} onClick={() => deleteDriver?.(editForm)}>
+              Sil
             </button>
             <button type="button" disabled={busy} onClick={saveEdit}>
               {busy ? "..." : "Kaydet"}

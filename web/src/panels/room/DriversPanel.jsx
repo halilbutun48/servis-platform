@@ -478,6 +478,30 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
     navigator.clipboard?.writeText(text).then(() => showToast("Giriş bilgileri kopyalandı")).catch(() => showToast("Kopyalama açılamadı", "warn"));
   }
 
+  function copyDriverCode(driver) {
+    const driverCode = String(driver?.driverCode || "").trim();
+    if (!driverCode) return;
+    const write = navigator.clipboard?.writeText?.(driverCode);
+    if (!write) {
+      showToast("Kopyalama açılamadı", "warn");
+      return;
+    }
+    write.then(() => showToast("Sürücü kodu kopyalandı")).catch(() => showToast("Kopyalama açılamadı", "warn"));
+  }
+
+  function showDriverCredentials(driver) {
+    if (!driver?.id) return;
+    setFocusDriverId(Number(driver.id));
+    const hasIssuedPin = Number(issuedCreds?.driverId) === Number(driver.id) && issuedCreds?.temporaryPin;
+    setIssuedCreds({
+      driverId: driver.id,
+      fullName: roomDriverVisibleLabel(driver.fullName),
+      driverCode: driver.driverCode || "",
+      temporaryPin: hasIssuedPin ? issuedCreds.temporaryPin : null,
+      temporary: Boolean(driver.pinTemporary),
+    });
+  }
+
   function openEdit(d) {
     setErr("");
     setEditForm({
@@ -522,6 +546,7 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
     setErr("");
     try {
       await api(`/api/drivers/${d.id}`, { method: "DELETE", token });
+      setEditOpen(false);
       showToast("Silindi");
       await load({ force: true });
     } catch (e) {
@@ -761,9 +786,10 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
           badge={`${filteredDrivers.length}`}
           defaultOpen={false}
         >
-          <div
-            className="roomDriversManagementGrid"
-          >
+          <div className="roomDriversManagementScope">
+            <div
+              className="roomDriversManagementGrid"
+            >
           <div className="card roomDriversManagementForm">
             <h3>Yeni Sürücü</h3>
             <form onSubmit={createDriver} className="grid">
@@ -793,89 +819,100 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
               <div className="card" style={{ marginBottom: 12, borderLeft: "5px solid #2563eb" }}>
                 <h3 style={{ marginTop: 0 }}>Giriş Bilgileri</h3>
                 <div><b>Sürücü:</b> {roomDriverVisibleLabel(issuedCreds.fullName) || "Sürücü kaydı"}</div>
+                <div className="roomDriversManagementCode" style={{ marginTop: 8 }}>
+                  <div><b>Giriş kimliği:</b> Sürücü kodu</div>
+                  <div><b>Giriş kodu:</b> <code>{issuedCreds.driverCode || "-"}</code></div>
+                  <button type="button" onClick={() => copyDriverCode(issuedCreds)} disabled={!issuedCreds.driverCode}>Kodu kopyala</button>
+                </div>
                 <div style={{ marginTop: 8 }}><b>Sistem kanıtı:</b> Hazır</div>
-                <div style={{ marginTop: 4 }}><b>Geçici PIN:</b> {issuedCreds.temporaryPin || "-"}</div>
+                {issuedCreds.temporaryPin ? (
+                  <div style={{ marginTop: 4 }}><b>Geçici PIN:</b> {issuedCreds.temporaryPin}</div>
+                ) : (
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    PIN durumu: {issuedCreds.temporary ? "Geçici PIN aktif; yeni PIN üretildiğinde yalnızca o anda gösterilir." : "Kişisel PIN belirlendi."}
+                  </div>
+                )}
                 <div className="muted" style={{ marginTop: 8 }}>
                   İlk girişte sürücü kendi yeni PIN'ini belirler.
                 </div>
                 <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button type="button" onClick={copyIssuedCreds}>Kopyala</button>
+                  {issuedCreds.temporaryPin ? (
+                    <button type="button" onClick={copyIssuedCreds}>Giriş bilgilerini kopyala</button>
+                  ) : null}
                 </div>
               </div>
             ) : null}
 
-            <div className="card roomDriversManagementTable">
-              <h3>Liste</h3>
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>Kayıt</th>
-                    <th>Ad Soyad</th>
-                    <th>Telefon</th>
-                    <th>Sistem kanıtı</th>
-                    <th>Araç</th>
-                    <th>Durum</th>
-                    <th>Vardiya</th>
-                    <th>Aksiyon</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredDrivers.map((d) => {
-                    const stat = driverStatus(d.id);
-                    const bv = stat?.vehicle ?? null;
+            <div className="card roomDriversManagementCardsPanel">
+              <h3>Sürücü kartları</h3>
+              <div className="roomDriversManagementCards">
+                {filteredDrivers.map((d) => {
+                  const stat = driverStatus(d.id);
+                  const ops = driverOps(d);
+                  const bv = stat?.vehicle ?? d.boundVehicle ?? boundVehicleByDriverId.get(Number(d.id)) ?? null;
+                  const shifts = Array.isArray(bv?.shifts) ? bv.shifts : [];
+                  const curNext = d.currentShift || d.nextShift
+                    ? { current: d.currentShift ?? null, next: d.nextShift ?? null }
+                    : pickCurrentNext(shifts);
+                  const line = curNext.current
+                    ? `Şimdi: ${curNext.current.company?.name || "-"} (${fmtTR(curNext.current.startAt)}–${fmtTR(curNext.current.endAt)})`
+                    : curNext.next
+                      ? `Sonra: ${curNext.next.company?.name || "-"} (${fmtTR(curNext.next.startAt)}–${fmtTR(curNext.next.endAt)})`
+                      : "Vardiya yok";
+                  const selected = Number(focusDriverId || 0) === Number(d.id || 0);
 
-                    const shifts = d.currentShift || d.nextShift ? [] : (Array.isArray(bv?.shifts) ? bv.shifts : []);
-                    const curNext = d.currentShift || d.nextShift
-                      ? { current: d.currentShift ?? null, next: d.nextShift ?? null }
-                      : pickCurrentNext(shifts);
+                  return (
+                    <article
+                      key={d.id}
+                      className="roomDriversManagementCard"
+                      data-selected={selected ? "true" : undefined}
+                      data-copilot-target={`room:drivers:driver:${d.id}:details`}
+                      data-copilot-semantic-id={`product:room:driver:${d.id}:details`}
+                      onClick={() => setFocusDriverId(Number(d.id) || 0)}
+                    >
+                      <div className="roomDriversManagementCardHeader">
+                        <span className="roomDriversManagementCardIcon" aria-hidden="true">👤</span>
+                        <div className="roomDriversManagementCardTitle">
+                          <h4>{roomDriverVisibleLabel(d.fullName)}</h4>
+                          <span className="pill" data-status={connectionBadgeStatus(ops)}>
+                            {ops.connectionState === "ONLINE" ? "Cihaz bağlı" : "Cihaz bağlı değil"}
+                          </span>
+                        </div>
+                      </div>
 
-                    const line = curNext.current
-                      ? `Şimdi: ${curNext.current.company?.name || "-"} (${fmtTR(curNext.current.startAt)}–${fmtTR(curNext.current.endAt)})`
-                      : curNext.next
-                        ? `Sonra: ${curNext.next.company?.name || "-"} (${fmtTR(curNext.next.startAt)}–${fmtTR(curNext.next.endAt)})`
-                        : "-";
+                      <div className="roomDriversManagementCardInfo">
+                        <div><span>Telefon</span><strong>{d.phone || "-"}</strong></div>
+                        <div className="roomDriversManagementCardCode">
+                          <span>Giriş kodu</span>
+                          <div className="roomDriversManagementCode">
+                            <code>{d.driverCode || "-"}</code>
+                            {d.driverCode ? (
+                              <button type="button" onClick={(e) => { e.stopPropagation(); copyDriverCode(d); }}>Kodu kopyala</button>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div><span>PIN durumu</span><strong>{d.pinTemporary ? "Geçici PIN aktif" : "Kişisel PIN belirlendi"}</strong></div>
+                        <div><span>Hesap durumu</span><strong>{d.user ? "Aktif" : "Giriş hesabı yok"}</strong></div>
+                        <div><span>Atanmış araç</span><strong>{bv?.plate || "Atanmamış"}</strong></div>
+                        <div><span>Güncel veya yaklaşan vardiya</span><strong>{line}</strong></div>
+                      </div>
 
-                    return (
-                      <tr
-                        key={d.id}
-                        data-selected={Number(focusDriverId || 0) === Number(d.id || 0) ? "true" : undefined}
-                        data-copilot-target={`room:drivers:driver:${d.id}:details`}
-                        data-copilot-semantic-id={`product:room:driver:${d.id}:details`}
-                        onClick={() => setFocusDriverId(Number(d.id) || 0)}
-                        style={rowSelectionStyle(Number(focusDriverId || 0) === Number(d.id || 0))}
-                      >
-                        <td title="Sürücü kaydı">Sürücü kaydı</td>
-                        <td><b>{roomDriverVisibleLabel(d.fullName)}</b></td>
-                        <td>{d.phone}</td>
-                        <td className="muted">
-                          <span className="pill" data-status="APPROVED">Sistem kanıtı hazır</span>
-                          {d.pinTemporary ? <div className="muted">Geçici PIN aktif</div> : null}
-                          {d.user?.deviceId ? <div className="muted">Cihaz bağlı</div> : <div className="muted">Cihaz serbest</div>}
-                        </td>
-                        <td className="muted">{bv ? bv.plate : "-"}</td>
-                        <td>
-                          {stat ? (
-                            <span className="pill" data-status={stat.pillKey}>{stat.uiLabel}</span>
-                          ) : (
-                            <span className="muted">-</span>
-                          )}
-                        </td>
-                        <td className="muted">{line}</td>
-                        <td className="roomDriversManagementActions">
-                          <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); openEdit(d); }}>Düzenle</button>
-                          <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); deleteDriver(d); }}>Sil</button>
-                          <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); resetPin(d); }}>PIN üret</button>
-                          <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); resetDevice(d); }}>Cihaz sıfırla</button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                      <div className="roomDriversManagementCardActions">
+                        <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); openEdit(d); }}>Düzenle</button>
+                        <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); showDriverCredentials(d); }}>Giriş bilgileri</button>
+                        <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); resetPin(d); }}>Yeni PIN üret</button>
+                        <button type="button" disabled={busy} onClick={(e) => { e.stopPropagation(); setFocusDriverId(Number(d.id) || 0); resetDevice(d); }}>Cihaz sıfırla</button>
+                      </div>
+                    </article>
+                  );
+                })}
+                {!filteredDrivers.length ? <div className="muted roomDriversManagementCardsEmpty">Filtreye uyan sürücü bulunamadı.</div> : null}
+              </div>
 
               <div className="muted" style={{ marginTop: 8 }}>
-                Not: Eşleşme ve görev bilgisi sürücü özetinden, GPS bilgisi ise araç telematiğinden türetilir.
+                Cihaz ve vardiya bilgileri mevcut sürücü ilişkilerinden türetilir.
               </div>
+            </div>
             </div>
           </div>
           </div>
@@ -905,6 +942,7 @@ Geçici PIN: ${issuedCreds.temporaryPin}`;
         setEditForm={setEditForm}
         drivers={drivers}
         saveEdit={saveEdit}
+        deleteDriver={deleteDriver}
         displayDriverName={roomDriverVisibleLabel}
       />
     </div>
